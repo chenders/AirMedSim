@@ -7,7 +7,7 @@
 
 A discrete-event simulation system designed to analyze and optimize inter-hospital patient transfer coordination, with a focus on improving outcomes for rural and underserved populations.
 
-![AirMedSim Screenshot](airmed%20simulaation.png)
+![AirMedSim Screenshot](docs/images/simulation_visualization.png)
 
 ## The Problem
 
