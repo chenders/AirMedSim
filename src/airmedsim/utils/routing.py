@@ -1,0 +1,328 @@
+"""
+Routing and distance calculation utilities.
+
+Provides distance and travel time calculations between locations using:
+1. Haversine (great-circle) distance for straight-line calculations
+2. OSRM (Open Source Routing Machine) for road network routing when available
+"""
+
+import math
+import requests
+from typing import Optional, Tuple, Dict
+from dataclasses import dataclass
+import logging
+
+from airmedsim.core.entities import Location
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class RouteInfo:
+    """Information about a route between two locations."""
+    distance_km: float
+    duration_minutes: float
+    geometry: Optional[str] = None  # Encoded polyline for visualization
+
+
+class RoutingService:
+    """
+    Service for calculating distances and travel times between locations.
+
+    Supports multiple backends:
+    - Haversine: Fast great-circle distance (straight-line)
+    - OSRM: Realistic road network routing
+    """
+
+    def __init__(
+        self,
+        osrm_host: str = "http://localhost:5000",
+        use_osrm: bool = False,
+        road_distance_multiplier: float = 1.3
+    ):
+        """
+        Initialize routing service.
+
+        Args:
+            osrm_host: OSRM server URL (if using OSRM backend)
+            use_osrm: Whether to use OSRM (requires server running)
+            road_distance_multiplier: Multiplier to convert straight-line to road distance
+        """
+        self.osrm_host = osrm_host
+        self.use_osrm = use_osrm
+        self.road_distance_multiplier = road_distance_multiplier
+
+        # Test OSRM connection if enabled
+        if self.use_osrm:
+            self._test_osrm_connection()
+
+    def _test_osrm_connection(self) -> bool:
+        """Test connection to OSRM server."""
+        try:
+            response = requests.get(f"{self.osrm_host}/health", timeout=5)
+            response.raise_for_status()
+            logger.info(f"Connected to OSRM at {self.osrm_host}")
+            return True
+        except requests.RequestException as e:
+            logger.warning(f"OSRM not available at {self.osrm_host}: {e}")
+            logger.warning("Falling back to haversine distance calculations")
+            self.use_osrm = False
+            return False
+
+    @staticmethod
+    def haversine_distance(loc1: Location, loc2: Location) -> float:
+        """
+        Calculate great-circle distance between two points using Haversine formula.
+
+        Args:
+            loc1: First location
+            loc2: Second location
+
+        Returns:
+            Distance in kilometers
+        """
+        # Earth's radius in kilometers
+        R = 6371.0
+
+        # Convert to radians
+        lat1_rad = math.radians(loc1.latitude)
+        lat2_rad = math.radians(loc2.latitude)
+        delta_lat = math.radians(loc2.latitude - loc1.latitude)
+        delta_lon = math.radians(loc2.longitude - loc1.longitude)
+
+        # Haversine formula
+        a = (math.sin(delta_lat / 2) ** 2 +
+             math.cos(lat1_rad) * math.cos(lat2_rad) *
+             math.sin(delta_lon / 2) ** 2)
+        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+        distance_km = R * c
+        return distance_km
+
+    def calculate_travel_time(
+        self,
+        distance_km: float,
+        speed_mph: float = 50.0
+    ) -> float:
+        """
+        Calculate travel time based on distance and speed.
+
+        Args:
+            distance_km: Distance in kilometers
+            speed_mph: Average speed in miles per hour
+
+        Returns:
+            Travel time in minutes
+        """
+        # Convert km to miles
+        distance_miles = distance_km * 0.621371
+
+        # Calculate time in hours, then convert to minutes
+        time_hours = distance_miles / speed_mph
+        time_minutes = time_hours * 60
+
+        return time_minutes
+
+    def get_route_haversine(
+        self,
+        origin: Location,
+        destination: Location,
+        speed_mph: float = 50.0
+    ) -> RouteInfo:
+        """
+        Get route information using haversine distance.
+
+        Applies road distance multiplier to account for non-straight roads.
+
+        Args:
+            origin: Starting location
+            destination: Ending location
+            speed_mph: Average travel speed
+
+        Returns:
+            RouteInfo with distance and duration
+        """
+        # Calculate straight-line distance
+        straight_distance = self.haversine_distance(origin, destination)
+
+        # Apply road distance multiplier
+        road_distance = straight_distance * self.road_distance_multiplier
+
+        # Calculate travel time
+        duration = self.calculate_travel_time(road_distance, speed_mph)
+
+        return RouteInfo(
+            distance_km=road_distance,
+            duration_minutes=duration
+        )
+
+    def get_route_osrm(
+        self,
+        origin: Location,
+        destination: Location
+    ) -> Optional[RouteInfo]:
+        """
+        Get route information from OSRM server.
+
+        Args:
+            origin: Starting location
+            destination: Ending location
+
+        Returns:
+            RouteInfo with distance and duration, or None if request fails
+        """
+        if not self.use_osrm:
+            return None
+
+        try:
+            # OSRM route API format: /route/v1/driving/lon1,lat1;lon2,lat2
+            url = (f"{self.osrm_host}/route/v1/driving/"
+                   f"{origin.longitude},{origin.latitude};"
+                   f"{destination.longitude},{destination.latitude}")
+
+            params = {
+                'overview': 'simplified',  # Get route geometry
+                'geometries': 'polyline'    # Encoded polyline format
+            }
+
+            response = requests.get(url, params=params, timeout=10)
+            response.raise_for_status()
+
+            data = response.json()
+
+            if data.get('code') != 'Ok' or not data.get('routes'):
+                logger.warning(f"OSRM returned no routes: {data.get('code')}")
+                return None
+
+            route = data['routes'][0]
+            distance_m = route['distance']  # meters
+            duration_s = route['duration']  # seconds
+            geometry = route.get('geometry')
+
+            return RouteInfo(
+                distance_km=distance_m / 1000.0,
+                duration_minutes=duration_s / 60.0,
+                geometry=geometry
+            )
+
+        except requests.RequestException as e:
+            logger.error(f"OSRM request failed: {e}")
+            return None
+
+    def get_route(
+        self,
+        origin: Location,
+        destination: Location,
+        speed_mph: float = 50.0
+    ) -> RouteInfo:
+        """
+        Get route information using best available method.
+
+        Tries OSRM first if enabled, falls back to haversine.
+
+        Args:
+            origin: Starting location
+            destination: Ending location
+            speed_mph: Average speed (used for haversine fallback)
+
+        Returns:
+            RouteInfo with distance and duration
+        """
+        # Try OSRM if enabled
+        if self.use_osrm:
+            route = self.get_route_osrm(origin, destination)
+            if route:
+                return route
+            else:
+                logger.debug("OSRM failed, falling back to haversine")
+
+        # Fall back to haversine
+        return self.get_route_haversine(origin, destination, speed_mph)
+
+    def get_distance_matrix(
+        self,
+        origins: list[Location],
+        destinations: list[Location],
+        speed_mph: float = 50.0
+    ) -> Dict[Tuple[int, int], RouteInfo]:
+        """
+        Calculate distance matrix between multiple origins and destinations.
+
+        Args:
+            origins: List of origin locations
+            destinations: List of destination locations
+            speed_mph: Average speed for calculations
+
+        Returns:
+            Dictionary mapping (origin_idx, dest_idx) to RouteInfo
+        """
+        matrix = {}
+
+        for i, origin in enumerate(origins):
+            for j, destination in enumerate(destinations):
+                route = self.get_route(origin, destination, speed_mph)
+                matrix[(i, j)] = route
+
+        return matrix
+
+
+# Global singleton instance
+_routing_service: Optional[RoutingService] = None
+
+
+def get_routing_service(
+    osrm_host: str = "http://localhost:5000",
+    use_osrm: bool = False,
+    force_reinit: bool = False
+) -> RoutingService:
+    """
+    Get or create the global routing service instance.
+
+    Args:
+        osrm_host: OSRM server URL
+        use_osrm: Whether to attempt OSRM usage
+        force_reinit: Force reinitialization of the service
+
+    Returns:
+        RoutingService instance
+    """
+    global _routing_service
+
+    if _routing_service is None or force_reinit:
+        _routing_service = RoutingService(
+            osrm_host=osrm_host,
+            use_osrm=use_osrm
+        )
+
+    return _routing_service
+
+
+if __name__ == "__main__":
+    # Test routing service
+    logging.basicConfig(level=logging.INFO)
+
+    # Test locations (Montana cities)
+    helena = Location(46.5891, -112.0391, "Helena, MT")
+    missoula = Location(46.8721, -113.9940, "Missoula, MT")
+    billings = Location(45.7833, -108.5007, "Billings, MT")
+
+    # Create routing service (haversine only for now)
+    router = RoutingService(use_osrm=False)
+
+    # Test route calculation
+    print("Testing routing service...\n")
+
+    route = router.get_route(helena, missoula, speed_mph=60)
+    print(f"Helena to Missoula:")
+    print(f"  Distance: {route.distance_km:.1f} km")
+    print(f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)")
+
+    route = router.get_route(helena, billings, speed_mph=70)
+    print(f"\nHelena to Billings:")
+    print(f"  Distance: {route.distance_km:.1f} km")
+    print(f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)")
+
+    route = router.get_route(missoula, billings, speed_mph=65)
+    print(f"\nMissoula to Billings:")
+    print(f"  Distance: {route.distance_km:.1f} km")
+    print(f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)")
