@@ -58,6 +58,16 @@ async def get_hospitals():
 
         hospitals = []
         for _, row in df.iterrows():
+            # Ensure proper type conversion from pandas/numpy types to Python types
+            try:
+                rating_val = row.get('rating')
+                if rating_val is not None and not (isinstance(rating_val, float) and str(rating_val) == 'nan'):
+                    rating = float(rating_val)
+                else:
+                    rating = None
+            except (ValueError, TypeError):
+                rating = None
+
             hospital = {
                 "id": str(row['cms_id']),
                 "name": str(row['name']),
@@ -67,7 +77,7 @@ async def get_hospitals():
                 "type": str(row.get('type', 'Unknown')),
                 "total_beds": int(row['total_beds']),
                 "has_emergency": bool(row.get('has_emergency', True)),
-                "rating": float(row['rating']) if row.get('rating') else None
+                "rating": rating
             }
             hospitals.append(hospital)
 

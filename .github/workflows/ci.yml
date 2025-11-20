@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+jobs:
+  # Backend Python tests
+  backend-tests:
+    name: Backend Tests (Python)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+
+    - name: Load cached venv
+      id: cached-poetry-dependencies
+      uses: actions/cache@v4
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-${{ hashFiles('**/poetry.lock') }}
+
+    - name: Install dependencies
+      if: steps.cached-poetry-dependencies.outputs.cache-hit != 'true'
+      run: poetry install --no-interaction --no-root
+
+    - name: Install project
+      run: poetry install --no-interaction
+
+    - name: Run backend unit tests
+      run: poetry run pytest tests/unit/ -v --tb=short
+
+    - name: Run simulation engine tests
+      run: poetry run pytest --tb=short -k "not slow"
+
+    - name: Run web backend API tests
+      run: |
+        cd web/backend
+        poetry run pytest tests/ -v --tb=short
+
+  # Frontend tests
+  frontend-tests:
+    name: Frontend Tests (Playwright)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        cache-dependency-path: web/frontend/package-lock.json
+
+    - name: Install frontend dependencies
+      working-directory: web/frontend
+      run: npm ci
+
+    - name: Install Playwright Browsers
+      working-directory: web/frontend
+      run: npx playwright install --with-deps chromium
+
+    - name: Run Playwright tests
+      working-directory: web/frontend
+      run: npm test
+
+    - name: Upload Playwright Report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report
+        path: web/frontend/playwright-report/
+        retention-days: 30
+
+  # Code quality checks
+  code-quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Install dependencies
+      run: poetry install --no-interaction
+
+    - name: Check code formatting (Black)
+      run: poetry run black --check src/ tests/ run_simulation.py
+
+    - name: Lint with flake8
+      run: poetry run flake8 src/ tests/ run_simulation.py --max-line-length=88 --extend-ignore=E203
+
+    - name: Type check with mypy
+      run: poetry run mypy src/
+      continue-on-error: true  # Don't fail build on type errors yet
+
+  # Build and validate
+  build:
+    name: Build Project
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Build package
+      run: poetry build
+
+    - name: Validate package
+      run: |
+        pip install dist/*.whl
+        python -c "import airmedsim; print(airmedsim.__version__)"
+
+  # Integration test (full simulation)
+  integration-test:
+    name: Integration Test
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-tests]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Install dependencies
+      run: poetry install --no-interaction
+
+    - name: Run basic simulation
+      run: poetry run python run_simulation.py --output results/ci_test.json
+      timeout-minutes: 5
+
+    - name: Verify simulation output
+      run: |
+        test -f results/ci_test.json
+        python -c "import json; data=json.load(open('results/ci_test.json')); assert 'summary' in data"
+
+    - name: Upload simulation results
+      uses: actions/upload-artifact@v4
+      with:
+        name: simulation-results
+        path: results/ci_test.json

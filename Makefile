@@ -1,4 +1,4 @@
-.PHONY: help install test test-verbose test-coverage run clean format lint type-check all
+.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test
 
 # Default target
 .DEFAULT_GOAL := help
@@ -29,6 +29,35 @@ test-coverage:  ## Run tests with coverage report
 
 test-unit:  ## Run only unit tests
 	poetry run pytest tests/unit/
+
+test-backend:  ## Run backend API tests
+	cd web/backend && poetry run pytest tests/ -v
+
+test-frontend:  ## Run frontend E2E tests with Playwright
+	cd web/frontend && npm test
+
+test-frontend-ui:  ## Run frontend tests in UI mode
+	cd web/frontend && npm run test:ui
+
+test-e2e:  ## Alias for test-frontend
+	@$(MAKE) test-frontend
+
+test-all:  ## Run all tests (unit, backend, frontend)
+	@echo "Running unit tests..."
+	@$(MAKE) test-unit
+	@echo "\nRunning backend API tests..."
+	@$(MAKE) test-backend
+	@echo "\nRunning frontend E2E tests..."
+	@$(MAKE) test-frontend
+
+ci-test:  ## Run tests as in CI pipeline
+	@echo "Running code quality checks..."
+	@$(MAKE) format-check
+	@$(MAKE) lint
+	@echo "\nRunning unit tests..."
+	@$(MAKE) test-unit
+	@echo "\nRunning backend API tests..."
+	@$(MAKE) test-backend
 
 test-watch:  ## Run tests in watch mode (requires pytest-watch)
 	poetry run ptw
