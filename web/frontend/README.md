@@ -1,73 +1,233 @@
-# React + TypeScript + Vite
+# AirMedSim: Inter-Hospital Patient Transfer Simulation System
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![React 18](https://img.shields.io/badge/react-18-blue.svg)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/typescript-5.6-blue.svg)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Currently, two official plugins are available:
+A discrete-event simulation system designed to analyze and optimize inter-hospital patient transfer coordination, with a focus on improving outcomes for rural and underserved populations.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+![AirMedSim Screenshot](airmed%20simulaation.png)
 
-## React Compiler
+## The Problem
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Inter-hospital patient transfers currently face critical inefficiencies:
+- **Median transfer time: 17 hours** (some cases taking up to 10 days)
+- **70% increase in mortality** for rural sepsis patients
+- **$6,897 additional cost** per transfer
+- **Manual coordination** requiring dozens of phone calls per transfer
+- **76% of transfers arrive overnight** when physician oversight is minimal
 
-## Expanding the ESLint configuration
+For Native American reservations and rural areas, these problems are magnified by:
+- Geographic isolation (some reservations larger than entire states)
+- Only **60% of healthcare needs funded** (IHS spending $2,849 per person vs. $7,717 national average)
+- Limited facilities lacking basic equipment
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Solution
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+AirMedSim provides a discrete-event simulation framework to test and optimize transfer coordination strategies before real-world implementation. The system models:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- **Hospital network topology** with real facility data (beds, capabilities, locations)
+- **Patient transfer requests** with configurable demand patterns
+- **Ambulance fleets** (ground and air) with realistic capacity and routing
+- **Coordination strategies** including centralized dispatch and regional hubs
+- **Performance metrics** tracking wait times, utilization, and transfer success rates
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Features
+
+### Simulation Engine
+- **Discrete-event simulation** with priority queuing
+- **Real hospital data** from CMS datasets for Montana
+- **Configurable scenarios** for testing different strategies
+- **Performance analytics** with detailed metrics tracking
+
+### Web Visualization
+- **Interactive map** showing Montana hospital network
+- **Real-time playback** of simulation events
+- **Animated ambulance movements** with status indicators
+- **Metrics dashboard** tracking key performance indicators
+- **Custom Tailwind UI** with responsive design
+
+### Data Pipeline
+- **Automated data collection** from CMS hospital datasets
+- **Geocoding integration** for accurate hospital locations
+- **Data validation** ensuring quality and completeness
+- **Caching layer** for optimal performance
+
+## Quick Start
+
+### Prerequisites
+
+- Python 3.11+
+- Node.js 20+ and npm
+- Poetry (Python package manager)
+
+### Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/AirMedSim.git
+cd AirMedSim
+
+# Install Python dependencies
+poetry install
+
+# Install frontend dependencies
+cd web/frontend
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Environment Setup
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Create `.env` files with required API keys:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+**Root `.env`:**
+```bash
+GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
+
+**`web/frontend/.env.local`:**
+```bash
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+```
+
+### Running the System
+
+**1. Start the Backend API:**
+```bash
+cd web/backend
+poetry run uvicorn api:app --reload
+```
+
+**2. Start the Frontend (in a new terminal):**
+```bash
+cd web/frontend
+npm run dev
+```
+
+**3. Access the Application:**
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:8000
+- API Docs: http://localhost:8000/docs
+
+## Project Structure
+
+```
+AirMedSim/
+├── src/airmedsim/           # Core simulation engine
+│   ├── simulation/          # Discrete-event simulation logic
+│   ├── data/                # Data loading and processing
+│   └── config/              # Configuration management
+├── web/                     # Web application
+│   ├── backend/             # FastAPI backend
+│   │   ├── api.py          # API endpoints
+│   │   └── tests/          # Backend tests
+│   └── frontend/            # React + TypeScript frontend
+│       ├── src/            # Source code
+│       │   ├── components/ # React components
+│       │   ├── hooks/      # Custom React hooks
+│       │   └── services/   # API client
+│       └── tests/e2e/      # Playwright E2E tests
+├── data/                    # Data files and cache
+├── docs/                    # Documentation
+└── outputs/                 # Simulation results
+```
+
+## Documentation
+
+- [Project Plan](docs/PROJECT_PLAN.md) - Detailed development roadmap
+- [API Documentation](http://localhost:8000/docs) - Interactive API docs (when backend is running)
+- [Architecture Overview](docs/ARCHITECTURE.md) - System design and components
+- [Development Guide](docs/DEVELOPMENT.md) - Contributing and development workflow
+
+## Testing
+
+### Backend Tests
+```bash
+cd web/backend
+poetry run pytest tests/ -v
+```
+
+### Frontend Tests
+```bash
+cd web/frontend
+npm test                    # Run Playwright tests
+npm run test:ui            # Run tests with UI
+npm run test:report        # View test report
+```
+
+### Simulation Tests
+```bash
+poetry run pytest src/airmedsim/tests/ -v
+```
+
+## Technology Stack
+
+**Backend:**
+- Python 3.11+ with Poetry
+- FastAPI for REST API
+- SimPy for discrete-event simulation
+- Pandas for data processing
+- Pytest for testing
+
+**Frontend:**
+- React 18 with TypeScript
+- Vite for build tooling
+- Tailwind CSS v3 for styling
+- @vis.gl/react-google-maps for mapping
+- Recharts for data visualization
+- Playwright for E2E testing
+
+**Data:**
+- CMS Hospital Compare datasets
+- Google Maps Geocoding API
+
+## Current Status
+
+### Implemented ✅
+- Hospital data pipeline with real CMS data
+- Core simulation engine with discrete-event logic
+- FastAPI backend with REST endpoints
+- React frontend with interactive map visualization
+- Simulation playback with animated ambulance tracking
+- Performance metrics dashboard
+- Tailwind CSS custom theme
+- E2E test suite with Playwright
+
+### In Progress 🚧
+- Additional coordination strategies
+- Advanced analytics and reporting
+- Performance optimization
+- Comprehensive test coverage
+
+### Planned 📋
+- Multi-region simulation support
+- What-if scenario analysis
+- Cost-benefit modeling
+- Policy recommendation engine
+
+## Contributing
+
+Contributions are welcome! Please see our [Development Guide](docs/DEVELOPMENT.md) for details on:
+- Setting up your development environment
+- Running tests
+- Code style guidelines
+- Submitting pull requests
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Acknowledgments
+
+- Hospital data from Centers for Medicare & Medicaid Services (CMS)
+- Mapping powered by Google Maps Platform
+- Simulation framework built with SimPy
+
+## Contact
+
+For questions or collaboration inquiries, please open an issue on GitHub.
+
+---
+
+**Note:** This is a research and educational project. Simulation results should be validated with domain experts before implementation in real-world healthcare settings.

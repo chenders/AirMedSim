@@ -75,7 +75,7 @@ htmlcov/
 .tmp/
 
 # Poetry
-poetry.lock
+# poetry.lock should be committed for reproducible builds
 
 # Results and outputs
 results/

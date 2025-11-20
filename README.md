@@ -1,240 +1,234 @@
-# AirMedSim: Inter-Hospital Patient Transfer Coordination Simulation
+# AirMedSim: Inter-Hospital Patient Transfer Simulation System
 
-A discrete event simulation framework for modeling and optimizing inter-hospital patient transfer coordination, with a focus on improving outcomes for rural and underserved populations.
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![React 18](https://img.shields.io/badge/react-18-blue.svg)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/typescript-5.6-blue.svg)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Problem Statement
+A discrete-event simulation system designed to analyze and optimize inter-hospital patient transfer coordination, with a focus on improving outcomes for rural and underserved populations.
 
-Inter-hospital patient transfers currently suffer from critical inefficiencies:
-- **Median transfer time: 17 hours** (some cases take up to 10 days)
+![AirMedSim Screenshot](airmed%20simulaation.png)
+
+## The Problem
+
+Inter-hospital patient transfers currently face critical inefficiencies:
+- **Median transfer time: 17 hours** (some cases taking up to 10 days)
 - **70% increase in mortality** for rural sepsis patients
-- Manual coordination requiring dozens of phone calls
-- Particularly severe barriers for Native American reservations
+- **$6,897 additional cost** per transfer
+- **Manual coordination** requiring dozens of phone calls per transfer
+- **76% of transfers arrive overnight** when physician oversight is minimal
 
-The **Arizona Surge Line** proved that centralized coordination can achieve **59-minute median transfers** with **84% placement rates**. AirMedSim aims to simulate and optimize coordination strategies to replicate this success.
+For Native American reservations and rural areas, these problems are magnified by:
+- Geographic isolation (some reservations larger than entire states)
+- Only **60% of healthcare needs funded** (IHS spending $2,849 per person vs. $7,717 national average)
+- Limited facilities lacking basic equipment
 
-## Project Status
+## Solution
 
-**Current Phase: Phase 1 - Foundation & Proof of Concept**
+AirMedSim provides a discrete-event simulation framework to test and optimize transfer coordination strategies before real-world implementation. The system models:
 
-### Completed
-- ✅ Core entity models (Patient, Hospital, Ambulance, TransferRequest)
-- ✅ Configuration management system (YAML-based)
-- ✅ Basic SimPy discrete event simulation engine
-- ✅ Patient arrival process (Poisson distribution)
-- ✅ Ambulance dispatch and resource management
-- ✅ Event logging and metrics collection
-- ✅ Command-line interface
-- ✅ Unit tests for core entities
+- **Hospital network topology** with real facility data (beds, capabilities, locations)
+- **Patient transfer requests** with configurable demand patterns
+- **Ambulance fleets** (ground and air) with realistic capacity and routing
+- **Coordination strategies** including centralized dispatch and regional hubs
+- **Performance metrics** tracking wait times, utilization, and transfer success rates
 
-### Current Capabilities
-The simulation can currently model:
-- Patient arrivals with configurable rates and priorities
-- Single or multiple ambulances as limited resources
-- Basic transfer workflow (request → dispatch → transport → delivery)
-- Timestamp tracking for all state transitions
-- KPI calculation (wait times, transport times, total times)
+## Features
+
+### Simulation Engine
+- **Discrete-event simulation** with priority queuing
+- **Real hospital data** from CMS datasets for Montana
+- **Configurable scenarios** for testing different strategies
+- **Performance analytics** with detailed metrics tracking
+
+### Web Visualization
+- **Interactive map** showing Montana hospital network
+- **Real-time playback** of simulation events
+- **Animated ambulance movements** with status indicators
+- **Metrics dashboard** tracking key performance indicators
+- **Custom Tailwind UI** with responsive design
+
+### Data Pipeline
+- **Automated data collection** from CMS hospital datasets
+- **Geocoding integration** for accurate hospital locations
+- **Data validation** ensuring quality and completeness
+- **Caching layer** for optimal performance
 
 ## Quick Start
 
+### Prerequisites
+
+- Python 3.11+
+- Node.js 20+ and npm
+- Poetry (Python package manager)
+
 ### Installation
 
-1. **Install Poetry** (if not already installed):
-   ```bash
-   curl -sSL https://install.python-poetry.org | python3 -
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   make install
-   # Or: poetry install
-   ```
-
-### Common Commands (using Makefile)
-
 ```bash
-make help          # Show all available commands
-make test          # Run all tests with coverage
-make run           # Run simulation with default config
-make format        # Format code with Black
-make lint          # Run flake8 linter
-make check         # Run all code quality checks
-make clean         # Remove generated files and caches
+# Clone the repository
+git clone https://github.com/yourusername/AirMedSim.git
+cd AirMedSim
+
+# Install Python dependencies
+poetry install
+
+# Install frontend dependencies
+cd web/frontend
+npm install
 ```
 
-### Running a Simulation
+### Environment Setup
 
-Run the basic simulation with default configuration:
+Create `.env` files with required API keys:
 
+**Root `.env`:**
 ```bash
-make run
-# Or: poetry run python run_simulation.py
+GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
 
-Run with custom configuration:
-
+**`web/frontend/.env.local`:**
 ```bash
-poetry run python run_simulation.py --config config/simulation_config.yaml
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
 
-Save results to JSON:
+### Running the System
 
+**1. Start the Backend API:**
 ```bash
-make run-output
-# Or: poetry run python run_simulation.py --output results/run1.json
+cd web/backend
+poetry run uvicorn api:app --reload
 ```
 
-### Running Tests
-
+**2. Start the Frontend (in a new terminal):**
 ```bash
-make test              # Run all tests with coverage
-make test-verbose      # Run tests with verbose output
-make test-unit         # Run only unit tests
+cd web/frontend
+npm run dev
 ```
 
-Or using Poetry directly:
-```bash
-poetry run pytest              # All tests
-poetry run pytest -v           # Verbose
-poetry run pytest tests/unit/  # Unit tests only
-```
+**3. Access the Application:**
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:8000
+- API Docs: http://localhost:8000/docs
 
 ## Project Structure
 
 ```
 AirMedSim/
-├── config/                       # Configuration files
-│   └── simulation_config.yaml    # Main simulation parameters
-├── src/
-│   └── airmedsim/
-│       ├── core/                 # Core domain entities
-│       │   └── entities.py       # Patient, Hospital, Ambulance, etc.
-│       ├── simulation/           # Simulation engine
-│       │   └── engine.py         # SimPy-based simulation
-│       ├── data/                 # Data ingestion and generation
-│       ├── visualization/        # Plotting and dashboards
-│       └── utils/                # Utilities
-│           └── config.py         # Configuration management
-├── tests/
-│   ├── unit/                     # Unit tests
-│   └── integration/              # Integration tests
-├── data/                         # Data files
-│   ├── raw/                      # Raw source data
-│   ├── processed/                # Cleaned data
-│   └── synthetic/                # Generated synthetic data
-├── docs/                         # Documentation
-├── notebooks/                    # Jupyter notebooks for analysis
-├── run_simulation.py             # CLI runner
-└── requirements.txt              # Python dependencies
+├── src/airmedsim/           # Core simulation engine
+│   ├── simulation/          # Discrete-event simulation logic
+│   ├── data/                # Data loading and processing
+│   └── config/              # Configuration management
+├── web/                     # Web application
+│   ├── backend/             # FastAPI backend
+│   │   ├── api.py          # API endpoints
+│   │   └── tests/          # Backend tests
+│   └── frontend/            # React + TypeScript frontend
+│       ├── src/            # Source code
+│       │   ├── components/ # React components
+│       │   ├── hooks/      # Custom React hooks
+│       │   └── services/   # API client
+│       └── tests/e2e/      # Playwright E2E tests
+├── data/                    # Data files and cache
+├── docs/                    # Documentation
+└── outputs/                 # Simulation results
 ```
 
-## Configuration
+## Documentation
 
-Edit `config/simulation_config.yaml` to customize:
+- [Project Plan](docs/PROJECT_PLAN.md) - Development roadmap and current status
+- [API Documentation](http://localhost:8000/docs) - Interactive API docs (when backend is running)
+- [Architecture Overview](docs/ARCHITECTURE.md) - System design and components
+- [Development Guide](docs/DEVELOPMENT.md) - Contributing and development workflow
+- [Research Document](docs/RESEARCH_DOCUMENT.md) - Comprehensive research background
 
-- **Simulation duration** and parameters
-- **Patient arrival rates** and priority distributions
-- **Hospital** locations and capabilities
-- **Ambulance** fleet composition and speeds
-- **Operational parameters** (scene times, dispatch times, etc.)
+## Testing
 
-Example configuration:
-```yaml
-simulation:
-  duration_hours: 24
-  arrival_rate_per_hour: 2.0
-
-resources:
-  ambulances:
-    - id: "AMB001"
-      transport_mode: "GROUND_ALS"
-      speed_mph: 50.0
+### Backend Tests
+```bash
+cd web/backend
+poetry run pytest tests/ -v
 ```
 
-## Development Roadmap
+### Frontend Tests
+```bash
+cd web/frontend
+npm test                    # Run Playwright tests
+npm run test:ui            # Run tests with UI
+npm run test:report        # View test report
+```
 
-### Phase 1: Foundation (Current - Weeks 1-6)
-- [x] Project structure and core entities
-- [x] Basic SimPy simulation
-- [x] Configuration system
-- [x] Unit tests
-- [ ] M/M/1 queueing theory validation
-
-### Phase 2: Multi-Hospital Network (Weeks 7-14)
-- [ ] CMS Hospital data integration
-- [ ] Multiple hospitals with different capabilities
-- [ ] OSRM routing for realistic distances
-- [ ] PostgreSQL event sourcing database
-- [ ] Multiple ambulance types
-
-### Phase 3: Enhanced Realism (Weeks 15-22)
-- [ ] Synthetic data generator
-- [ ] NOAA weather integration
-- [ ] Time-dependent arrival patterns
-- [ ] Dynamic bed capacity
-- [ ] Priority queueing
-
-### Phase 4: Policy Comparison (Weeks 23-30)
-- [ ] Multiple dispatch algorithms
-- [ ] Design of experiments framework
-- [ ] Statistical analysis and comparison
-- [ ] Sensitivity analysis
-
-### Phase 5: Visualization (Weeks 31-38)
-- [ ] React dashboard
-- [ ] Google Maps/Leaflet integration
-- [ ] Real-time animation
-- [ ] Interactive scenario comparison
-
-### Phase 6: Validation & Publication (Weeks 39-46)
-- [ ] Expert clinical validation
-- [ ] Comprehensive documentation
-- [ ] Academic publication
-- [ ] Funding proposal
-
-## Key Performance Indicators (KPIs)
-
-The simulation tracks:
-
-- **Wait time**: Request to dispatch
-- **Response time**: Dispatch to arrival at origin
-- **Scene time**: Time at origin hospital
-- **Transport time**: Origin to destination travel
-- **Total time**: Request to completion
-- **Resource utilization**: Ambulance busy percentage
-- **Transfer success rate**: Completed vs. requested
+### Simulation Tests
+```bash
+poetry run pytest src/airmedsim/tests/ -v
+```
 
 ## Technology Stack
 
-- **Simulation**: SimPy (discrete event simulation)
-- **Data**: pandas, numpy, scipy
-- **Database**: PostgreSQL with SQLAlchemy (Phase 2+)
-- **Routing**: OSRM (Phase 2+)
-- **Visualization**: matplotlib, seaborn (current); React + Deck.gl (Phase 5)
-- **Testing**: pytest, hypothesis
-- **Configuration**: YAML
-- **Deployment**: Docker (Phase 2+)
+**Backend:**
+- Python 3.11+ with Poetry
+- FastAPI for REST API
+- SimPy for discrete-event simulation
+- Pandas for data processing
+- Pytest for testing
+
+**Frontend:**
+- React 18 with TypeScript
+- Vite for build tooling
+- Tailwind CSS v3 for styling
+- @vis.gl/react-google-maps for mapping
+- Recharts for data visualization
+- Playwright for E2E testing
+
+**Data:**
+- CMS Hospital Compare datasets
+- Google Maps Geocoding API
+
+## Current Status
+
+### Implemented ✅
+- Hospital data pipeline with real CMS data
+- Core simulation engine with discrete-event logic
+- FastAPI backend with REST endpoints
+- React frontend with interactive map visualization
+- Simulation playback with animated ambulance tracking
+- Performance metrics dashboard
+- Tailwind CSS custom theme
+- E2E test suite with Playwright
+
+### In Progress 🚧
+- Additional coordination strategies
+- Advanced analytics and reporting
+- Performance optimization
+- Comprehensive test coverage
+
+### Planned 📋
+- Multi-region simulation support
+- What-if scenario analysis
+- Cost-benefit modeling
+- Policy recommendation engine
 
 ## Contributing
 
-This is currently a research project. For questions or collaboration:
-- Review `CLAUDE.md` for detailed project context and goals
-- Ensure all tests pass before committing
-- Follow PEP 8 style guidelines
-- Add tests for new functionality
+Contributions are welcome! Please see our [Development Guide](docs/DEVELOPMENT.md) for details on:
+- Setting up your development environment
+- Running tests
+- Code style guidelines
+- Submitting pull requests
 
 ## License
 
-[To be determined]
-
-## References
-
-See `CLAUDE.md` for comprehensive research citations and background on:
-- Inter-hospital transfer coordination crisis
-- Existing solutions (Arizona Surge Line, CentralLogic, etc.)
-- Healthcare interoperability standards (HL7 FHIR, Epic, Cerner)
-- Simulation methodology
-- Validation requirements
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 
-This project aims to address the critical healthcare access disparities affecting rural communities and Native American reservations through evidence-based simulation and optimization.
+- Hospital data from Centers for Medicare & Medicaid Services (CMS)
+- Mapping powered by Google Maps Platform
+- Simulation framework built with SimPy
+
+## Contact
+
+For questions or collaboration inquiries, please open an issue on GitHub.
+
+---
+
+**Note:** This is a research and educational project. Simulation results should be validated with domain experts before implementation in real-world healthcare settings.
