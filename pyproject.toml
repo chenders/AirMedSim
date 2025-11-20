@@ -1,0 +1,71 @@
+[tool.poetry]
+name = "airmedsim"
+version = "0.1.0"
+description = "Inter-Hospital Patient Transfer Coordination Simulation System"
+authors = ["AirMedSim Team"]
+readme = "README.md"
+packages = [{include = "airmedsim", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+simpy = "^4.1.1"
+numpy = "^1.26.0"
+pandas = "^2.1.0"
+scipy = "^1.11.0"
+psycopg2-binary = "^2.9.9"
+sqlalchemy = "^2.0.23"
+pyyaml = "^6.0.1"
+python-dotenv = "^1.0.0"
+requests = "^2.31.0"
+geopy = "^2.4.0"
+matplotlib = "^3.8.0"
+seaborn = "^0.13.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.0"
+pytest-cov = "^4.1.0"
+hypothesis = "^6.92.0"
+black = "^23.12.0"
+flake8 = "^6.1.0"
+mypy = "^1.7.0"
+ipython = "^8.18.0"
+jupyter = "^1.0.0"
+
+[tool.poetry.scripts]
+airmedsim = "run_simulation:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 88
+target-version = ['py311']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+)/
+'''
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --cov=src/airmedsim --cov-report=term-missing"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true

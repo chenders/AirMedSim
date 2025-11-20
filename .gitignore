@@ -72,3 +72,16 @@ htmlcov/
 *.swo
 *~
 .tmp/
+
+# Poetry
+poetry.lock
+
+# Results and outputs
+results/
+
+# Documentation artifacts (keep in docs/ instead)
+*.pdf
+compass_artifact_*.md
+
+# Backup files
+*.bak

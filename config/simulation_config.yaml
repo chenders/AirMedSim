@@ -1,0 +1,63 @@
+# AirMedSim Simulation Configuration
+# Phase 1: Basic single hospital, single ambulance setup
+
+simulation:
+  duration_hours: 24  # Simulation duration
+  warm_up_hours: 2    # Warm-up period (discarded from statistics)
+  replications: 5     # Number of independent runs
+  random_seed: 42     # For reproducibility
+
+demand:
+  # Patient arrival rate (Poisson process)
+  arrival_rate_per_hour: 2.0  # Lambda for Poisson distribution
+
+  # Priority distribution (must sum to 1.0)
+  priority_distribution:
+    CRITICAL: 0.2
+    URGENT: 0.5
+    STABLE: 0.3
+
+  # Condition distribution (for future use)
+  condition_distribution:
+    sepsis: 0.15
+    trauma: 0.20
+    stroke: 0.10
+    cardiac: 0.15
+    general: 0.40
+
+resources:
+  # For Phase 1: single ambulance
+  ambulances:
+    - id: "AMB001"
+      transport_mode: "GROUND_ALS"
+      base_lat: 46.8721  # Example: Montana coordinates
+      base_lon: -113.9940
+      speed_mph: 50.0
+
+  # For Phase 1: single destination hospital
+  hospitals:
+    - id: "HOSP001"
+      name: "Regional Medical Center"
+      lat: 46.8721
+      lon: -113.9940
+      total_beds: 50
+      available_beds: 45
+      trauma_level: 2
+
+operations:
+  # Service time parameters (in minutes)
+  scene_time_mean: 15.0      # Time at origin hospital to load patient
+  scene_time_std: 3.0        # Standard deviation
+
+  handoff_time_mean: 10.0    # Time at destination for handoff
+  handoff_time_std: 2.0
+
+  # Dispatch time (time from request to ambulance assignment)
+  dispatch_time_mean: 5.0
+  dispatch_time_std: 1.0
+
+# For Phase 1, use simple straight-line distance
+# Will be replaced with OSRM in Phase 2
+routing:
+  method: "straight_line"  # Options: straight_line, osrm
+  distance_multiplier: 1.3  # Adjust straight-line to account for roads

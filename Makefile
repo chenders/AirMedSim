@@ -1,0 +1,85 @@
+.PHONY: help install test test-verbose test-coverage run clean format lint type-check all
+
+# Default target
+.DEFAULT_GOAL := help
+
+help:  ## Show this help message
+	@echo "AirMedSim - Available commands:"
+	@echo ""
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
+
+install:  ## Install dependencies with Poetry
+	poetry install
+
+run:  ## Run simulation with default configuration
+	poetry run python run_simulation.py
+
+run-output:  ## Run simulation and save results to results/run.json
+	@mkdir -p results
+	poetry run python run_simulation.py --output results/run.json
+
+test:  ## Run all tests
+	poetry run pytest
+
+test-verbose:  ## Run tests with verbose output
+	poetry run pytest -v
+
+test-coverage:  ## Run tests with coverage report
+	poetry run pytest --cov=src/airmedsim --cov-report=term-missing --cov-report=html
+
+test-unit:  ## Run only unit tests
+	poetry run pytest tests/unit/
+
+test-watch:  ## Run tests in watch mode (requires pytest-watch)
+	poetry run ptw
+
+format:  ## Format code with Black
+	poetry run black src/ tests/ run_simulation.py
+
+format-check:  ## Check code formatting without modifying files
+	poetry run black --check src/ tests/ run_simulation.py
+
+lint:  ## Run flake8 linter
+	poetry run flake8 src/ tests/ run_simulation.py
+
+type-check:  ## Run mypy type checker
+	poetry run mypy src/
+
+check: format-check lint type-check  ## Run all code quality checks
+
+clean:  ## Remove generated files and caches
+	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+	find . -type d -name "*.egg-info" -exec rm -rf {} + 2>/dev/null || true
+	find . -type d -name ".pytest_cache" -exec rm -rf {} + 2>/dev/null || true
+	find . -type d -name ".mypy_cache" -exec rm -rf {} + 2>/dev/null || true
+	find . -type d -name "htmlcov" -exec rm -rf {} + 2>/dev/null || true
+	find . -type f -name ".coverage" -delete 2>/dev/null || true
+	find . -type f -name "*.pyc" -delete 2>/dev/null || true
+	rm -rf build/ dist/ 2>/dev/null || true
+
+shell:  ## Start Poetry shell
+	poetry shell
+
+jupyter:  ## Start Jupyter Lab
+	poetry run jupyter lab
+
+notebook:  ## Start Jupyter Notebook
+	poetry run jupyter notebook
+
+all: format lint type-check test  ## Run formatter, linter, type checker, and tests
+
+.PHONY: install-dev
+install-dev: install  ## Install all dependencies including dev dependencies
+	@echo "Development environment ready!"
+
+.PHONY: update
+update:  ## Update dependencies
+	poetry update
+
+.PHONY: show-deps
+show-deps:  ## Show dependency tree
+	poetry show --tree
+
+.PHONY: version
+version:  ## Show current version
+	@poetry version
