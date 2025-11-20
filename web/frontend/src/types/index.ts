@@ -1,0 +1,84 @@
+/**
+ * TypeScript type definitions for AirMedSim web visualization
+ */
+
+export interface Hospital {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  city?: string;
+  type: string;
+  total_beds: number;
+  has_emergency: boolean;
+  rating?: number | null;
+}
+
+export interface SimulationEvent {
+  timestamp: number;
+  event_type: 'patient_arrival' | 'ambulance_dispatched' | 'transfer_completed' | 'admission_refused';
+  transfer_id?: string;
+  patient_id?: string;
+  ambulance_id?: string;
+  origin?: string;
+  destination?: string;
+  priority?: string;
+  condition?: string;
+  wait_time?: number;
+  transport_distance_km?: number;
+  total_time?: number;
+}
+
+export interface SimulationResults {
+  summary: {
+    total_requests: number;
+    completed: number;
+    avg_wait_time: number;
+    avg_transport_time: number;
+  };
+  events: SimulationEvent[];
+  transfers?: Array<{
+    id: string;
+    patient_priority: string;
+    requested_time: number;
+    completion_time?: number;
+    total_time?: number;
+    state: string;
+  }>;
+}
+
+export interface Ambulance {
+  id: string;
+  transport_mode: string;
+  base_lat: number;
+  base_lon: number;
+  speed_mph: number;
+  current_lat?: number;
+  current_lon?: number;
+}
+
+export interface SimulationConfig {
+  simulation: {
+    duration_hours: number;
+    warm_up_hours: number;
+    replications: number;
+    random_seed: number;
+  };
+  hospitals: Array<{
+    id: string;
+    name: string;
+    lat: number;
+    lon: number;
+    total_beds: number;
+    available_beds: number;
+    type: string;
+  }>;
+  ambulances: Ambulance[];
+  transfer_origins: Array<{
+    id: string;
+    name: string;
+    lat: number;
+    lon: number;
+    arrival_rate: number;
+  }>;
+}

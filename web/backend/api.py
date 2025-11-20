@@ -1,0 +1,221 @@
+"""
+FastAPI backend for AirMedSim web visualization.
+
+Serves simulation results, hospital data, and real-time updates.
+"""
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pathlib import Path
+import json
+import sys
+
+# Add parent directory to path to import airmedsim
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
+
+from airmedsim.data.cms_hospitals import load_montana_hospitals
+from airmedsim.utils.config import load_config
+from airmedsim.core.entities import Hospital, Location
+from airmedsim.simulation.dispatch import DispatchStrategy
+from airmedsim.simulation.multi_hospital_engine import run_multi_hospital_simulation
+
+app = FastAPI(title="AirMedSim API", version="1.0.0")
+
+# Enable CORS for frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],  # Vite default ports
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/")
+async def root():
+    """API root endpoint."""
+    return {
+        "name": "AirMedSim API",
+        "version": "1.0.0",
+        "endpoints": {
+            "hospitals": "/api/hospitals",
+            "simulation": "/api/simulation",
+            "results": "/api/results/{filename}"
+        }
+    }
+
+
+@app.get("/api/hospitals")
+async def get_hospitals():
+    """
+    Get Montana hospital network data.
+
+    Returns list of hospitals with coordinates, capacity, and metadata.
+    """
+    try:
+        df = load_montana_hospitals()
+
+        hospitals = []
+        for _, row in df.iterrows():
+            hospital = {
+                "id": str(row['cms_id']),
+                "name": str(row['name']),
+                "latitude": float(row['latitude']),
+                "longitude": float(row['longitude']),
+                "city": str(row.get('city', 'Unknown')),
+                "type": str(row.get('type', 'Unknown')),
+                "total_beds": int(row['total_beds']),
+                "has_emergency": bool(row.get('has_emergency', True)),
+                "rating": float(row['rating']) if row.get('rating') else None
+            }
+            hospitals.append(hospital)
+
+        return JSONResponse(content={
+            "hospitals": hospitals,
+            "count": len(hospitals)
+        })
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/config")
+async def get_config(config_name: str = "montana_simulation"):
+    """
+    Get simulation configuration.
+
+    Args:
+        config_name: Name of config file (without .yaml extension)
+    """
+    try:
+        config_path = Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+
+        if not config_path.exists():
+            raise HTTPException(status_code=404, detail=f"Config not found: {config_name}")
+
+        config = load_config(config_path)
+
+        return JSONResponse(content={
+            "simulation": {
+                "duration_hours": config.simulation.duration_hours,
+                "warm_up_hours": config.simulation.warm_up_hours,
+                "replications": config.simulation.replications,
+                "random_seed": config.simulation.random_seed
+            },
+            "hospitals": config.hospitals,
+            "ambulances": config.ambulances,
+            "transfer_origins": getattr(config, 'transfer_origins', []),
+            "demand": {
+                "arrival_rate_per_hour": config.demand.arrival_rate_per_hour,
+                "priority_distribution": config.demand.priority_distribution,
+                "condition_distribution": config.demand.condition_distribution
+            }
+        })
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/results/{filename}")
+async def get_results(filename: str):
+    """
+    Get simulation results from file.
+
+    Args:
+        filename: Name of results file (e.g., 'montana_baseline.json')
+    """
+    try:
+        results_path = Path(__file__).parent.parent.parent / "results" / filename
+
+        if not results_path.exists():
+            raise HTTPException(status_code=404, detail=f"Results not found: {filename}")
+
+        with open(results_path, 'r') as f:
+            results = json.load(f)
+
+        return JSONResponse(content=results)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/simulation/run")
+async def run_simulation(
+    config_name: str = "montana_simulation",
+    dispatch_strategy: str = "closest_available"
+):
+    """
+    Run a new simulation.
+
+    Args:
+        config_name: Configuration to use
+        dispatch_strategy: Dispatch algorithm (closest_available, priority_weighted, load_balancing)
+
+    Returns:
+        Simulation results including all events and metrics
+    """
+    try:
+        # Load config
+        config_path = Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+        config = load_config(config_path)
+
+        # Load hospitals
+        hospitals = []
+        for hosp_config in config.hospitals:
+            location = Location(
+                latitude=hosp_config['lat'],
+                longitude=hosp_config['lon'],
+                name=hosp_config['name']
+            )
+            hospital = Hospital(
+                id=hosp_config['id'],
+                name=hosp_config['name'],
+                location=location,
+                total_beds=hosp_config['total_beds'],
+                available_beds=hosp_config['available_beds'],
+                trauma_level=hosp_config.get('trauma_level')
+            )
+            hospital.type = hosp_config.get('type', 'Unknown')
+            hospital.has_emergency = hosp_config.get('has_emergency', True)
+            hospitals.append(hospital)
+
+        # Run simulation
+        strategy = DispatchStrategy(dispatch_strategy)
+        metrics = run_multi_hospital_simulation(config, hospitals, strategy)
+
+        # Format results
+        results = {
+            "summary": {
+                "total_requests": len(metrics.transfer_requests),
+                "completed": metrics.completed_transfers,
+                "avg_wait_time": metrics.get_average_wait_time(),
+                "avg_transport_time": metrics.get_average_transport_time()
+            },
+            "events": metrics.events,
+            "transfers": [
+                {
+                    "id": t.id,
+                    "patient_priority": t.patient.priority.name,
+                    "requested_time": t.requested_time,
+                    "completion_time": t.completion_time,
+                    "total_time": t.get_total_time(),
+                    "state": t.state.name
+                }
+                for t in metrics.transfer_requests
+            ]
+        }
+
+        return JSONResponse(content=results)
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)
