@@ -3,15 +3,20 @@
  */
 
 import { useState, useEffect } from 'react';
+import { APIProvider } from '@vis.gl/react-google-maps';
 import { Map } from './components/Map';
+import { SimulationViewer } from './components/SimulationViewer';
 import { apiClient } from './services/api';
-import { Hospital } from './types';
-import './App.css';
+import type { Hospital, SimulationResults, SimulationConfig } from './types';
 
 function App() {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [simulationResults, setSimulationResults] = useState<SimulationResults | null>(null);
+  const [simulationConfig, setSimulationConfig] = useState<SimulationConfig | null>(null);
+  const [loadingSimulation, setLoadingSimulation] = useState(false);
+  const [simulationError, setSimulationError] = useState<string | null>(null);
 
   useEffect(() => {
     loadHospitals();
@@ -31,79 +36,149 @@ function App() {
     }
   };
 
+  const loadSimulation = async () => {
+    try {
+      setLoadingSimulation(true);
+      setSimulationError(null);
+
+      // Load simulation results
+      const results = await apiClient.getResults('montana_baseline.json');
+      setSimulationResults(results);
+
+      // Load simulation config for ambulance data
+      const config = await apiClient.getConfig('montana_simulation');
+      setSimulationConfig(config);
+    } catch (err) {
+      setSimulationError(
+        'Failed to load simulation data. Make sure you have run a simulation first.'
+      );
+      console.error('Error loading simulation:', err);
+    } finally {
+      setLoadingSimulation(false);
+    }
+  };
+
+  const closeSimulation = () => {
+    setSimulationResults(null);
+    setSimulationConfig(null);
+    setSimulationError(null);
+  };
+
+  // Show simulation viewer if we have both results and config
+  if (simulationResults && simulationConfig) {
+    return (
+      <SimulationViewer
+        results={simulationResults}
+        hospitals={hospitals}
+        ambulances={simulationConfig.ambulances}
+        onClose={closeSimulation}
+      />
+    );
+  }
+
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>🚑 AirMedSim: Montana Hospital Transfer Network</h1>
-        <p>Interactive visualization of inter-hospital patient transfer coordination</p>
+    <div className="flex flex-col h-screen bg-gray-50">
+      <header className="bg-gradient-primary text-white px-8 py-6 shadow-soft">
+        <h1 className="text-3xl font-bold mb-2">🚑 AirMedSim: Montana Hospital Transfer Network</h1>
+        <p className="text-base opacity-90">Interactive visualization of inter-hospital patient transfer coordination</p>
       </header>
 
-      <div className="app-content">
+      <div className="flex-1 flex overflow-hidden">
         {loading && (
-          <div className="loading">
-            <p>Loading Montana hospital network...</p>
+          <div className="flex flex-col items-center justify-center h-full w-full">
+            <p className="text-lg text-gray-700">Loading Montana hospital network...</p>
           </div>
         )}
 
         {error && (
-          <div className="error">
-            <p>{error}</p>
-            <button onClick={loadHospitals}>Retry</button>
+          <div className="flex flex-col items-center justify-center h-full w-full">
+            <p className="text-red-600 mb-4">{error}</p>
+            <button
+              onClick={loadHospitals}
+              className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+            >
+              Retry
+            </button>
           </div>
         )}
 
         {!loading && !error && hospitals.length > 0 && (
           <>
-            <div className="map-container">
-              <Map hospitals={hospitals} />
+            <div className="flex-1 relative">
+              <APIProvider apiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''}>
+                <Map hospitals={hospitals} />
+              </APIProvider>
             </div>
 
-            <div className="info-panel">
-              <h2>Montana Hospital Network</h2>
-              <div className="stats">
-                <div className="stat">
-                  <span className="stat-value">{hospitals.length}</span>
-                  <span className="stat-label">Total Hospitals</span>
+            <div className="w-80 bg-white border-l border-gray-200 p-6 overflow-y-auto">
+              <h2 className="text-xl font-bold text-gray-800 mb-4">Montana Hospital Network</h2>
+
+              <div className="grid grid-cols-2 gap-4 mb-8">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
+                  <span className="text-3xl font-bold text-primary-500">{hospitals.length}</span>
+                  <span className="text-xs text-gray-600">Total Hospitals</span>
                 </div>
-                <div className="stat">
-                  <span className="stat-value">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
+                  <span className="text-3xl font-bold text-primary-500">
                     {hospitals.filter(h => h.type === 'Acute Care Hospitals').length}
                   </span>
-                  <span className="stat-label">Acute Care</span>
+                  <span className="text-xs text-gray-600">Acute Care</span>
                 </div>
-                <div className="stat">
-                  <span className="stat-value">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
+                  <span className="text-3xl font-bold text-primary-500">
                     {hospitals.filter(h => h.type === 'Critical Access Hospitals').length}
                   </span>
-                  <span className="stat-label">Critical Access</span>
+                  <span className="text-xs text-gray-600">Critical Access</span>
                 </div>
-                <div className="stat">
-                  <span className="stat-value">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
+                  <span className="text-3xl font-bold text-primary-500">
                     {hospitals.reduce((sum, h) => sum + h.total_beds, 0)}
                   </span>
-                  <span className="stat-label">Total Beds</span>
+                  <span className="text-xs text-gray-600">Total Beds</span>
                 </div>
               </div>
 
-              <div className="legend">
-                <h3>Hospital Types</h3>
-                <div className="legend-item">
-                  <span className="legend-marker" style={{ backgroundColor: '#ef4444' }}></span>
-                  <span>Acute Care (Regional Centers)</span>
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-3">Hospital Types</h3>
+                <div className="flex items-center mb-3">
+                  <span className="w-4 h-4 rounded-full mr-3 border-2 border-white" style={{ backgroundColor: '#ef4444' }}></span>
+                  <span className="text-sm text-gray-700">Acute Care (Regional Centers)</span>
                 </div>
-                <div className="legend-item">
-                  <span className="legend-marker" style={{ backgroundColor: '#3b82f6' }}></span>
-                  <span>Critical Access (Rural)</span>
+                <div className="flex items-center mb-3">
+                  <span className="w-4 h-4 rounded-full mr-3 border-2 border-white" style={{ backgroundColor: '#3b82f6' }}></span>
+                  <span className="text-sm text-gray-700">Critical Access (Rural)</span>
                 </div>
-                <div className="legend-item">
-                  <span className="legend-marker" style={{ backgroundColor: '#10b981' }}></span>
-                  <span>Veterans Administration</span>
+                <div className="flex items-center mb-3">
+                  <span className="w-4 h-4 rounded-full mr-3 border-2 border-white" style={{ backgroundColor: '#10b981' }}></span>
+                  <span className="text-sm text-gray-700">Veterans Administration</span>
                 </div>
               </div>
 
-              <div className="instructions">
-                <p><strong>Click any hospital marker</strong> to view details</p>
-                <p>Next: Load and visualize simulation results</p>
+              <div className="mb-6">
+                <p className="text-sm text-gray-600"><strong>Click any hospital marker</strong> to view details</p>
+              </div>
+
+              <div className="mt-8 p-6 bg-gradient-card rounded-xl">
+                <h3 className="text-base font-semibold text-gray-800 mb-2">Load Simulation</h3>
+                <p className="text-sm text-gray-600 mb-4">View animated playback of simulation results with real-time metrics</p>
+
+                {simulationError && (
+                  <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-md mb-4">
+                    <p className="text-sm text-red-700">{simulationError}</p>
+                  </div>
+                )}
+
+                <button
+                  onClick={loadSimulation}
+                  disabled={loadingSimulation}
+                  className="w-full px-4 py-3 bg-gradient-primary text-white rounded-lg font-semibold text-base
+                             transition-all duration-200 shadow-primary
+                             hover:shadow-primary-lg hover:-translate-y-0.5
+                             active:translate-y-0
+                             disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none"
+                >
+                  {loadingSimulation ? 'Loading...' : '▶ Load Simulation'}
+                </button>
               </div>
             </div>
           </>

@@ -1,0 +1,100 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - button "✕" [ref=e4] [cursor=pointer]
+  - generic [ref=e5]:
+    - heading "Simulation Playback" [level=2] [ref=e6]
+    - paragraph [ref=e7]: 100 requests | 95 completed
+  - generic [ref=e8]:
+    - generic [ref=e12]:
+      - generic:
+        - button "Keyboard shortcuts"
+      - region "Map" [ref=e13]
+      - generic [ref=e14]:
+        - generic [ref=e52]:
+          - generic:
+            - generic:
+              - generic:
+                - button "Test Hospital" [ref=e54] [cursor=pointer]
+                - generic "AMB001 - Idle" [ref=e61] [cursor=pointer]:
+                  - generic [ref=e62]: 🏥
+                  - generic [ref=e63]: AMB001
+                - generic "AMB002 - Idle" [ref=e68] [cursor=pointer]:
+                  - generic [ref=e69]: 🏥
+                  - generic [ref=e70]: AMB002
+                - generic "AMB003 - Idle" [ref=e75] [cursor=pointer]:
+                  - generic [ref=e76]: 🏥
+                  - generic [ref=e77]: AMB003
+                - generic "AMB004 - Idle" [ref=e82] [cursor=pointer]:
+                  - generic [ref=e83]: 🏥
+                  - generic [ref=e84]: AMB004
+                - generic "AMB005 - Idle" [ref=e89] [cursor=pointer]:
+                  - generic [ref=e90]: 🏥
+                  - generic [ref=e91]: AMB005
+        - iframe [ref=e93]:
+          
+        - button "Toggle fullscreen view" [ref=e94] [cursor=pointer]
+        - generic:
+          - generic:
+            - button "Map camera controls" [ref=e96] [cursor=pointer]
+            - generic [ref=e98] [cursor=pointer]:
+              - button "Zoom in" [ref=e99]
+              - button "Zoom out" [ref=e101]
+        - link "Open this area in Google Maps (opens a new window)" [ref=e103] [cursor=pointer]:
+          - /url: https://maps.google.com/maps?ll=46.8797,-110.3626&z=7&t=m&hl=en-US&gl=US&mapclient=apiv3
+          - img "Google" [ref=e105]
+        - generic [ref=e106]:
+          - button "Keyboard shortcuts" [ref=e112] [cursor=pointer]
+          - generic [ref=e117]: Map data ©2025 Google
+          - link "Terms (opens in new tab)" [ref=e122] [cursor=pointer]:
+            - /url: https://www.google.com/intl/en-US_US/help/terms_maps.html
+            - text: Terms
+          - link "Report a map error" [ref=e127] [cursor=pointer]:
+            - /url: https://www.google.com/maps/@46.8797,-110.3626,7z/data=!10m1!1e1!12b1?source=apiv3&rapsrc=apiv3
+    - generic [ref=e128]:
+      - generic [ref=e129]:
+        - generic [ref=e130]:
+          - generic [ref=e131]:
+            - button "▶" [ref=e132] [cursor=pointer]
+            - button "⏮" [ref=e133] [cursor=pointer]
+          - generic [ref=e134]:
+            - generic [ref=e135]: 0h 0m
+            - generic [ref=e136]: /
+            - generic [ref=e137]: 168h 0m
+          - generic [ref=e138]:
+            - generic [ref=e139]: "Speed:"
+            - combobox "Speed:" [ref=e140] [cursor=pointer]:
+              - option "0.5x"
+              - option "1x" [selected]
+              - option "2x"
+              - option "5x"
+              - option "10x"
+              - option "20x"
+        - slider "Seek to 0h 0m" [ref=e142] [cursor=pointer]: "0"
+      - generic [ref=e143]:
+        - generic [ref=e144]:
+          - heading "Simulation Metrics" [level=3] [ref=e145]
+          - generic [ref=e146]: "Time: 0h"
+        - generic [ref=e147]:
+          - generic [ref=e148]:
+            - generic [ref=e149]: 🚁
+            - generic [ref=e150]:
+              - generic [ref=e151]: "0"
+              - generic [ref=e152]: Active Transfers
+          - generic [ref=e153]:
+            - generic [ref=e154]: ✓
+            - generic [ref=e155]:
+              - generic [ref=e156]: "0"
+              - generic [ref=e157]: Completed
+          - generic [ref=e158]:
+            - generic [ref=e159]: ⏱
+            - generic [ref=e160]:
+              - generic [ref=e161]: 0m
+              - generic [ref=e162]: Avg Wait Time
+          - generic [ref=e163]:
+            - generic [ref=e164]: 🚑
+            - generic [ref=e165]:
+              - generic [ref=e166]: 0m
+              - generic [ref=e167]: Avg Transport Time
+```

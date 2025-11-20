@@ -31,6 +31,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Cache for hospital data to avoid repeated geocoding
+_hospital_cache = None
+
 
 @app.get("/")
 async def root():
@@ -52,8 +55,16 @@ async def get_hospitals():
     Get Montana hospital network data.
 
     Returns list of hospitals with coordinates, capacity, and metadata.
+    Caches results to avoid repeated geocoding on every request.
     """
+    global _hospital_cache
+
     try:
+        # Return cached data if available
+        if _hospital_cache is not None:
+            return JSONResponse(content=_hospital_cache)
+
+        # Load and process hospital data
         df = load_montana_hospitals()
 
         hospitals = []
@@ -81,10 +92,13 @@ async def get_hospitals():
             }
             hospitals.append(hospital)
 
-        return JSONResponse(content={
+        # Cache the result
+        _hospital_cache = {
             "hospitals": hospitals,
             "count": len(hospitals)
-        })
+        }
+
+        return JSONResponse(content=_hospital_cache)
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

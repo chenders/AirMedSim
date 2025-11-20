@@ -82,3 +82,40 @@ export interface SimulationConfig {
     arrival_rate: number;
   }>;
 }
+
+// Animation-specific types
+export interface Position {
+  lat: number;
+  lng: number;
+}
+
+export interface AmbulanceState {
+  id: string;
+  position: Position;
+  status: 'idle' | 'dispatched' | 'en_route_to_scene' | 'at_scene' | 'en_route_to_hospital' | 'at_hospital' | 'returning';
+  currentTransferId?: string;
+  path?: Position[];
+  progress: number; // 0-1 for current segment
+}
+
+export interface AnimationState {
+  isPlaying: boolean;
+  currentTime: number; // simulation time in hours
+  speed: number; // playback speed multiplier (1x, 2x, 5x, etc)
+  ambulances: Map<string, AmbulanceState>;
+}
+
+export interface TimeSeriesDataPoint {
+  time: number;
+  value: number;
+}
+
+export interface SimulationMetrics {
+  activeTransfers: number;
+  completedTransfers: number;
+  averageWaitTime: number;
+  averageTransportTime: number;
+  waitTimeSeries: TimeSeriesDataPoint[];
+  transportTimeSeries: TimeSeriesDataPoint[];
+  hospitalUtilization: Map<string, number>;
+}

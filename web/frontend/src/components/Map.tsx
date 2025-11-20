@@ -2,9 +2,9 @@
  * Main map component displaying Montana hospital network
  */
 
-import { APIProvider, Map as GoogleMap, AdvancedMarker, InfoWindow, Pin } from '@vis.gl/react-google-maps';
+import { Map as GoogleMap, AdvancedMarker, InfoWindow, useMap } from '@vis.gl/react-google-maps';
 import { useState } from 'react';
-import { Hospital } from '../types';
+import type { Hospital } from '../types';
 
 interface MapProps {
   hospitals: Hospital[];
@@ -17,40 +17,43 @@ const DEFAULT_ZOOM = 7;
 
 export function Map({ hospitals, center = MONTANA_CENTER, zoom = DEFAULT_ZOOM }: MapProps) {
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(null);
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-
-  if (!apiKey) {
-    return (
-      <div className="map-error">
-        <p>Error: Google Maps API key not configured.</p>
-        <p>Please add VITE_GOOGLE_MAPS_API_KEY to your .env.local file.</p>
-      </div>
-    );
-  }
+  const map = useMap();
 
   return (
-    <APIProvider apiKey={apiKey}>
+    <>
       <GoogleMap
-        mapId="airmedsim-map"
         defaultCenter={center}
         defaultZoom={zoom}
-        gestureHandling="greedy"
+        mapId="montana-hospital-map"
         disableDefaultUI={false}
+        zoomControl={true}
+        streetViewControl={false}
+        mapTypeControl={false}
+        fullscreenControl={true}
         style={{ width: '100%', height: '100%' }}
       >
-        {hospitals.map((hospital) => (
-          <AdvancedMarker
-            key={hospital.id}
-            position={{ lat: hospital.latitude, lng: hospital.longitude }}
-            onClick={() => setSelectedHospital(hospital)}
-          >
-            <Pin
-              background={getHospitalColor(hospital)}
-              borderColor="#fff"
-              glyphColor="#fff"
-            />
-          </AdvancedMarker>
-        ))}
+        {hospitals.map((hospital) => {
+          const color = getHospitalColor(hospital);
+          return (
+            <AdvancedMarker
+              key={hospital.id}
+              position={{ lat: hospital.latitude, lng: hospital.longitude }}
+              onClick={() => setSelectedHospital(hospital)}
+              title={hospital.name}
+            >
+              <div
+                style={{
+                  width: '16px',
+                  height: '16px',
+                  borderRadius: '50%',
+                  backgroundColor: color,
+                  border: '2px solid white',
+                  cursor: 'pointer',
+                }}
+              />
+            </AdvancedMarker>
+          );
+        })}
 
         {selectedHospital && (
           <InfoWindow
@@ -76,7 +79,7 @@ export function Map({ hospitals, center = MONTANA_CENTER, zoom = DEFAULT_ZOOM }:
           </InfoWindow>
         )}
       </GoogleMap>
-    </APIProvider>
+    </>
   );
 }
 

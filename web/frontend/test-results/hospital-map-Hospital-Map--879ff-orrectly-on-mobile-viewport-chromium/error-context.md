@@ -1,0 +1,63 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - 'heading "🚑 AirMedSim: Montana Hospital Transfer Network" [level=1] [ref=e5]'
+    - paragraph [ref=e6]: Interactive visualization of inter-hospital patient transfer coordination
+  - generic [ref=e7]:
+    - generic [ref=e11]:
+      - generic:
+        - button "Keyboard shortcuts"
+      - region "Map" [ref=e12]
+      - generic [ref=e13]:
+        - generic [ref=e21]:
+          - generic:
+            - generic:
+              - generic:
+                - button "ST PETERS HEALTH" [ref=e23] [cursor=pointer]
+                - button "BILLINGS CLINIC" [ref=e27] [cursor=pointer]
+                - button "LIVINGSTON HEALTHCARE" [ref=e31] [cursor=pointer]
+        - iframe [ref=e35]:
+          
+        - button "Toggle fullscreen view" [ref=e36] [cursor=pointer]
+        - generic [ref=e38] [cursor=pointer]:
+          - button "Zoom in" [ref=e39]
+          - button "Zoom out" [ref=e41]
+        - link "Open this area in Google Maps (opens a new window)" [ref=e43] [cursor=pointer]:
+          - /url: https://maps.google.com/maps?ll=46.8797,-110.3626&z=7&t=m&hl=en-US&gl=US&mapclient=apiv3
+          - img "Google" [ref=e45]
+        - generic [ref=e46]:
+          - button "Keyboard shortcuts" [ref=e52] [cursor=pointer]
+          - button "Map Data" [ref=e58] [cursor=pointer]
+          - link "Terms (opens in new tab)" [ref=e63] [cursor=pointer]:
+            - /url: https://www.google.com/intl/en-US_US/help/terms_maps.html
+            - text: Terms
+    - generic [ref=e64]:
+      - heading "Montana Hospital Network" [level=2] [ref=e65]
+      - generic [ref=e66]:
+        - generic [ref=e67]:
+          - generic [ref=e68]: "3"
+          - generic [ref=e69]: Total Hospitals
+        - generic [ref=e70]:
+          - generic [ref=e71]: "2"
+          - generic [ref=e72]: Acute Care
+        - generic [ref=e73]:
+          - generic [ref=e74]: "1"
+          - generic [ref=e75]: Critical Access
+        - generic [ref=e76]:
+          - generic [ref=e77]: "396"
+          - generic [ref=e78]: Total Beds
+      - generic [ref=e79]:
+        - heading "Hospital Types" [level=3] [ref=e80]
+        - generic [ref=e83]: Acute Care (Regional Centers)
+        - generic [ref=e86]: Critical Access (Rural)
+        - generic [ref=e89]: Veterans Administration
+      - paragraph [ref=e91]:
+        - strong [ref=e92]: Click any hospital marker
+        - text: to view details
+      - generic [ref=e93]:
+        - heading "Load Simulation" [level=3] [ref=e94]
+        - paragraph [ref=e95]: View animated playback of simulation results with real-time metrics
+        - button "▶ Load Simulation" [ref=e96] [cursor=pointer]
+```
