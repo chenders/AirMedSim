@@ -106,6 +106,7 @@ class Config:
         # Store raw resources for simulation initialization
         self.ambulances = self._raw_config.get('resources', {}).get('ambulances', [])
         self.hospitals = self._raw_config.get('resources', {}).get('hospitals', [])
+        self.transfer_origins = self._raw_config.get('transfer_origins', [])
 
     def __repr__(self) -> str:
         return f"Config(duration={self.simulation.duration_hours}h, arrival_rate={self.demand.arrival_rate_per_hour}/h)"

@@ -1,0 +1,198 @@
+simulation:
+  duration_hours: 168
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+demand:
+  arrival_rate_per_hour: 5.0
+  priority_distribution:
+    CRITICAL: 0.15
+    URGENT: 0.5
+    STABLE: 0.35
+  condition_distribution:
+    sepsis: 0.15
+    trauma: 0.2
+    stroke: 0.1
+    cardiac: 0.15
+    general: 0.4
+resources:
+  ambulances:
+  - id: AMB001
+    transport_mode: GROUND_ALS
+    base_lat: 46.5829746
+    base_lon: -111.9966801
+    speed_mph: 55.0
+  - id: AMB002
+    transport_mode: GROUND_ALS
+    base_lat: 45.789606
+    base_lon: -108.5136577
+    speed_mph: 55.0
+  - id: AMB003
+    transport_mode: GROUND_ALS
+    base_lat: 47.4906909
+    base_lon: -111.2617623
+    speed_mph: 55.0
+  - id: AMB004
+    transport_mode: GROUND_ALS
+    base_lat: 46.8751479
+    base_lon: -114.0002654
+    speed_mph: 55.0
+  - id: AMB005
+    transport_mode: GROUND_ALS
+    base_lat: 46.0086447
+    base_lon: -112.5449069
+    speed_mph: 55.0
+  hospitals:
+  - id: '270003'
+    name: ST PETERS HEALTH
+    lat: 46.5829746
+    lon: -111.9966801
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270004'
+    name: BILLINGS CLINIC
+    lat: 45.789606
+    lon: -108.5136577
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270012'
+    name: BENEFIS HOSPITALS INC
+    lat: 47.4906909
+    lon: -111.2617623
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270014'
+    name: ST. PATRICK HOSPITAL
+    lat: 46.8751479
+    lon: -114.0002654
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270017'
+    name: ST JAMES HOSPITAL
+    lat: 46.0086447
+    lon: -112.5449069
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270023'
+    name: COMMUNITY MEDICAL CENTER
+    lat: 46.8469869
+    lon: -114.0478243
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270049'
+    name: INTERMOUNTAIN HEALTH ST VINCENT REGIONAL HOSPITAL
+    lat: 45.7925604
+    lon: -108.519395
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270051'
+    name: LOGAN HEALTH MEDICAL CENTER
+    lat: 48.2146042
+    lon: -114.3233174
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270057'
+    name: BOZEMAN HEALTH DEACONESS HOSPITAL
+    lat: 45.6696572
+    lon: -111.020895
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+  - id: '270086'
+    name: GREAT FALLS CLINIC HOSPITAL
+    lat: 47.4894946
+    lon: -111.2566264
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+transfer_origins:
+- id: '271300'
+  name: POPLAR COMMUNITY HOSPITAL
+  lat: 48.1148285
+  lon: -105.1945563
+  arrival_rate: 0.5
+- id: '271301'
+  name: FALLON MEDICAL COMPLEX HOSPITAL
+  lat: 46.365507
+  lon: -104.2806669
+  arrival_rate: 0.5
+- id: '271302'
+  name: DAHL MEMORIAL HEALTHCARE ASSOCIATION INC
+  lat: 45.8881898
+  lon: -104.5497722
+  arrival_rate: 0.5
+- id: '271303'
+  name: GRANITE COUNTY MEDICAL CENTER
+  lat: 46.3300549
+  lon: -113.2942844
+  arrival_rate: 0.5
+- id: '271304'
+  name: MISSOURI RIVER MEDICAL CENTER
+  lat: 47.8204679
+  lon: -110.6722873
+  arrival_rate: 0.5
+- id: '271305'
+  name: MCCONE COUNTY HEALTH CENTER
+  lat: 47.4186841
+  lon: -105.5807944
+  arrival_rate: 0.5
+- id: '271307'
+  name: BENEFIS TETON MEDICAL CENTER
+  lat: 47.8143375
+  lon: -112.19276
+  arrival_rate: 0.5
+- id: '271308'
+  name: ROOSEVELT MEDICAL CENTER
+  lat: 48.1514602
+  lon: -104.5146472
+  arrival_rate: 0.5
+- id: '271309'
+  name: PRAIRIE COMMUNITY CAH
+  lat: 46.7913807
+  lon: -105.3158597
+  arrival_rate: 0.5
+- id: '271310'
+  name: GARFIELD COUNTY HEALTH CENTER
+  lat: 47.3188786
+  lon: -106.9112551
+  arrival_rate: 0.5
+operations:
+  scene_time_mean: 15.0
+  scene_time_std: 3.0
+  handoff_time_mean: 10.0
+  handoff_time_std: 2.0
+  dispatch_time_mean: 5.0
+  dispatch_time_std: 1.0
+routing:
+  method: straight_line
+  distance_multiplier: 1.4
+dispatch:
+  strategy: closest_available
