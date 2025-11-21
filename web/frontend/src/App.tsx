@@ -29,7 +29,8 @@ function App() {
       setHospitals(data);
       setError(null);
     } catch (err) {
-      setError('Failed to load hospital data. Make sure the backend is running on port 8000.');
+      const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+      setError(`Failed to load hospital data: ${errorMsg}`);
       console.error('Error loading hospitals:', err);
     } finally {
       setLoading(false);
@@ -49,9 +50,8 @@ function App() {
       const config = await apiClient.getConfig('montana_simulation');
       setSimulationConfig(config);
     } catch (err) {
-      setSimulationError(
-        'Failed to run simulation. Make sure the backend is running on port 8000.'
-      );
+      const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+      setSimulationError(`Failed to run simulation: ${errorMsg}`);
       console.error('Error loading simulation:', err);
     } finally {
       setLoadingSimulation(false);
