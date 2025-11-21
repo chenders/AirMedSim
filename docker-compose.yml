@@ -25,11 +25,12 @@ services:
       dockerfile: Dockerfile.dev
     container_name: airmedsim-backend
     ports:
-      - "8000:8000"
+      - "7002:8000"
     volumes:
       - ./web/backend:/app
-      - ./data:/app/data
-      - ./configs:/app/configs
+      - ./src:/src
+      - ./data:/data
+      - ./configs:/configs
     environment:
       - OSRM_URL=http://osrm-montana:5000
     depends_on:
@@ -45,12 +46,12 @@ services:
       dockerfile: Dockerfile.dev
     container_name: airmedsim-frontend
     ports:
-      - "5173:5173"
+      - "7003:5173"
     volumes:
       - ./web/frontend:/app
       - /app/node_modules
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - VITE_API_URL=http://localhost:7000
     depends_on:
       - backend
     restart: unless-stopped
