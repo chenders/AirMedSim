@@ -77,6 +77,8 @@ services:
     volumes:
       - ./web/frontend:/app
       - /app/node_modules
+    environment:
+      - VITE_GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
     depends_on:
       - backend
     restart: unless-stopped
