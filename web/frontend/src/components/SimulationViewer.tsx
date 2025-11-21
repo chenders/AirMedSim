@@ -167,20 +167,24 @@ export function SimulationViewer({
           </Map>
             </div>
 
-            <div className="flex flex-col gap-6 overflow-y-auto p-6 md:p-3 bg-gray-100 h-full [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
-              <PlaybackControls
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            totalDuration={totalDuration}
-            speed={speed}
-            onPlay={play}
-            onPause={pause}
-            onReset={reset}
-            onSpeedChange={setSpeed}
-            onSeek={seek}
-          />
+            <div className="flex flex-col h-full overflow-hidden">
+              <div className="flex-1 overflow-y-auto p-6 md:p-3 bg-gray-100 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
+                <div className="flex flex-col gap-6">
+                  <PlaybackControls
+                isPlaying={isPlaying}
+                currentTime={currentTime}
+                totalDuration={totalDuration}
+                speed={speed}
+                onPlay={play}
+                onPause={pause}
+                onReset={reset}
+                onSpeedChange={setSpeed}
+                onSeek={seek}
+              />
 
-              <MetricsDashboard metrics={metrics} currentTime={currentTime} />
+                  <MetricsDashboard metrics={metrics} currentTime={currentTime} />
+                </div>
+              </div>
             </div>
           </ResizablePanel>
         </div>
