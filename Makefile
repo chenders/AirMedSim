@@ -161,6 +161,10 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@echo "Starting AirMedSim Development Environment"
 	@echo "==================================================================="
 	@echo ""
+	@echo "Checking backend dependencies..."
+	@cd web/backend && poetry install --no-interaction > /dev/null 2>&1 || { echo "Failed to install backend dependencies. Run 'cd web/backend && poetry install'"; exit 1; }
+	@echo "✓ Backend dependencies ready"
+	@echo ""
 	@echo "Starting Docker services (OSRM)..."
 	@$(MAKE) docker-up
 	@echo ""
@@ -169,9 +173,9 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@echo "✓ OSRM routing service ready at http://localhost:5001"
 	@echo ""
 	@echo "Starting backend server in background..."
-	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
-	@echo "Waiting for backend to be ready..."
-	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; done'
+	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid
+	@echo "Waiting for backend to be ready (timeout: 30s)..."
+	@bash -c 'count=0; while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; count=$$((count+1)); if [ $$count -gt 60 ]; then echo "ERROR: Backend failed to start after 30s. Check web/backend/backend.log"; cat web/backend/backend.log 2>/dev/null; exit 1; fi; done'
 	@echo "✓ Backend API ready at http://localhost:8000"
 	@echo ""
 	@echo "==================================================================="
