@@ -62,6 +62,108 @@ class ClosestAvailableDispatch:
     - Hospital: Closest with available capacity and appropriate capabilities
     """
 
+    def _can_ambulance_reach(
+        self,
+        ambulance: Ambulance,
+        origin: Location,
+        destination: Location,
+        routing: RoutingService,
+    ) -> bool:
+        """
+        Check if ambulance can complete the full route within its range.
+
+        For ground ambulances, range is unlimited.
+        For air ambulances, must check if total distance is within max_range_miles.
+
+        Args:
+            ambulance: Ambulance to check
+            origin: Pickup location
+            destination: Dropoff location
+            routing: Routing service for distance calculations
+
+        Returns:
+            True if ambulance can complete the route, False otherwise
+        """
+        from airmedsim.core.entities import TransportMode
+
+        # Ground ambulances have unlimited range
+        if ambulance.transport_mode != TransportMode.AIR:
+            return True
+
+        # Air ambulances must check range
+        if ambulance.max_range_miles is None:
+            # No range specified, assume unlimited
+            return True
+
+        # Calculate total distance: base -> origin -> destination -> base
+        route_to_origin = routing.get_route(
+            ambulance.current_location, origin, speed_mph=ambulance.speed_mph
+        )
+        route_transport = routing.get_route(
+            origin, destination, speed_mph=ambulance.speed_mph
+        )
+        route_return = routing.get_route(
+            destination, ambulance.base_location, speed_mph=ambulance.speed_mph
+        )
+
+        total_distance_km = (
+            route_to_origin.distance_km
+            + route_transport.distance_km
+            + route_return.distance_km
+        )
+        total_distance_miles = total_distance_km * 0.621371
+
+        can_reach = total_distance_miles <= ambulance.max_range_miles
+
+        if not can_reach:
+            logger.debug(
+                f"Ambulance {ambulance.id} cannot reach destination "
+                f"(total distance: {total_distance_miles:.1f} mi, "
+                f"max range: {ambulance.max_range_miles:.1f} mi)"
+            )
+
+        return can_reach
+
+    def _is_ambulance_suitable(
+        self, ambulance: Ambulance, patient: Patient
+    ) -> bool:
+        """
+        Check if ambulance type is suitable for patient's condition and priority.
+
+        Capability hierarchy:
+        - AIR: Can handle all patient types, fastest for long distances
+        - GROUND_CCT: Critical Care Transport for critical patients
+        - GROUND_ALS: Advanced Life Support for critical/urgent patients
+        - GROUND_BLS: Basic Life Support for stable patients
+
+        Args:
+            ambulance: Ambulance to check
+            patient: Patient requiring transfer
+
+        Returns:
+            True if ambulance is suitable for patient
+        """
+        from airmedsim.core.entities import TransportMode, Priority
+
+        # Air ambulances can handle all patient types
+        if ambulance.transport_mode == TransportMode.AIR:
+            return True
+
+        # Critical Care Transport can handle all ground patients
+        if ambulance.transport_mode == TransportMode.GROUND_CCT:
+            return True
+
+        # Advanced Life Support can handle critical and urgent
+        if ambulance.transport_mode == TransportMode.GROUND_ALS:
+            return patient.priority in [Priority.CRITICAL, Priority.URGENT]
+
+        # Basic Life Support should only handle stable patients
+        if ambulance.transport_mode == TransportMode.GROUND_BLS:
+            return patient.priority == Priority.STABLE
+
+        # Default: allow if uncertain
+        return True
+
     def select_ambulance(
         self,
         request: TransferRequest,
@@ -84,11 +186,43 @@ class ClosestAvailableDispatch:
         if not available_ambulances:
             return None
 
-        # Calculate distance from each ambulance to origin
+        # Get destination from request
+        destination = request.destination_hospital
+        if not destination:
+            logger.warning(
+                f"Cannot select ambulance: no destination set for request {request.id}"
+            )
+            return None
+
+        # Filter ambulances that can reach the destination
+        reachable_ambulances = [
+            amb
+            for amb in available_ambulances
+            if self._can_ambulance_reach(amb, origin, destination.location, routing)
+        ]
+
+        if not reachable_ambulances:
+            logger.warning(
+                f"No ambulances can reach destination for request {request.id}"
+            )
+            return None
+
+        # Filter by suitability for patient type
+        suitable_ambulances = [
+            amb
+            for amb in reachable_ambulances
+            if self._is_ambulance_suitable(amb, request.patient)
+        ]
+
+        # If no perfectly suitable ambulances, fall back to any reachable
+        # (e.g., BLS might transport urgent if no ALS available)
+        candidates = suitable_ambulances if suitable_ambulances else reachable_ambulances
+
+        # Calculate distance from each candidate ambulance to origin
         best_ambulance = None
         best_distance = float("inf")
 
-        for ambulance in available_ambulances:
+        for ambulance in candidates:
             route = routing.get_route(
                 ambulance.current_location, origin, speed_mph=ambulance.speed_mph
             )
@@ -100,7 +234,9 @@ class ClosestAvailableDispatch:
         if best_ambulance:
             logger.debug(
                 f"Selected ambulance {best_ambulance.id} "
-                f"(distance: {best_distance:.1f} km)"
+                f"({best_ambulance.transport_mode.value}, "
+                f"distance: {best_distance:.1f} km, "
+                f"patient priority: {request.patient.priority.name})"
             )
 
         return best_ambulance

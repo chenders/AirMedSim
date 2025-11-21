@@ -60,6 +60,7 @@ export function useSimulationPlayer(
         id: amb.id,
         position: { lat: amb.base_lat, lng: amb.base_lon },
         status: 'idle',
+        vehicle_type: amb.transport_mode as AmbulanceState['vehicle_type'],
         progress: 0,
         path: []
       });

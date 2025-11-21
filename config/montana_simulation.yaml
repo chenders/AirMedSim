@@ -17,31 +17,50 @@ demand:
     general: 0.4
 resources:
   ambulances:
+  # Ground ALS - Standard Advanced Life Support (Helena)
   - id: AMB001
     transport_mode: GROUND_ALS
     base_lat: 46.5829746
     base_lon: -111.9966801
     speed_mph: 55.0
+  # Ground BLS - Basic Life Support (Billings)
   - id: AMB002
-    transport_mode: GROUND_ALS
+    transport_mode: GROUND_BLS
     base_lat: 45.789606
     base_lon: -108.5136577
-    speed_mph: 55.0
+    speed_mph: 45.0
+  # Ground CCT - Critical Care Transport (Great Falls)
   - id: AMB003
-    transport_mode: GROUND_ALS
+    transport_mode: GROUND_CCT
     base_lat: 47.4906909
     base_lon: -111.2617623
-    speed_mph: 55.0
+    speed_mph: 50.0
+  # Ground ALS - Standard (Missoula)
   - id: AMB004
     transport_mode: GROUND_ALS
     base_lat: 46.8751479
     base_lon: -114.0002654
     speed_mph: 55.0
-  - id: AMB005
-    transport_mode: GROUND_ALS
+  # Air Ambulance - Helicopter (Butte)
+  - id: AIR001
+    transport_mode: AIR
     base_lat: 46.0086447
     base_lon: -112.5449069
-    speed_mph: 55.0
+    speed_mph: 150.0
+    max_range_miles: 175.0
+  # Air Ambulance - Helicopter (Kalispell)
+  - id: AIR002
+    transport_mode: AIR
+    base_lat: 48.2146042
+    base_lon: -114.3233174
+    speed_mph: 150.0
+    max_range_miles: 175.0
+  # Ground BLS - Basic (Bozeman)
+  - id: AMB005
+    transport_mode: GROUND_BLS
+    base_lat: 45.6696572
+    base_lon: -111.020895
+    speed_mph: 45.0
   hospitals:
   - id: '270003'
     name: ST PETERS HEALTH

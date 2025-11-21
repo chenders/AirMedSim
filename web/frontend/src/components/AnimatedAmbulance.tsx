@@ -34,24 +34,28 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     }
   };
 
-  // Get icon based on status
-  const getStatusIcon = (status: AmbulanceState['status']): string => {
-    switch (status) {
-      case 'idle':
-        return '🏥'; // At base
-      case 'dispatched':
-      case 'en_route_to_scene':
-        return '🚁'; // Helicopter
-      case 'at_scene':
-        return '⚕️'; // Medical
-      case 'en_route_to_hospital':
-        return '🚑'; // Ambulance with patient
-      case 'at_hospital':
-        return '🏥'; // At hospital
-      case 'returning':
-        return '↩️'; // Returning
+  // Get icon based on vehicle type and status
+  const getVehicleIcon = (
+    vehicleType: AmbulanceState['vehicle_type'],
+    status: AmbulanceState['status']
+  ): string => {
+    // At scene or hospital, show medical/facility icons regardless of vehicle type
+    if (status === 'at_scene') return '⚕️';
+    if (status === 'at_hospital' || status === 'idle') return '🏥';
+
+    // For movement states, differentiate by vehicle type
+    switch (vehicleType) {
+      case 'air':
+        return '🚁'; // Helicopter for air ambulance
+      case 'ground_cct':
+        return '🚑'; // Ambulance (CCT is advanced)
+      case 'ground_als':
+        return '🚑'; // Ambulance (ALS)
+      case 'ground_bls':
+        return '🚐'; // Van (BLS is basic)
       default:
-        return '🚁';
+        // Fallback based on status if vehicle type unknown
+        return status === 'returning' ? '↩️' : '🚑';
     }
   };
 
@@ -91,8 +95,26 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
   }, [ambulanceState.status]);
 
   const statusColor = getStatusColor(ambulanceState.status);
-  const statusIcon = getStatusIcon(ambulanceState.status);
+  const vehicleIcon = getVehicleIcon(ambulanceState.vehicle_type, ambulanceState.status);
   const statusLabel = getStatusLabel(ambulanceState.status);
+
+  // Get vehicle type label for tooltip
+  const getVehicleTypeLabel = (vehicleType?: AmbulanceState['vehicle_type']): string => {
+    switch (vehicleType) {
+      case 'air':
+        return 'Air Ambulance';
+      case 'ground_cct':
+        return 'Ground CCT';
+      case 'ground_als':
+        return 'Ground ALS';
+      case 'ground_bls':
+        return 'Ground BLS';
+      default:
+        return 'Ambulance';
+    }
+  };
+
+  const vehicleTypeLabel = getVehicleTypeLabel(ambulanceState.vehicle_type);
 
   return (
     <AdvancedMarker
@@ -105,9 +127,9 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         ref={markerRef}
         className="relative flex flex-col items-center p-2 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-all duration-300 ease-in-out cursor-pointer min-w-[60px] border-2 border-white hover:scale-115 hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] hover:z-[1000]"
         style={{ backgroundColor: statusColor }}
-        title={`${ambulanceState.id} - ${statusLabel}`}
+        title={`${ambulanceState.id} (${vehicleTypeLabel}) - ${statusLabel}`}
       >
-        <div className="text-2xl leading-none mb-1">{statusIcon}</div>
+        <div className="text-2xl leading-none mb-1">{vehicleIcon}</div>
         <div className="text-[0.7rem] font-semibold text-gray-800 text-center bg-white/90 px-1.5 py-0.5 rounded-lg whitespace-nowrap overflow-hidden text-ellipsis max-w-[80px]">{ambulanceState.id}</div>
         <div
           className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white shadow-[0_2px_4px_rgba(0,0,0,0.2)] animate-blink"

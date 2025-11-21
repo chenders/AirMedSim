@@ -97,6 +97,7 @@ export interface AmbulanceState {
   id: string;
   position: Position;
   status: 'idle' | 'dispatched' | 'en_route_to_scene' | 'at_scene' | 'en_route_to_hospital' | 'at_hospital' | 'returning';
+  vehicle_type?: 'ground_bls' | 'ground_als' | 'ground_cct' | 'air';
   currentTransferId?: string;
   path?: Position[];
   progress: number; // 0-1 for current segment
