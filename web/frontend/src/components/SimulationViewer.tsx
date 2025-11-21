@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PlaybackControls } from './PlaybackControls';
 import { MetricsDashboard } from './MetricsDashboard';
 import { AnimatedAmbulance } from './AnimatedAmbulance';
+import { ResizablePanel } from './ResizablePanel';
 import { useSimulationPlayer } from '../hooks/useSimulationPlayer';
 import type { Hospital, SimulationResults, Ambulance } from '../types';
 
@@ -88,9 +89,10 @@ export function SimulationViewer({
           </p>
         </div>
 
-        <div className="flex flex-1 gap-6 p-6 overflow-hidden md:p-3 md:gap-3">
-          <div className="flex-1 min-w-0 rounded-xl overflow-hidden shadow-medium bg-white">
-            <Map
+        <div className="p-6 md:p-3 flex-1 overflow-hidden">
+          <ResizablePanel defaultRightWidth={400} minRightWidth={300} maxRightWidth={800}>
+            <div className="rounded-xl overflow-hidden shadow-medium bg-white h-full mr-6 md:mr-3">
+              <Map
               defaultCenter={MONTANA_CENTER}
               defaultZoom={DEFAULT_ZOOM}
               mapId="montana-simulation-map"
@@ -158,10 +160,10 @@ export function SimulationViewer({
               </InfoWindow>
             )}
           </Map>
-        </div>
+            </div>
 
-        <div className="w-[400px] flex flex-col gap-6 overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
-          <PlaybackControls
+            <div className="flex flex-col gap-6 overflow-y-auto p-6 md:p-3 bg-gray-100 h-full [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
+              <PlaybackControls
             isPlaying={isPlaying}
             currentTime={currentTime}
             totalDuration={totalDuration}
@@ -173,10 +175,11 @@ export function SimulationViewer({
             onSeek={seek}
           />
 
-          <MetricsDashboard metrics={metrics} currentTime={currentTime} />
+              <MetricsDashboard metrics={metrics} currentTime={currentTime} />
+            </div>
+          </ResizablePanel>
         </div>
       </div>
-    </div>
     </APIProvider>
   );
 }
