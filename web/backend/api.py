@@ -31,6 +31,7 @@ app.add_middleware(
         "http://localhost:9000",
         "http://localhost:9003",
         "https://airmed.maxandbramble.org",
+        "http://airmed.maxandbramble.org",
         "https://airmed.maxandbramble.org:9000",
         "https://airmed.maxandbramble.org:9003",
     ],

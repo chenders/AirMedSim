@@ -5,15 +5,23 @@
 import axios from 'axios';
 import type { Hospital, SimulationResults, SimulationConfig } from '../types';
 
-// Use current hostname with port 9000 (nginx reverse proxy) for API calls
-// Falls back to localhost:9000 for local development
+// Dynamically determine API base URL based on current location
 const getApiBaseUrl = () => {
   if (import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
   }
-  // Use current hostname with port 9000, or localhost if accessed directly
+
   const hostname = window.location.hostname;
   const protocol = window.location.protocol;
+  const port = window.location.port;
+
+  // If accessing via standard ports (80/443) or no port specified,
+  // use same origin for API calls (assumes reverse proxy handles routing)
+  if (!port || port === '80' || port === '443') {
+    return `${protocol}//${hostname}`;
+  }
+
+  // For local development with non-standard ports, use port 9000 for API
   return `${protocol}//${hostname}:9000`;
 };
 
