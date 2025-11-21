@@ -8,11 +8,17 @@ Provides distance and travel time calculations between locations using:
 
 import math
 import requests
-from typing import Optional, Tuple, Dict
+from typing import Optional, Tuple, Dict, List
 from dataclasses import dataclass
 import logging
 import json
 from pathlib import Path
+
+try:
+    import polyline as polyline_decoder
+    HAS_POLYLINE = True
+except ImportError:
+    HAS_POLYLINE = False
 
 from airmedsim.core.entities import Location
 
@@ -25,7 +31,7 @@ class RouteInfo:
 
     distance_km: float
     duration_minutes: float
-    geometry: Optional[str] = None  # Encoded polyline for visualization
+    geometry: Optional[Dict] = None  # GeoJSON LineString with decoded coordinates
 
 
 class RoutingService:
@@ -286,12 +292,26 @@ class RoutingService:
             route = data["routes"][0]
             distance_m = route["distance"]  # meters
             duration_s = route["duration"]  # seconds
-            geometry = route.get("geometry")
+            encoded_geometry = route.get("geometry")
+
+            # Decode polyline geometry to coordinates
+            geometry_dict = None
+            if encoded_geometry and HAS_POLYLINE:
+                try:
+                    # Decode polyline to list of (lat, lng) tuples
+                    decoded_coords = polyline_decoder.decode(encoded_geometry)
+                    # Convert to GeoJSON format: [[lng, lat], ...]
+                    geometry_dict = {
+                        "type": "LineString",
+                        "coordinates": [[lng, lat] for lat, lng in decoded_coords]
+                    }
+                except Exception as e:
+                    logger.warning(f"Failed to decode polyline geometry: {e}")
 
             return RouteInfo(
                 distance_km=distance_m / 1000.0,
                 duration_minutes=duration_s / 60.0,
-                geometry=geometry,
+                geometry=geometry_dict,
             )
 
         except requests.RequestException as e:

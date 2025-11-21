@@ -212,15 +212,39 @@ export function useSimulationPlayer(
             const destLat = dispatchEvent.destination_lat;
             const destLng = dispatchEvent.destination_lng;
 
-            // Linear interpolation between origin and destination
-            position = {
-              lat: originLat + (destLat - originLat) * progress,
-              lng: originLng + (destLng - originLng) * progress
-            };
+            // Check if we have route geometry (actual road path)
+            if (dispatchEvent.route_geometry && typeof dispatchEvent.route_geometry === 'object' &&
+                'coordinates' in dispatchEvent.route_geometry) {
+              // Use route geometry for realistic road-following animation
+              const coords = dispatchEvent.route_geometry.coordinates;
+              if (coords && coords.length > 1) {
+                // Find position along the route based on progress
+                const targetIndex = Math.min(Math.floor(progress * (coords.length - 1)), coords.length - 2);
+                const segmentProgress = (progress * (coords.length - 1)) - targetIndex;
 
-            // Debug logging (remove after testing)
-            if (progress > 0 && progress < 1) {
-              console.log(`[${ambConfig.id}] Moving: ${(progress * 100).toFixed(1)}% from (${originLat.toFixed(2)}, ${originLng.toFixed(2)}) to (${destLat.toFixed(2)}, ${destLng.toFixed(2)}) -> (${position.lat.toFixed(2)}, ${position.lng.toFixed(2)})`);
+                const [lng1, lat1] = coords[targetIndex];
+                const [lng2, lat2] = coords[targetIndex + 1];
+
+                position = {
+                  lat: lat1 + (lat2 - lat1) * segmentProgress,
+                  lng: lng1 + (lng2 - lng1) * segmentProgress
+                };
+
+                // Store the full path for potential polyline visualization
+                path = coords.map(([lng, lat]) => ({ lat, lng }));
+              } else {
+                // Fallback to linear if coords are invalid
+                position = {
+                  lat: originLat + (destLat - originLat) * progress,
+                  lng: originLng + (destLng - originLng) * progress
+                };
+              }
+            } else {
+              // Linear interpolation between origin and destination (fallback)
+              position = {
+                lat: originLat + (destLat - originLat) * progress,
+                lng: originLng + (destLng - originLng) * progress
+              };
             }
           } else {
             // Fallback: keep at base if coordinates not available

@@ -26,6 +26,7 @@ export interface SimulationEvent {
   origin_lng?: number;
   destination_lat?: number;
   destination_lng?: number;
+  route_geometry?: string | { coordinates: [number, number][] }; // Polyline string or decoded coordinates
   priority?: string;
   condition?: string;
   wait_time?: number;
