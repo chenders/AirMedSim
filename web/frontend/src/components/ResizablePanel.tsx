@@ -89,15 +89,15 @@ export function ResizablePanel({
   };
 
   return (
-    <div ref={containerRef} className="flex flex-1 gap-0 overflow-hidden">
+    <div ref={containerRef} className="flex flex-1 gap-0 overflow-hidden h-full">
       {/* Left panel (map) - fills remaining space */}
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 h-full">
         {children[0]}
       </div>
 
       {/* Resize handle */}
       <div
-        className={`w-1 cursor-col-resize hover:bg-primary-500 transition-colors relative ${
+        className={`w-1 h-full cursor-col-resize hover:bg-primary-500 transition-colors relative ${
           isDragging ? 'bg-primary-500' : 'bg-gray-300'
         }`}
         onMouseDown={handleMouseDown}
@@ -109,7 +109,7 @@ export function ResizablePanel({
       {/* Right panel (controls/metrics) - fixed width */}
       <div
         style={{ width: `${rightWidth}px` }}
-        className="flex-shrink-0"
+        className="flex-shrink-0 h-full"
       >
         {children[1]}
       </div>
