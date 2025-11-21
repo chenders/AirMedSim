@@ -10,6 +10,9 @@ import { test, expect } from '@playwright/test';
 test.describe('Simulation Loading', () => {
 
   test.beforeEach(async ({ page }) => {
+    // Set longer timeout for simulation generation
+    test.setTimeout(120000); // 2 minutes
+
     // Navigate to the application (calls real backend)
     await page.goto('/');
     await page.waitForTimeout(500);
@@ -30,12 +33,15 @@ test.describe('Simulation Loading', () => {
     await loadButton.waitFor({ state: 'visible', timeout: 10000 });
     await loadButton.click();
 
-    // Should show simulation viewer or error from real backend
-    // If simulation file exists, should see simulation viewer; if not, should see error
-    await page.waitForTimeout(3000);
+    // Wait for simulation generation to complete (takes ~30-60 seconds)
+    await page.waitForTimeout(5000);
 
-    const hasViewer = await page.locator('[data-testid="simulation-viewer"]').isVisible().catch(() => false);
-    const hasError = await page.locator('[data-testid="simulation-error"]').isVisible().catch(() => false);
+    // Wait for viewer or error (with longer timeout for simulation generation)
+    const viewer = page.locator('[data-testid="simulation-viewer"]');
+    const error = page.locator('[data-testid="simulation-error"]');
+
+    const hasViewer = await viewer.waitFor({ state: 'visible', timeout: 90000 }).then(() => true).catch(() => false);
+    const hasError = await error.isVisible().catch(() => false);
 
     // One of these should be true
     expect(hasViewer || hasError).toBeTruthy();
@@ -46,12 +52,15 @@ test.describe('Simulation Loading', () => {
     await loadButton.waitFor({ state: 'visible', timeout: 10000 });
     await loadButton.click();
 
-    // Wait for response - should either load or show error
-    await page.waitForTimeout(3000);
+    // Wait for simulation generation attempt
+    await page.waitForTimeout(5000);
 
-    // If simulation file doesn't exist in real backend, should show error
-    const hasError = await page.locator('[data-testid="simulation-error"]').isVisible().catch(() => false);
-    const hasViewer = await page.locator('[data-testid="simulation-viewer"]').isVisible().catch(() => false);
+    // Wait for response with longer timeout
+    const viewer = page.locator('[data-testid="simulation-viewer"]');
+    const error = page.locator('[data-testid="simulation-error"]');
+
+    const hasViewer = await viewer.waitFor({ state: 'visible', timeout: 90000 }).then(() => true).catch(() => false);
+    const hasError = await error.isVisible().catch(() => false);
 
     // One of these should be visible
     expect(hasError || hasViewer).toBeTruthy();

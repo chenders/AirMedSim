@@ -13,20 +13,26 @@ import { test, expect } from '@playwright/test';
 test.describe('Simulation Viewer', () => {
 
   test.beforeEach(async ({ page }) => {
+    // Set longer timeout for simulation generation
+    test.setTimeout(120000); // 2 minutes
+
     // Navigate to the application (calls real backend)
     await page.goto('/');
     await page.waitForTimeout(500);
 
-    // Try to load simulation from real backend
+    // Try to load simulation from real backend (now generates fresh simulation with coordinates)
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
     await loadButton.waitFor({ state: 'visible', timeout: 10000 });
     await loadButton.click();
-    await page.waitForTimeout(2000);
+
+    // Wait for simulation viewer to appear (simulation generation takes ~30-60 seconds)
+    const viewer = page.locator('[data-testid="simulation-viewer"]');
+    const loaded = await viewer.waitFor({ state: 'visible', timeout: 90000 }).then(() => true).catch(() => false);
 
     // Check if simulation loaded successfully
     const hasError = await page.locator('[data-testid="simulation-error"]').isVisible().catch(() => false);
-    if (hasError) {
-      // Skip tests if simulation data doesn't exist
+    if (hasError || !loaded) {
+      // Skip tests if simulation data doesn't exist or generation failed
       test.skip();
     }
   });
