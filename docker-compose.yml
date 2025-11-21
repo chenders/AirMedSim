@@ -50,8 +50,6 @@ services:
     volumes:
       - ./web/frontend:/app
       - /app/node_modules
-    environment:
-      - VITE_API_URL=http://localhost:7000
     depends_on:
       - backend
     restart: unless-stopped
