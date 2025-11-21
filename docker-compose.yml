@@ -57,6 +57,10 @@ services:
       - OSRM_URL=http://osrm-montana:5000
       - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
       - DATABASE_URL=postgresql://airmedsim:airmedsim_dev@postgres:5432/airmedsim
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+      - LOG_FORMAT=colored
+      - SERVICE_NAME=airmedsim-backend
     depends_on:
       postgres:
         condition: service_healthy

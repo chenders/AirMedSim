@@ -18,9 +18,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 from airmedsim.data.cms_hospitals import load_montana_hospitals
 from airmedsim.data.database import AirMedSimDatabase
 from airmedsim.utils.config import load_config
+from airmedsim.utils.logging_config import configure_logging_from_env
 from airmedsim.core.entities import Hospital, Location
 from airmedsim.simulation.dispatch import DispatchStrategy
 from airmedsim.simulation.multi_hospital_engine import run_multi_hospital_simulation
+
+# Configure structured logging before app initialization
+configure_logging_from_env()
 
 app = FastAPI(title="AirMedSim API", version="1.0.0")
 
@@ -51,7 +55,6 @@ async def startup_event():
     global db
     import logging
 
-    logging.basicConfig(level=logging.INFO)
     logger = logging.getLogger(__name__)
 
     try:
