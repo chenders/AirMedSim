@@ -332,11 +332,14 @@ class AirMedSimDatabase:
         import json
 
         async with self.engine.begin() as conn:
+            # Convert geometry to JSON string for storage
+            geometry_json = json.dumps(route_geometry) if route_geometry else None
+
             query = text("""
                 INSERT INTO distance_matrix (
                     from_hospital_id, to_hospital_id, distance_km, duration_minutes, route_geometry
                 ) VALUES (
-                    :from_id, :to_id, :distance_km, :duration_minutes, :route_geometry::jsonb
+                    :from_id, :to_id, :distance_km, :duration_minutes, CAST(:route_geometry AS jsonb)
                 )
                 ON CONFLICT (from_hospital_id, to_hospital_id) DO UPDATE SET
                     distance_km = EXCLUDED.distance_km,
@@ -352,7 +355,7 @@ class AirMedSimDatabase:
                     "to_id": to_id,
                     "distance_km": distance_km,
                     "duration_minutes": duration_minutes,
-                    "route_geometry": json.dumps(route_geometry) if route_geometry else None,
+                    "route_geometry": geometry_json,
                 },
             )
 

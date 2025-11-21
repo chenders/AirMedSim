@@ -78,9 +78,45 @@ function App() {
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
-      <header className="bg-gradient-primary text-white px-8 py-6 shadow-soft">
-        <h1 className="text-3xl font-bold mb-2">🚑 AirMedSim: Montana Hospital Transfer Network</h1>
-        <p className="text-base opacity-90">Interactive visualization of inter-hospital patient transfer coordination</p>
+      <header className="bg-gradient-primary text-white px-8 py-6 shadow-soft flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">🚑 AirMedSim: Montana Hospital Transfer Network</h1>
+          <p className="text-base opacity-90">Interactive visualization of inter-hospital patient transfer coordination</p>
+        </div>
+
+        {/* Load Simulation button in header */}
+        {!loading && !error && hospitals.length > 0 && (
+          <div className="ml-8">
+            {simulationError && (
+              <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-md mb-3 max-w-xs" data-testid="simulation-error">
+                <p className="text-sm text-red-700">{simulationError}</p>
+              </div>
+            )}
+            <button
+              onClick={loadSimulation}
+              disabled={loadingSimulation}
+              data-testid="load-simulation-button"
+              className="px-6 py-3 bg-white text-primary-600 rounded-lg font-semibold text-base
+                         transition-all duration-200 shadow-lg
+                         hover:shadow-xl hover:-translate-y-0.5 hover:bg-gray-50
+                         active:translate-y-0
+                         disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none
+                         flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              {loadingSimulation ? (
+                <>
+                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Loading...</span>
+                </>
+              ) : (
+                <>▶ Load Simulation</>
+              )}
+            </button>
+          </div>
+        )}
       </header>
 
       <div className="flex-1 flex overflow-hidden">
@@ -157,42 +193,7 @@ function App() {
 
               <div className="mb-6">
                 <p className="text-sm text-gray-600"><strong>Click any hospital marker</strong> to view details</p>
-              </div>
-
-              <div className="mt-8 p-6 bg-gradient-card rounded-xl" data-testid="simulation-section">
-                <h3 className="text-base font-semibold text-gray-800 mb-2">Load Simulation</h3>
-                <p className="text-sm text-gray-600 mb-2">View animated playback of simulation results with real-time metrics.</p>
-                <p className="text-xs text-gray-500 mb-4 italic">Note: This can take a few seconds, so please be patient.</p>
-
-                {simulationError && (
-                  <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-md mb-4" data-testid="simulation-error">
-                    <p className="text-sm text-red-700">{simulationError}</p>
-                  </div>
-                )}
-
-                <button
-                  onClick={loadSimulation}
-                  disabled={loadingSimulation}
-                  data-testid="load-simulation-button"
-                  className="w-full px-4 py-3 bg-gradient-primary text-white rounded-lg font-semibold text-base
-                             transition-all duration-200 shadow-primary
-                             hover:shadow-primary-lg hover:-translate-y-0.5
-                             active:translate-y-0
-                             disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none
-                             flex items-center justify-center gap-2"
-                >
-                  {loadingSimulation ? (
-                    <>
-                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      <span>Loading simulation...</span>
-                    </>
-                  ) : (
-                    <>▶ Load Simulation</>
-                  )}
-                </button>
+                <p className="text-sm text-gray-500 mt-2">Use the <strong>Load Simulation</strong> button in the header to view animated transfer scenarios.</p>
               </div>
             </div>
           </>

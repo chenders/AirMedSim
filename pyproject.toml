@@ -23,6 +23,8 @@ seaborn = "^0.13.0"
 fastapi = "^0.121.3"
 uvicorn = {extras = ["standard"], version = "^0.38.0"}
 polyline = "^2.0.3"
+asyncpg = "^0.30.0"
+greenlet = "^3.2.4"
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.2"
