@@ -88,8 +88,8 @@ export function SimulationViewer({
           </p>
         </div>
 
-        <div className="flex flex-1 gap-6 p-6 overflow-hidden lg:flex-col lg:p-4 md:p-3 md:gap-3">
-          <div className="flex-1 min-w-0 rounded-xl overflow-hidden shadow-medium bg-white lg:h-[50vh]">
+        <div className="flex flex-1 gap-6 p-6 overflow-hidden md:p-3 md:gap-3">
+          <div className="flex-1 min-w-0 rounded-xl overflow-hidden shadow-medium bg-white">
             <Map
               defaultCenter={MONTANA_CENTER}
               defaultZoom={DEFAULT_ZOOM}
@@ -160,7 +160,7 @@ export function SimulationViewer({
           </Map>
         </div>
 
-        <div className="w-[400px] flex flex-col gap-6 overflow-y-auto lg:w-full lg:max-h-[50vh] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
+        <div className="w-[400px] flex flex-col gap-6 overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
           <PlaybackControls
             isPlaying={isPlaying}
             currentTime={currentTime}
