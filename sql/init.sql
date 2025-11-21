@@ -80,3 +80,17 @@ CREATE TABLE IF NOT EXISTS transfer_events (
 CREATE INDEX IF NOT EXISTS idx_transfer_events_run_id ON transfer_events (run_id);
 CREATE INDEX IF NOT EXISTS idx_transfer_events_type ON transfer_events (event_type);
 CREATE INDEX IF NOT EXISTS idx_transfer_events_timestamp ON transfer_events (timestamp);
+
+-- Distance matrix table (precomputed routes between hospitals)
+CREATE TABLE IF NOT EXISTS distance_matrix (
+    from_hospital_id VARCHAR(20) REFERENCES hospitals(cms_id) ON DELETE CASCADE,
+    to_hospital_id VARCHAR(20) REFERENCES hospitals(cms_id) ON DELETE CASCADE,
+    distance_km FLOAT NOT NULL,
+    duration_minutes FLOAT NOT NULL,
+    route_geometry JSONB,
+    computed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (from_hospital_id, to_hospital_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_distance_matrix_from ON distance_matrix (from_hospital_id);
+CREATE INDEX IF NOT EXISTS idx_distance_matrix_to ON distance_matrix (to_hospital_id);

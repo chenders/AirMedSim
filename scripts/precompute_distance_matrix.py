@@ -1,26 +1,27 @@
 """
-Precompute distance matrix for all Montana hospitals.
+Precompute distance matrix for all Montana hospitals and store in database.
 
 This script calculates the distance and travel time between every pair of
-hospitals and saves it to a JSON file for fast lookups during simulation.
+hospitals and saves it to the PostgreSQL database for fast lookups during simulation.
 
-Run once to generate the cache, then simulations will use the cached data
+Run once to populate the database, then simulations will use the cached data
 instead of making repeated OSRM API calls.
 """
 
-import json
+import asyncio
 import logging
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import List, Dict
 import time
+import os
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from airmedsim.core.entities import Location
 from airmedsim.utils.routing import RoutingService, RouteInfo
-from airmedsim.data.cms_hospitals import load_montana_hospitals
+from airmedsim.data.database import AirMedSimDatabase
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
@@ -28,161 +29,159 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def load_hospitals() -> List[Dict]:
-    """Load hospital data from CMS database."""
-    df = load_montana_hospitals()
-
-    hospitals = []
-    for _, row in df.iterrows():
-        hospital = {
-            "id": str(row["cms_id"]),
-            "name": str(row["name"]),
-            "latitude": float(row["latitude"]),
-            "longitude": float(row["longitude"]),
-            "city": str(row.get("city", "Unknown")),
-            "type": str(row.get("type", "Unknown")),
-            "total_beds": int(row["total_beds"]),
-        }
-        hospitals.append(hospital)
-
-    return hospitals
-
-
-def precompute_matrix(
-    hospitals: List[Dict],
-    osrm_host: str = "http://localhost:5000",
+async def precompute_matrix(
+    db: AirMedSimDatabase,
+    osrm_host: str = "http://localhost:9001",
     use_osrm: bool = True,
-) -> Dict[str, Dict[str, RouteInfo]]:
+) -> int:
     """
-    Precompute distance matrix for all hospital pairs.
+    Precompute distance matrix for all hospital pairs and store in database.
 
     Args:
-        hospitals: List of hospital dictionaries with id, latitude, longitude
-        osrm_host: OSRM server URL
-        use_osrm: Whether to use OSRM (falls back to haversine if unavailable)
+        db: Database instance
+        osrm_host: OSRM service URL
+        use_osrm: Whether to use OSRM or straight-line distance
 
     Returns:
-        Dictionary mapping (hospital_id_1, hospital_id_2) to RouteInfo
+        Number of routes computed
     """
-    router = RoutingService(osrm_host=osrm_host, use_osrm=use_osrm)
+    # Load hospitals from database
+    logger.info("Loading hospitals from database...")
+    hospitals = await db.get_hospitals(state="MT")
+    logger.info(f"Loaded {len(hospitals)} hospitals")
 
-    # Build mapping of hospital ID to Location
-    hospital_locations = {}
-    for h in hospitals:
-        hospital_locations[h["id"]] = Location(
-            latitude=h["latitude"],
-            longitude=h["longitude"],
-            name=h.get("name", h["id"]),
+    # Check if matrix already exists
+    existing_count = await db.get_distance_matrix_count()
+    if existing_count > 0:
+        logger.info(f"Database already has {existing_count} precomputed routes")
+        response = input("Recompute all routes? (y/N): ")
+        if response.lower() != 'y':
+            logger.info("Skipping computation")
+            return existing_count
+
+    # Initialize routing service
+    router = RoutingService(
+        osrm_host=osrm_host,
+        use_osrm=use_osrm,
+    )
+    logger.info(f"Using {'OSRM' if use_osrm else 'straight-line'} routing")
+
+    # Compute all pairs
+    total_pairs = len(hospitals) * (len(hospitals) - 1)  # Exclude self-routes
+    logger.info(f"Computing {total_pairs} routes...")
+
+    start_time = time.time()
+    computed = 0
+    batch_size = 100
+    batch = []
+
+    for i, from_hospital in enumerate(hospitals):
+        from_loc = Location(
+            latitude=from_hospital["latitude"],
+            longitude=from_hospital["longitude"],
+            name=from_hospital["name"],
+            id=from_hospital["id"],
         )
 
-    logger.info(f"Precomputing distance matrix for {len(hospitals)} hospitals...")
-    logger.info(f"Total routes to compute: {len(hospitals) * (len(hospitals) - 1)}")
+        for to_hospital in hospitals:
+            if from_hospital["id"] == to_hospital["id"]:
+                continue  # Skip self-routes
 
-    matrix = {}
-    total_routes = len(hospitals) * (len(hospitals) - 1)
-    computed = 0
-    start_time = time.time()
-
-    for h1 in hospitals:
-        origin_id = h1["id"]
-        origin_loc = hospital_locations[origin_id]
-        matrix[origin_id] = {}
-
-        for h2 in hospitals:
-            dest_id = h2["id"]
-
-            # Skip same hospital
-            if origin_id == dest_id:
-                continue
-
-            dest_loc = hospital_locations[dest_id]
+            to_loc = Location(
+                latitude=to_hospital["latitude"],
+                longitude=to_hospital["longitude"],
+                name=to_hospital["name"],
+                id=to_hospital["id"],
+            )
 
             # Get route
-            route = router.get_route(origin_loc, dest_loc, speed_mph=60.0)
+            route = router.get_route(from_loc, to_loc)
 
-            # Store route info
-            matrix[origin_id][dest_id] = {
+            # Store route geometry if available
+            route_geometry = None
+            if hasattr(route, 'geometry') and route.geometry:
+                route_geometry = {"type": "LineString", "coordinates": route.geometry}
+
+            # Add to batch
+            batch.append({
+                "from_id": from_hospital["id"],
+                "to_id": to_hospital["id"],
                 "distance_km": route.distance_km,
                 "duration_minutes": route.duration_minutes,
-                "geometry": route.geometry,
-            }
+                "route_geometry": route_geometry,
+            })
 
             computed += 1
 
-            # Log progress every 10%
-            if computed % (total_routes // 10) == 0:
+            # Batch insert for performance
+            if len(batch) >= batch_size:
+                for entry in batch:
+                    await db.upsert_distance_matrix(**entry)
+                batch = []
+
+                # Progress update
+                progress = (computed / total_pairs) * 100
                 elapsed = time.time() - start_time
-                avg_time = elapsed / computed
-                remaining = (total_routes - computed) * avg_time
+                rate = computed / elapsed if elapsed > 0 else 0
+                eta = (total_pairs - computed) / rate if rate > 0 else 0
                 logger.info(
-                    f"Progress: {computed}/{total_routes} ({100*computed/total_routes:.1f}%) "
-                    f"- Est. remaining: {remaining:.1f}s"
+                    f"Progress: {computed}/{total_pairs} ({progress:.1f}%) - "
+                    f"{rate:.1f} routes/sec - ETA: {eta/60:.1f} min"
                 )
 
             # Small delay to avoid overwhelming OSRM
             if router.use_osrm:
-                time.sleep(0.01)  # 10ms delay between requests
+                await asyncio.sleep(0.01)  # 10ms delay between requests
+
+        # Log progress after each hospital
+        logger.info(f"Completed routes from {from_hospital['name']} ({i+1}/{len(hospitals)})")
+
+    # Insert remaining batch
+    if batch:
+        for entry in batch:
+            await db.upsert_distance_matrix(**entry)
 
     elapsed = time.time() - start_time
     logger.info(f"Completed in {elapsed:.1f} seconds ({elapsed/60:.1f} minutes)")
     logger.info(f"Average time per route: {(elapsed/computed)*1000:.1f}ms")
 
-    return matrix
+    return computed
 
 
-def save_matrix(matrix: Dict, output_path: Path):
-    """Save distance matrix to JSON file."""
-    logger.info(f"Saving distance matrix to {output_path}")
-
-    with open(output_path, "w") as f:
-        json.dump(matrix, f, indent=2)
-
-    # Calculate file size
-    size_mb = output_path.stat().st_size / (1024 * 1024)
-    logger.info(f"Saved distance matrix ({size_mb:.2f} MB)")
-
-
-def main():
+async def main():
     """Main execution."""
-    # Paths
-    project_root = Path(__file__).parent.parent
-    output_path = project_root / "data" / "distance_matrix.json"
+    # Get database URL from environment
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        logger.error("DATABASE_URL environment variable not set")
+        return 1
 
-    # Ensure output directory exists
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    # Get OSRM host
+    osrm_host = os.environ.get("OSRM_URL", "http://localhost:9001")
+    logger.info(f"Using OSRM at {osrm_host}")
 
-    # Load hospitals from CMS data
-    logger.info("Loading Montana hospitals from CMS data...")
-    hospitals = load_hospitals()
-    logger.info(f"Loaded {len(hospitals)} hospitals")
+    try:
+        # Initialize database
+        db = AirMedSimDatabase(database_url)
+        logger.info("Connected to database")
 
-    # Check if OSRM is available
-    logger.info("Checking OSRM availability...")
-    test_router = RoutingService(osrm_host="http://localhost:5000", use_osrm=True)
+        # Precompute matrix
+        computed = await precompute_matrix(db, osrm_host=osrm_host, use_osrm=True)
+        logger.info(f"Successfully precomputed {computed} routes")
 
-    if test_router.use_osrm:
-        logger.info("OSRM is available - will use real road network routing")
-    else:
-        logger.warning(
-            "OSRM not available - will use haversine distance with multiplier"
-        )
-        logger.warning(
-            "For better accuracy, start OSRM with: docker-compose up -d osrm"
-        )
+        # Verify storage
+        total = await db.get_distance_matrix_count()
+        logger.info(f"Database now contains {total} precomputed routes")
 
-    # Precompute matrix
-    matrix = precompute_matrix(
-        hospitals, osrm_host="http://localhost:5000", use_osrm=test_router.use_osrm
-    )
+        await db.close()
+        return 0
 
-    # Save to file
-    save_matrix(matrix, output_path)
-
-    logger.info("Done! Distance matrix cached for fast simulation runs.")
-    logger.info(f"Simulations will now load from: {output_path}")
-
-    return 0
+    except Exception as e:
+        logger.error(f"Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(asyncio.run(main()))

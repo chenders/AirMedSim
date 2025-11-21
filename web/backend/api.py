@@ -160,8 +160,42 @@ async def get_config(config_name: str = "montana_simulation"):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/results/{filename}")
-async def get_results(filename: str):
+@app.get("/api/results")
+async def list_results(limit: int = 10):
+    """
+    List recent simulation results from database.
+
+    Args:
+        limit: Maximum number of results to return (default 10)
+    """
+    try:
+        results = await db.get_simulation_results(limit=limit)
+        return JSONResponse(content={"results": results, "count": len(results)})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/results/{run_id}")
+async def get_result(run_id: int):
+    """
+    Get specific simulation result by run ID.
+
+    Args:
+        run_id: Simulation run ID
+    """
+    try:
+        results = await db.get_simulation_results(run_id=run_id)
+        if not results:
+            raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
+        return JSONResponse(content=results[0])
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/results/file/{filename}")
+async def get_results_file(filename: str):
     """
     Get simulation results from file.
 
