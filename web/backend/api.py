@@ -207,6 +207,7 @@ async def run_simulation(
                 latitude=hosp_config["lat"],
                 longitude=hosp_config["lon"],
                 name=hosp_config["name"],
+                id=hosp_config["id"],  # Set ID for cache lookups
             )
             hospital = Hospital(
                 id=hosp_config["id"],

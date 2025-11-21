@@ -47,6 +47,7 @@ class Location:
     latitude: float
     longitude: float
     name: Optional[str] = None
+    id: Optional[str] = None  # Optional ID for cache lookups (e.g., hospital ID)
 
     def __post_init__(self):
         """Validate coordinates."""

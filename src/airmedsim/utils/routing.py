@@ -11,6 +11,8 @@ import requests
 from typing import Optional, Tuple, Dict
 from dataclasses import dataclass
 import logging
+import json
+from pathlib import Path
 
 from airmedsim.core.entities import Location
 
@@ -40,6 +42,7 @@ class RoutingService:
         osrm_host: str = "http://localhost:5000",
         use_osrm: bool = False,
         road_distance_multiplier: float = 1.3,
+        distance_matrix_path: Optional[str] = None,
     ):
         """
         Initialize routing service.
@@ -48,10 +51,21 @@ class RoutingService:
             osrm_host: OSRM server URL (if using OSRM backend)
             use_osrm: Whether to use OSRM (requires server running)
             road_distance_multiplier: Multiplier to convert straight-line to road distance
+            distance_matrix_path: Path to precomputed distance matrix JSON file
         """
         self.osrm_host = osrm_host
         self.use_osrm = use_osrm
         self.road_distance_multiplier = road_distance_multiplier
+        self.distance_matrix: Optional[Dict] = None
+
+        # Load precomputed distance matrix if available
+        if distance_matrix_path:
+            self._load_distance_matrix(distance_matrix_path)
+        else:
+            # Try to load from default location
+            default_path = Path(__file__).parent.parent.parent.parent / "data" / "distance_matrix.json"
+            if default_path.exists():
+                self._load_distance_matrix(str(default_path))
 
         # Test OSRM connection if enabled
         if self.use_osrm:
@@ -78,6 +92,70 @@ class RoutingService:
             logger.warning("Falling back to haversine distance calculations")
             self.use_osrm = False
             return False
+
+    def _load_distance_matrix(self, path: str):
+        """Load precomputed distance matrix from JSON file."""
+        try:
+            with open(path, 'r') as f:
+                self.distance_matrix = json.load(f)
+            logger.info(f"Loaded precomputed distance matrix from {path}")
+            logger.info(f"Matrix contains {len(self.distance_matrix)} origin locations")
+        except Exception as e:
+            logger.warning(f"Failed to load distance matrix from {path}: {e}")
+            self.distance_matrix = None
+
+    def _find_hospital_id_by_coords(self, lat: float, lon: float, tolerance: float = 0.001) -> Optional[str]:
+        """
+        Find hospital ID in distance matrix by matching coordinates.
+
+        Args:
+            lat: Latitude
+            lon: Longitude
+            tolerance: Maximum difference in coordinates to consider a match
+
+        Returns:
+            Hospital ID if found, None otherwise
+        """
+        if not self.distance_matrix:
+            return None
+
+        # We need to check coordinates from the matrix keys
+        # This requires loading hospital data - for now, we'll use a simple approach
+        # The Location object should have an id attribute if it's a hospital
+        return None
+
+    def _lookup_cached_route(self, origin: Location, dest: Location) -> Optional[RouteInfo]:
+        """
+        Look up a route from the precomputed distance matrix using location IDs.
+
+        Args:
+            origin: Origin location (should have 'id' attribute for hospitals)
+            dest: Destination location (should have 'id' attribute for hospitals)
+
+        Returns:
+            RouteInfo if found in cache, None otherwise
+        """
+        if not self.distance_matrix:
+            return None
+
+        # Try to get IDs from location name or attributes
+        # Locations created from hospital objects should have ID in the name
+        origin_id = getattr(origin, 'id', None) or str(origin.name).split()[0]
+        dest_id = getattr(dest, 'id', None) or str(dest.name).split()[0]
+
+        try:
+            route_data = self.distance_matrix.get(origin_id, {}).get(dest_id)
+            if route_data:
+                logger.debug(f"Cache hit: {origin_id} -> {dest_id}")
+                return RouteInfo(
+                    distance_km=route_data['distance_km'],
+                    duration_minutes=route_data['duration_minutes'],
+                    geometry=route_data.get('geometry')
+                )
+        except (KeyError, TypeError, AttributeError) as e:
+            logger.debug(f"Cache lookup failed for {origin_id} -> {dest_id}: {e}")
+
+        return None
 
     @staticmethod
     def haversine_distance(loc1: Location, loc2: Location) -> float:
@@ -218,7 +296,7 @@ class RoutingService:
         """
         Get route information using best available method.
 
-        Tries OSRM first if enabled, falls back to haversine.
+        Tries cached distance matrix first, then OSRM if enabled, then haversine.
 
         Args:
             origin: Starting location
@@ -228,6 +306,11 @@ class RoutingService:
         Returns:
             RouteInfo with distance and duration
         """
+        # Try cached distance matrix first
+        cached_route = self._lookup_cached_route(origin, destination)
+        if cached_route:
+            return cached_route
+
         # Try OSRM if enabled
         if self.use_osrm:
             route = self.get_route_osrm(origin, destination)

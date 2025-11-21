@@ -146,6 +146,7 @@ class MultiHospitalSimulation:
                         latitude=origin_config["lat"],
                         longitude=origin_config["lon"],
                         name=origin_config["name"],
+                        id=origin_config["id"],  # Set ID for cache lookups
                     ),
                     name=origin_config["name"],
                     arrival_rate_per_hour=origin_config.get("arrival_rate", 0.5),
