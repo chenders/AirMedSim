@@ -96,7 +96,8 @@ function App() {
               onClick={loadSimulation}
               disabled={loadingSimulation}
               data-testid="load-simulation-button"
-              className="px-6 py-3 bg-white text-primary-600 rounded-lg font-semibold text-base
+              style={{ color: '#5568d3' }}
+              className="px-6 py-3 bg-white rounded-lg font-semibold text-base
                          transition-all duration-200 shadow-lg
                          hover:shadow-xl hover:-translate-y-0.5 hover:bg-gray-50
                          active:translate-y-0
@@ -112,7 +113,7 @@ function App() {
                   <span>Loading...</span>
                 </>
               ) : (
-                <>▶ Load Simulation</>
+                <span>▶ Load Simulation</span>
               )}
             </button>
           </div>
