@@ -13,6 +13,7 @@ from dataclasses import dataclass
 @dataclass
 class SimulationConfig:
     """Simulation runtime parameters."""
+
     duration_hours: float
     warm_up_hours: float
     replications: int
@@ -22,6 +23,7 @@ class SimulationConfig:
 @dataclass
 class DemandConfig:
     """Patient arrival and demand parameters."""
+
     arrival_rate_per_hour: float
     priority_distribution: Dict[str, float]
     condition_distribution: Dict[str, float]
@@ -30,6 +32,7 @@ class DemandConfig:
 @dataclass
 class OperationsConfig:
     """Operational parameters for transfer process."""
+
     scene_time_mean: float
     scene_time_std: float
     handoff_time_mean: float
@@ -41,6 +44,7 @@ class OperationsConfig:
 @dataclass
 class RoutingConfig:
     """Routing and distance calculation parameters."""
+
     method: str
     distance_multiplier: float = 1.3
 
@@ -61,7 +65,7 @@ class Config:
         if not self.config_path.exists():
             raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
-        with open(self.config_path, 'r') as f:
+        with open(self.config_path, "r") as f:
             self._raw_config: Dict[str, Any] = yaml.safe_load(f)
 
         self._validate_and_parse()
@@ -69,44 +73,44 @@ class Config:
     def _validate_and_parse(self):
         """Validate and parse configuration into typed objects."""
         # Simulation config
-        sim_dict = self._raw_config.get('simulation', {})
+        sim_dict = self._raw_config.get("simulation", {})
         self.simulation = SimulationConfig(
-            duration_hours=sim_dict.get('duration_hours', 24),
-            warm_up_hours=sim_dict.get('warm_up_hours', 2),
-            replications=sim_dict.get('replications', 1),
-            random_seed=sim_dict.get('random_seed', 42)
+            duration_hours=sim_dict.get("duration_hours", 24),
+            warm_up_hours=sim_dict.get("warm_up_hours", 2),
+            replications=sim_dict.get("replications", 1),
+            random_seed=sim_dict.get("random_seed", 42),
         )
 
         # Demand config
-        demand_dict = self._raw_config.get('demand', {})
+        demand_dict = self._raw_config.get("demand", {})
         self.demand = DemandConfig(
-            arrival_rate_per_hour=demand_dict.get('arrival_rate_per_hour', 1.0),
-            priority_distribution=demand_dict.get('priority_distribution', {}),
-            condition_distribution=demand_dict.get('condition_distribution', {})
+            arrival_rate_per_hour=demand_dict.get("arrival_rate_per_hour", 1.0),
+            priority_distribution=demand_dict.get("priority_distribution", {}),
+            condition_distribution=demand_dict.get("condition_distribution", {}),
         )
 
         # Operations config
-        ops_dict = self._raw_config.get('operations', {})
+        ops_dict = self._raw_config.get("operations", {})
         self.operations = OperationsConfig(
-            scene_time_mean=ops_dict.get('scene_time_mean', 15.0),
-            scene_time_std=ops_dict.get('scene_time_std', 3.0),
-            handoff_time_mean=ops_dict.get('handoff_time_mean', 10.0),
-            handoff_time_std=ops_dict.get('handoff_time_std', 2.0),
-            dispatch_time_mean=ops_dict.get('dispatch_time_mean', 5.0),
-            dispatch_time_std=ops_dict.get('dispatch_time_std', 1.0)
+            scene_time_mean=ops_dict.get("scene_time_mean", 15.0),
+            scene_time_std=ops_dict.get("scene_time_std", 3.0),
+            handoff_time_mean=ops_dict.get("handoff_time_mean", 10.0),
+            handoff_time_std=ops_dict.get("handoff_time_std", 2.0),
+            dispatch_time_mean=ops_dict.get("dispatch_time_mean", 5.0),
+            dispatch_time_std=ops_dict.get("dispatch_time_std", 1.0),
         )
 
         # Routing config
-        routing_dict = self._raw_config.get('routing', {})
+        routing_dict = self._raw_config.get("routing", {})
         self.routing = RoutingConfig(
-            method=routing_dict.get('method', 'straight_line'),
-            distance_multiplier=routing_dict.get('distance_multiplier', 1.3)
+            method=routing_dict.get("method", "straight_line"),
+            distance_multiplier=routing_dict.get("distance_multiplier", 1.3),
         )
 
         # Store raw resources for simulation initialization
-        self.ambulances = self._raw_config.get('resources', {}).get('ambulances', [])
-        self.hospitals = self._raw_config.get('resources', {}).get('hospitals', [])
-        self.transfer_origins = self._raw_config.get('transfer_origins', [])
+        self.ambulances = self._raw_config.get("resources", {}).get("ambulances", [])
+        self.hospitals = self._raw_config.get("resources", {}).get("hospitals", [])
+        self.transfer_origins = self._raw_config.get("transfer_origins", [])
 
     def __repr__(self) -> str:
         return f"Config(duration={self.simulation.duration_hours}h, arrival_rate={self.demand.arrival_rate_per_hour}/h)"

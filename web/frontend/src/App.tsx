@@ -85,16 +85,17 @@ function App() {
 
       <div className="flex-1 flex overflow-hidden">
         {loading && (
-          <div className="flex flex-col items-center justify-center h-full w-full">
+          <div className="flex flex-col items-center justify-center h-full w-full" data-testid="loading-state">
             <p className="text-lg text-gray-700">Loading Montana hospital network...</p>
           </div>
         )}
 
         {error && (
-          <div className="flex flex-col items-center justify-center h-full w-full">
-            <p className="text-red-600 mb-4">{error}</p>
+          <div className="flex flex-col items-center justify-center h-full w-full" data-testid="error-state">
+            <p className="text-red-600 mb-4" data-testid="error-message">{error}</p>
             <button
               onClick={loadHospitals}
+              data-testid="retry-button"
               className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
             >
               Retry
@@ -110,31 +111,31 @@ function App() {
               </APIProvider>
             </div>
 
-            <div className="w-80 bg-white border-l border-gray-200 p-6 overflow-y-auto">
+            <div className="w-80 bg-white border-l border-gray-200 p-6 overflow-y-auto" data-testid="info-panel">
               <h2 className="text-xl font-bold text-gray-800 mb-4">Montana Hospital Network</h2>
 
-              <div className="grid grid-cols-2 gap-4 mb-8">
-                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
-                  <span className="text-3xl font-bold text-primary-500">{hospitals.length}</span>
-                  <span className="text-xs text-gray-600">Total Hospitals</span>
+              <div className="grid grid-cols-2 gap-4 mb-8" data-testid="hospital-stats">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg" data-testid="stat-total-hospitals">
+                  <span className="text-3xl font-bold text-primary-500" data-testid="stat-value">{hospitals.length}</span>
+                  <span className="text-xs text-gray-600" data-testid="stat-label">Total Hospitals</span>
                 </div>
-                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
-                  <span className="text-3xl font-bold text-primary-500">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg" data-testid="stat-acute-care">
+                  <span className="text-3xl font-bold text-primary-500" data-testid="stat-value">
                     {hospitals.filter(h => h.type === 'Acute Care Hospitals').length}
                   </span>
-                  <span className="text-xs text-gray-600">Acute Care</span>
+                  <span className="text-xs text-gray-600" data-testid="stat-label">Acute Care</span>
                 </div>
-                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
-                  <span className="text-3xl font-bold text-primary-500">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg" data-testid="stat-critical-access">
+                  <span className="text-3xl font-bold text-primary-500" data-testid="stat-value">
                     {hospitals.filter(h => h.type === 'Critical Access Hospitals').length}
                   </span>
-                  <span className="text-xs text-gray-600">Critical Access</span>
+                  <span className="text-xs text-gray-600" data-testid="stat-label">Critical Access</span>
                 </div>
-                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
-                  <span className="text-3xl font-bold text-primary-500">
+                <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg" data-testid="stat-total-beds">
+                  <span className="text-3xl font-bold text-primary-500" data-testid="stat-value">
                     {hospitals.reduce((sum, h) => sum + h.total_beds, 0)}
                   </span>
-                  <span className="text-xs text-gray-600">Total Beds</span>
+                  <span className="text-xs text-gray-600" data-testid="stat-label">Total Beds</span>
                 </div>
               </div>
 
@@ -158,12 +159,12 @@ function App() {
                 <p className="text-sm text-gray-600"><strong>Click any hospital marker</strong> to view details</p>
               </div>
 
-              <div className="mt-8 p-6 bg-gradient-card rounded-xl">
+              <div className="mt-8 p-6 bg-gradient-card rounded-xl" data-testid="simulation-section">
                 <h3 className="text-base font-semibold text-gray-800 mb-2">Load Simulation</h3>
                 <p className="text-sm text-gray-600 mb-4">View animated playback of simulation results with real-time metrics</p>
 
                 {simulationError && (
-                  <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-md mb-4">
+                  <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-md mb-4" data-testid="simulation-error">
                     <p className="text-sm text-red-700">{simulationError}</p>
                   </div>
                 )}
@@ -171,6 +172,7 @@ function App() {
                 <button
                   onClick={loadSimulation}
                   disabled={loadingSimulation}
+                  data-testid="load-simulation-button"
                   className="w-full px-4 py-3 bg-gradient-primary text-white rounded-lg font-semibold text-base
                              transition-all duration-200 shadow-primary
                              hover:shadow-primary-lg hover:-translate-y-0.5

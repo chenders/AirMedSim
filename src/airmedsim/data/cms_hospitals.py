@@ -59,11 +59,9 @@ class CMSHospitalDataLoader:
         try:
             # Query CMS API for hospitals in the state
             params = {
-                "conditions": [
-                    {"property": "state", "value": state}
-                ],
+                "conditions": [{"property": "state", "value": state}],
                 "limit": limit,
-                "offset": 0
+                "offset": 0,
             }
 
             response = requests.post(self.CMS_API_URL, json=params, timeout=30)
@@ -105,18 +103,18 @@ class CMSHospitalDataLoader:
 
         # Select and rename columns we need
         column_mapping = {
-            'facility_id': 'cms_id',
-            'facility_name': 'name',
-            'address': 'address',
-            'citytown': 'city',  # CMS uses 'citytown' not 'city'
-            'state': 'state',
-            'zip_code': 'zip_code',
-            'countyparish': 'county',  # CMS uses 'countyparish' not 'county_name'
-            'telephone_number': 'phone',  # CMS uses 'telephone_number'
-            'hospital_type': 'type',
-            'hospital_ownership': 'ownership',
-            'emergency_services': 'has_emergency',
-            'hospital_overall_rating': 'rating'
+            "facility_id": "cms_id",
+            "facility_name": "name",
+            "address": "address",
+            "citytown": "city",  # CMS uses 'citytown' not 'city'
+            "state": "state",
+            "zip_code": "zip_code",
+            "countyparish": "county",  # CMS uses 'countyparish' not 'county_name'
+            "telephone_number": "phone",  # CMS uses 'telephone_number'
+            "hospital_type": "type",
+            "hospital_ownership": "ownership",
+            "emergency_services": "has_emergency",
+            "hospital_overall_rating": "rating",
         }
 
         # Keep only columns that exist
@@ -125,25 +123,26 @@ class CMSHospitalDataLoader:
         processed = processed.rename(columns=available_cols)
 
         # Convert emergency services to boolean
-        if 'has_emergency' in processed.columns:
-            processed['has_emergency'] = processed['has_emergency'].map({
-                'Yes': True,
-                'No': False
-            }).fillna(False)
+        if "has_emergency" in processed.columns:
+            processed["has_emergency"] = (
+                processed["has_emergency"].map({"Yes": True, "No": False}).fillna(False)
+            )
 
         # Convert rating to numeric
-        if 'rating' in processed.columns:
-            processed['rating'] = pd.to_numeric(processed['rating'], errors='coerce')
+        if "rating" in processed.columns:
+            processed["rating"] = pd.to_numeric(processed["rating"], errors="coerce")
 
         # Add placeholder columns for simulation (will be enriched from other sources)
-        processed['latitude'] = None
-        processed['longitude'] = None
-        processed['total_beds'] = None
-        processed['trauma_level'] = None
+        processed["latitude"] = None
+        processed["longitude"] = None
+        processed["total_beds"] = None
+        processed["trauma_level"] = None
 
         return processed
 
-    def geocode_addresses(self, df: pd.DataFrame, use_cache: bool = True) -> pd.DataFrame:
+    def geocode_addresses(
+        self, df: pd.DataFrame, use_cache: bool = True
+    ) -> pd.DataFrame:
         """
         Add latitude/longitude coordinates to hospitals using geocoding.
 
@@ -166,35 +165,43 @@ class CMSHospitalDataLoader:
             cached = pd.read_csv(cache_file)
             # Merge with current data
             df = df.merge(
-                cached[['cms_id', 'latitude', 'longitude']],
-                on='cms_id',
-                how='left',
-                suffixes=('', '_cached')
+                cached[["cms_id", "latitude", "longitude"]],
+                on="cms_id",
+                how="left",
+                suffixes=("", "_cached"),
             )
-            if 'latitude_cached' in df.columns:
-                df['latitude'] = df['latitude_cached'].combine_first(df['latitude'])
-                df['longitude'] = df['longitude_cached'].combine_first(df['longitude'])
-                df = df.drop(columns=['latitude_cached', 'longitude_cached'])
+            if "latitude_cached" in df.columns:
+                df["latitude"] = df["latitude_cached"].combine_first(df["latitude"])
+                df["longitude"] = df["longitude_cached"].combine_first(df["longitude"])
+                df = df.drop(columns=["latitude_cached", "longitude_cached"])
 
         # Geocode any missing coordinates
-        missing_coords = df[df['latitude'].isna() | df['longitude'].isna()]
+        missing_coords = df[df["latitude"].isna() | df["longitude"].isna()]
 
         if len(missing_coords) > 0:
             logger.info(f"Geocoding {len(missing_coords)} hospitals...")
             geolocator = Nominatim(user_agent="airmedsim")
 
             for idx, row in missing_coords.iterrows():
-                if pd.notna(row.get('address')) and pd.notna(row.get('city')) and pd.notna(row.get('state')):
+                if (
+                    pd.notna(row.get("address"))
+                    and pd.notna(row.get("city"))
+                    and pd.notna(row.get("state"))
+                ):
                     address = f"{row['address']}, {row['city']}, {row['state']}"
 
                     try:
                         location = geolocator.geocode(address, timeout=10)
                         if location:
-                            df.at[idx, 'latitude'] = location.latitude
-                            df.at[idx, 'longitude'] = location.longitude
-                            logger.debug(f"Geocoded: {row['name']} -> ({location.latitude}, {location.longitude})")
+                            df.at[idx, "latitude"] = location.latitude
+                            df.at[idx, "longitude"] = location.longitude
+                            logger.debug(
+                                f"Geocoded: {row['name']} -> ({location.latitude}, {location.longitude})"
+                            )
                         else:
-                            logger.warning(f"Could not geocode: {row['name']} at {address}")
+                            logger.warning(
+                                f"Could not geocode: {row['name']} at {address}"
+                            )
 
                         # Rate limiting
                         time.sleep(1.5)
@@ -204,12 +211,14 @@ class CMSHospitalDataLoader:
                         continue
 
             # Cache updated results
-            df[['cms_id', 'latitude', 'longitude']].to_csv(cache_file, index=False)
+            df[["cms_id", "latitude", "longitude"]].to_csv(cache_file, index=False)
             logger.info(f"Cached geocoded coordinates to {cache_file}")
 
         return df
 
-    def add_bed_capacity(self, df: pd.DataFrame, default_beds: int = 50) -> pd.DataFrame:
+    def add_bed_capacity(
+        self, df: pd.DataFrame, default_beds: int = 50
+    ) -> pd.DataFrame:
         """
         Add bed capacity estimates to hospitals.
 
@@ -226,24 +235,21 @@ class CMSHospitalDataLoader:
         """
         # Bed estimates by hospital type
         bed_estimates = {
-            'Critical Access Hospitals': 25,  # By definition, CAH have ≤25 beds
-            'Acute Care Hospitals': 150,
+            "Critical Access Hospitals": 25,  # By definition, CAH have ≤25 beds
+            "Acute Care Hospitals": 150,
             "Children's Hospitals": 100,
-            'Psychiatric': 75,
+            "Psychiatric": 75,
         }
 
-        if 'type' in df.columns:
-            df['total_beds'] = df['type'].map(bed_estimates).fillna(default_beds)
+        if "type" in df.columns:
+            df["total_beds"] = df["type"].map(bed_estimates).fillna(default_beds)
         else:
-            df['total_beds'] = default_beds
+            df["total_beds"] = default_beds
 
         return df
 
     def load_state_hospitals(
-        self,
-        state: str = "MT",
-        geocode: bool = True,
-        add_capacity: bool = True
+        self, state: str = "MT", geocode: bool = True, add_capacity: bool = True
     ) -> pd.DataFrame:
         """
         Complete pipeline: download, process, geocode, and enrich hospital data.
@@ -275,11 +281,13 @@ class CMSHospitalDataLoader:
 
         # Remove hospitals without coordinates
         before_count = len(df)
-        df = df[df['latitude'].notna() & df['longitude'].notna()].copy()
+        df = df[df["latitude"].notna() & df["longitude"].notna()].copy()
         after_count = len(df)
 
         if after_count < before_count:
-            logger.warning(f"Removed {before_count - after_count} hospitals without coordinates")
+            logger.warning(
+                f"Removed {before_count - after_count} hospitals without coordinates"
+            )
 
         logger.info(f"Successfully loaded {len(df)} hospitals for {state}")
 
@@ -310,7 +318,7 @@ if __name__ == "__main__":
     print(f"\nLoaded {len(df)} hospitals")
     print("\nColumns:", df.columns.tolist())
     print("\nFirst few hospitals:")
-    print(df[['name', 'city', 'type', 'total_beds', 'latitude', 'longitude']].head(10))
+    print(df[["name", "city", "type", "total_beds", "latitude", "longitude"]].head(10))
 
     print("\nHospital type distribution:")
-    print(df['type'].value_counts())
+    print(df["type"].value_counts())

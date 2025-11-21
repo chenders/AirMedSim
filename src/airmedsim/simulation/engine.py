@@ -11,8 +11,14 @@ from typing import List, Dict, Any
 from dataclasses import dataclass, field
 
 from airmedsim.core.entities import (
-    Patient, Hospital, Ambulance, TransferRequest,
-    Priority, TransportMode, TransferState, Location
+    Patient,
+    Hospital,
+    Ambulance,
+    TransferRequest,
+    Priority,
+    TransportMode,
+    TransferState,
+    Location,
 )
 from airmedsim.utils.config import Config
 
@@ -20,6 +26,7 @@ from airmedsim.utils.config import Config
 @dataclass
 class SimulationMetrics:
     """Container for simulation run metrics."""
+
     transfer_requests: List[TransferRequest] = field(default_factory=list)
     events: List[Dict[str, Any]] = field(default_factory=list)
     completed_transfers: int = 0
@@ -28,11 +35,7 @@ class SimulationMetrics:
 
     def record_event(self, event_type: str, timestamp: float, **kwargs):
         """Record a simulation event."""
-        event = {
-            'timestamp': timestamp,
-            'event_type': event_type,
-            **kwargs
-        }
+        event = {"timestamp": timestamp, "event_type": event_type, **kwargs}
         self.events.append(event)
 
     def add_transfer(self, transfer: TransferRequest):
@@ -102,17 +105,17 @@ class TransferSimulation:
         self.hospitals = []
         for hosp_config in self.config.hospitals:
             location = Location(
-                latitude=hosp_config['lat'],
-                longitude=hosp_config['lon'],
-                name=hosp_config['name']
+                latitude=hosp_config["lat"],
+                longitude=hosp_config["lon"],
+                name=hosp_config["name"],
             )
             hospital = Hospital(
-                id=hosp_config['id'],
-                name=hosp_config['name'],
+                id=hosp_config["id"],
+                name=hosp_config["name"],
                 location=location,
-                total_beds=hosp_config['total_beds'],
-                available_beds=hosp_config['available_beds'],
-                trauma_level=hosp_config.get('trauma_level')
+                total_beds=hosp_config["total_beds"],
+                available_beds=hosp_config["available_beds"],
+                trauma_level=hosp_config.get("trauma_level"),
             )
             self.hospitals.append(hospital)
 
@@ -120,20 +123,22 @@ class TransferSimulation:
         self.ambulances = []
         for amb_config in self.config.ambulances:
             location = Location(
-                latitude=amb_config['base_lat'],
-                longitude=amb_config['base_lon'],
-                name=f"Base for {amb_config['id']}"
+                latitude=amb_config["base_lat"],
+                longitude=amb_config["base_lon"],
+                name=f"Base for {amb_config['id']}",
             )
             ambulance = Ambulance(
-                id=amb_config['id'],
-                transport_mode=TransportMode(amb_config['transport_mode'].lower()),
+                id=amb_config["id"],
+                transport_mode=TransportMode(amb_config["transport_mode"].lower()),
                 base_location=location,
-                speed_mph=amb_config.get('speed_mph', 50.0)
+                speed_mph=amb_config.get("speed_mph", 50.0),
             )
             self.ambulances.append(ambulance)
 
         # Create SimPy resource for ambulances (limited capacity)
-        self.ambulance_resource = simpy.Resource(self.env, capacity=len(self.ambulances))
+        self.ambulance_resource = simpy.Resource(
+            self.env, capacity=len(self.ambulances)
+        )
 
     def generate_patient(self) -> Patient:
         """
@@ -167,7 +172,9 @@ class TransferSimulation:
         while True:
             # Wait for next arrival (exponential inter-arrival time)
             lambda_per_hour = self.config.demand.arrival_rate_per_hour
-            inter_arrival_time = self.rng.exponential(60.0 / lambda_per_hour)  # Convert to minutes
+            inter_arrival_time = self.rng.exponential(
+                60.0 / lambda_per_hour
+            )  # Convert to minutes
             yield self.env.timeout(inter_arrival_time)
 
             # Generate patient
@@ -179,16 +186,16 @@ class TransferSimulation:
             transfer = TransferRequest(
                 patient=patient,
                 destination_hospital=self.hospitals[0] if self.hospitals else None,
-                requested_time=self.env.now
+                requested_time=self.env.now,
             )
 
             # Log event
             self.metrics.record_event(
-                'patient_arrival',
+                "patient_arrival",
                 timestamp=self.env.now,
                 patient_id=patient.id,
                 priority=patient.priority.name,
-                condition=patient.condition
+                condition=patient.condition,
             )
 
             # Start transfer process for this patient
@@ -217,22 +224,29 @@ class TransferSimulation:
             # Ambulance assigned - update state
             dispatch_time = self.env.now
             transfer.update_state(TransferState.DISPATCHED, dispatch_time)
-            transfer.assigned_ambulance = self.ambulances[0] if self.ambulances else None
+            transfer.assigned_ambulance = (
+                self.ambulances[0] if self.ambulances else None
+            )
 
             # Log dispatch event
             self.metrics.record_event(
-                'ambulance_dispatched',
+                "ambulance_dispatched",
                 timestamp=dispatch_time,
                 transfer_id=transfer.id,
                 wait_time=dispatch_time - request_time,
-                ambulance_id=transfer.assigned_ambulance.id if transfer.assigned_ambulance else None
+                ambulance_id=transfer.assigned_ambulance.id
+                if transfer.assigned_ambulance
+                else None,
             )
 
             # Simulate dispatch delay (time to assign and notify)
-            dispatch_delay = max(0, self.rng.normal(
-                self.config.operations.dispatch_time_mean,
-                self.config.operations.dispatch_time_std
-            ))
+            dispatch_delay = max(
+                0,
+                self.rng.normal(
+                    self.config.operations.dispatch_time_mean,
+                    self.config.operations.dispatch_time_std,
+                ),
+            )
             yield self.env.timeout(dispatch_delay)
 
             # For Phase 1: simplified travel time (assume 30 minute average)
@@ -245,10 +259,13 @@ class TransferSimulation:
             transfer.update_state(TransferState.ARRIVED_AT_ORIGIN, arrival_origin_time)
 
             # Scene time (loading patient)
-            scene_time = max(0, self.rng.normal(
-                self.config.operations.scene_time_mean,
-                self.config.operations.scene_time_std
-            ))
+            scene_time = max(
+                0,
+                self.rng.normal(
+                    self.config.operations.scene_time_mean,
+                    self.config.operations.scene_time_std,
+                ),
+            )
             yield self.env.timeout(scene_time)
 
             # Depart from origin
@@ -264,10 +281,13 @@ class TransferSimulation:
             transfer.update_state(TransferState.DELIVERED, arrival_dest_time)
 
             # Handoff time at destination
-            handoff_time = max(0, self.rng.normal(
-                self.config.operations.handoff_time_mean,
-                self.config.operations.handoff_time_std
-            ))
+            handoff_time = max(
+                0,
+                self.rng.normal(
+                    self.config.operations.handoff_time_mean,
+                    self.config.operations.handoff_time_std,
+                ),
+            )
             yield self.env.timeout(handoff_time)
 
             # Transfer complete
@@ -276,12 +296,12 @@ class TransferSimulation:
 
             # Log completion
             self.metrics.record_event(
-                'transfer_completed',
+                "transfer_completed",
                 timestamp=completion_time,
                 transfer_id=transfer.id,
                 total_time=transfer.get_total_time(),
                 wait_time=transfer.get_wait_time(),
-                transport_time=transfer.get_transport_time()
+                transport_time=transfer.get_transport_time(),
             )
 
             # Add to metrics

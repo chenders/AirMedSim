@@ -14,21 +14,24 @@ import uuid
 
 class Priority(Enum):
     """Patient transfer priority levels."""
+
     CRITICAL = 1  # Life-threatening, needs immediate transfer
-    URGENT = 2    # Serious condition, transfer within hours
-    STABLE = 3    # Non-emergency, can wait
+    URGENT = 2  # Serious condition, transfer within hours
+    STABLE = 3  # Non-emergency, can wait
 
 
 class TransportMode(Enum):
     """Types of transport vehicles."""
+
     GROUND_BLS = "ground_bls"  # Basic Life Support
     GROUND_ALS = "ground_als"  # Advanced Life Support
     GROUND_CCT = "ground_cct"  # Critical Care Transport
-    AIR = "air"                # Helicopter
+    AIR = "air"  # Helicopter
 
 
 class TransferState(Enum):
     """States a transfer request can be in."""
+
     REQUESTED = "requested"
     DISPATCHED = "dispatched"
     ARRIVED_AT_ORIGIN = "arrived_at_origin"
@@ -40,6 +43,7 @@ class TransferState(Enum):
 @dataclass
 class Location:
     """Geographic location with coordinates."""
+
     latitude: float
     longitude: float
     name: Optional[str] = None
@@ -55,6 +59,7 @@ class Location:
 @dataclass
 class Patient:
     """Patient requiring inter-hospital transfer."""
+
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     priority: Priority = Priority.STABLE
     condition: str = "general"  # e.g., "sepsis", "trauma", "stroke", "STEMI"
@@ -68,20 +73,25 @@ class Patient:
 @dataclass
 class Hospital:
     """Hospital facility with capacity and capabilities."""
+
     id: str
     name: str
     location: Location
     total_beds: int
     available_beds: int
     trauma_level: Optional[int] = None  # 1 (highest) to 4, or None
-    specialties: list[str] = field(default_factory=list)  # e.g., ["cardiac", "neuro", "burn"]
+    specialties: list[str] = field(
+        default_factory=list
+    )  # e.g., ["cardiac", "neuro", "burn"]
 
     def __post_init__(self):
         """Validate bed counts."""
         if self.total_beds < 0 or self.available_beds < 0:
             raise ValueError("Bed counts cannot be negative")
         if self.available_beds > self.total_beds:
-            raise ValueError(f"Available beds ({self.available_beds}) exceeds total beds ({self.total_beds})")
+            raise ValueError(
+                f"Available beds ({self.available_beds}) exceeds total beds ({self.total_beds})"
+            )
 
     def has_capacity(self) -> bool:
         """Check if hospital has available beds."""
@@ -122,6 +132,7 @@ class Hospital:
 @dataclass
 class Ambulance:
     """Transport vehicle for patient transfers."""
+
     id: str
     transport_mode: TransportMode
     base_location: Location
@@ -141,6 +152,7 @@ class Ambulance:
 @dataclass
 class TransferRequest:
     """A request to transfer a patient between hospitals."""
+
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     patient: Patient = field(default_factory=Patient)
     origin_hospital: Optional[Hospital] = None
@@ -191,7 +203,10 @@ class TransferRequest:
 
     def get_transport_time(self) -> Optional[float]:
         """Calculate time from origin departure to destination arrival."""
-        if self.departure_from_origin_time is not None and self.arrival_at_destination_time is not None:
+        if (
+            self.departure_from_origin_time is not None
+            and self.arrival_at_destination_time is not None
+        ):
             return self.arrival_at_destination_time - self.departure_from_origin_time
         return None
 

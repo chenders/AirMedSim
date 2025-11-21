@@ -10,7 +10,11 @@ from enum import Enum
 import logging
 
 from airmedsim.core.entities import (
-    Hospital, Ambulance, TransferRequest, Patient, Location
+    Hospital,
+    Ambulance,
+    TransferRequest,
+    Patient,
+    Location,
 )
 from airmedsim.utils.routing import RoutingService, RouteInfo
 
@@ -19,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 class DispatchStrategy(Enum):
     """Available dispatch strategies."""
+
     CLOSEST_AVAILABLE = "closest_available"
     PRIORITY_WEIGHTED = "priority_weighted"
     LOAD_BALANCING = "load_balancing"
@@ -32,7 +37,7 @@ class DispatchAlgorithm(Protocol):
         request: TransferRequest,
         available_ambulances: List[Ambulance],
         origin: Location,
-        routing: RoutingService
+        routing: RoutingService,
     ) -> Optional[Ambulance]:
         """Select best ambulance for this transfer request."""
         ...
@@ -42,7 +47,7 @@ class DispatchAlgorithm(Protocol):
         request: TransferRequest,
         available_hospitals: List[Hospital],
         origin: Location,
-        routing: RoutingService
+        routing: RoutingService,
     ) -> Optional[Hospital]:
         """Select best destination hospital for this patient."""
         ...
@@ -62,7 +67,7 @@ class ClosestAvailableDispatch:
         request: TransferRequest,
         available_ambulances: List[Ambulance],
         origin: Location,
-        routing: RoutingService
+        routing: RoutingService,
     ) -> Optional[Ambulance]:
         """
         Select closest available ambulance.
@@ -81,13 +86,11 @@ class ClosestAvailableDispatch:
 
         # Calculate distance from each ambulance to origin
         best_ambulance = None
-        best_distance = float('inf')
+        best_distance = float("inf")
 
         for ambulance in available_ambulances:
             route = routing.get_route(
-                ambulance.current_location,
-                origin,
-                speed_mph=ambulance.speed_mph
+                ambulance.current_location, origin, speed_mph=ambulance.speed_mph
             )
 
             if route.distance_km < best_distance:
@@ -107,7 +110,7 @@ class ClosestAvailableDispatch:
         request: TransferRequest,
         available_hospitals: List[Hospital],
         origin: Location,
-        routing: RoutingService
+        routing: RoutingService,
     ) -> Optional[Hospital]:
         """
         Select closest hospital with capacity and appropriate capabilities.
@@ -128,7 +131,8 @@ class ClosestAvailableDispatch:
 
         # Filter hospitals by capacity and capabilities
         suitable_hospitals = [
-            h for h in available_hospitals
+            h
+            for h in available_hospitals
             if h.has_capacity() and self._is_suitable_for_patient(h, patient)
         ]
 
@@ -141,7 +145,7 @@ class ClosestAvailableDispatch:
 
         # Select closest suitable hospital
         best_hospital = None
-        best_distance = float('inf')
+        best_distance = float("inf")
 
         for hospital in suitable_hospitals:
             route = routing.get_route(origin, hospital.location)
@@ -188,7 +192,7 @@ class ClosestAvailableDispatch:
             return hospital.has_emergency
 
         # Urgent and stable patients can go anywhere with emergency services
-        return hospital.has_emergency if hasattr(hospital, 'has_emergency') else True
+        return hospital.has_emergency if hasattr(hospital, "has_emergency") else True
 
 
 class PriorityWeightedDispatch(ClosestAvailableDispatch):
@@ -204,7 +208,7 @@ class PriorityWeightedDispatch(ClosestAvailableDispatch):
         request: TransferRequest,
         available_ambulances: List[Ambulance],
         origin: Location,
-        routing: RoutingService
+        routing: RoutingService,
     ) -> Optional[Ambulance]:
         """
         Select ambulance weighted by distance and patient priority.
@@ -220,7 +224,9 @@ class PriorityWeightedDispatch(ClosestAvailableDispatch):
 
         # For critical patients, use closest-available
         if request.patient.priority == Priority.CRITICAL:
-            return super().select_ambulance(request, available_ambulances, origin, routing)
+            return super().select_ambulance(
+                request, available_ambulances, origin, routing
+            )
 
         # For non-critical, add some randomness/flexibility
         # (Phase 3 enhancement: implement proper priority queue)
@@ -240,7 +246,7 @@ class LoadBalancingDispatch(ClosestAvailableDispatch):
         request: TransferRequest,
         available_hospitals: List[Hospital],
         origin: Location,
-        routing: RoutingService
+        routing: RoutingService,
     ) -> Optional[Hospital]:
         """
         Select hospital balancing distance and current load.
@@ -255,7 +261,8 @@ class LoadBalancingDispatch(ClosestAvailableDispatch):
 
         # Filter suitable hospitals
         suitable_hospitals = [
-            h for h in available_hospitals
+            h
+            for h in available_hospitals
             if h.has_capacity() and self._is_suitable_for_patient(h, patient)
         ]
 
@@ -264,7 +271,7 @@ class LoadBalancingDispatch(ClosestAvailableDispatch):
 
         # Score each hospital by distance and capacity
         best_hospital = None
-        best_score = float('inf')
+        best_score = float("inf")
 
         for hospital in suitable_hospitals:
             route = routing.get_route(origin, hospital.location)
@@ -278,8 +285,9 @@ class LoadBalancingDispatch(ClosestAvailableDispatch):
             distance_weight = 0.7
             occupancy_weight = 0.3
 
-            score = (distance_weight * distance_km +
-                    occupancy_weight * occupancy * 500)  # Normalize occupancy impact
+            score = (
+                distance_weight * distance_km + occupancy_weight * occupancy * 500
+            )  # Normalize occupancy impact
 
             if score < best_score:
                 best_score = score

@@ -69,16 +69,21 @@ export function SimulationViewer({
 
   return (
     <APIProvider apiKey={apiKey}>
-      <div className="relative w-full h-screen flex flex-col bg-gray-100">
+      <div className="relative w-full h-screen flex flex-col bg-gray-100" data-testid="simulation-viewer">
         {onClose && (
-          <button className="absolute top-4 right-4 z-[1000] w-10 h-10 rounded-full border-none bg-black/60 text-white text-2xl cursor-pointer flex items-center justify-center transition-all duration-200 ease-in-out shadow-soft hover:bg-black/80 hover:scale-110 md:w-9 md:h-9 md:text-xl md:top-3 md:right-3" onClick={onClose} title="Close simulation">
+          <button
+            className="absolute top-4 right-4 z-[1000] w-10 h-10 rounded-full border-none bg-black/60 text-white text-2xl cursor-pointer flex items-center justify-center transition-all duration-200 ease-in-out shadow-soft hover:bg-black/80 hover:scale-110 md:w-9 md:h-9 md:text-xl md:top-3 md:right-3"
+            onClick={onClose}
+            title="Close simulation"
+            data-testid="close-simulation-button"
+          >
             ✕
           </button>
         )}
 
-        <div className="bg-gradient-primary text-white px-8 py-6 shadow-soft md:px-4 md:py-4">
+        <div className="bg-gradient-primary text-white px-8 py-6 shadow-soft md:px-4 md:py-4" data-testid="simulation-header">
           <h2 className="m-0 mb-2 text-[1.75rem] md:text-2xl">Simulation Playback</h2>
-          <p className="m-0 text-[0.95rem] opacity-90 md:text-sm">
+          <p className="m-0 text-[0.95rem] opacity-90 md:text-sm" data-testid="simulation-summary">
             {results.summary.total_requests} requests | {results.summary.completed} completed
           </p>
         </div>

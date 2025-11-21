@@ -74,29 +74,40 @@ End-to-end tests for the web visualization interface.
 
 **Location:** `web/frontend/tests/e2e/`
 
+**Important:** Frontend tests require the backend API to be running. The `make test-frontend` command automatically starts and stops the backend for you.
+
 **Run:**
 ```bash
+# Recommended: Automatically starts/stops backend
 make test-frontend
-# or
-cd web/frontend && npm test
+
+# Manual approach (requires backend running separately)
+# Terminal 1: cd web/backend && poetry run uvicorn api:app
+# Terminal 2: cd web/frontend && npm test
 ```
 
 ### Interactive Testing
 
 ```bash
-# UI Mode (recommended for development)
+# UI Mode (recommended for development) - automatically starts backend
 make test-frontend-ui
-# or
-cd web/frontend && npm run test:ui
+# Note: Backend stays running for UI mode. Stop manually when done:
+# kill `cat web/backend/.backend.pid` && rm web/backend/.backend.pid
 
-# Headed mode (see browser)
+# Manual approach with backend running separately:
+# Terminal 1: cd web/backend && poetry run uvicorn api:app
+# Terminal 2: cd web/frontend && npm run test:ui
+
+# Headed mode (see browser) - requires backend running
 cd web/frontend && npm run test:headed
 
-# Debug specific test
+# Debug specific test - requires backend running
 cd web/frontend && npx playwright test --debug hospital-map.spec.ts
 ```
 
 ### Test Coverage
+
+**Note:** All frontend tests call the real backend API. They do not use mocked data (except for intentional error testing).
 
 **Hospital Map Tests** (`hospital-map.spec.ts`):
 - ✅ Application loads with header
@@ -105,10 +116,27 @@ cd web/frontend && npx playwright test --debug hospital-map.spec.ts
 - ✅ Map container renders
 - ✅ Legend displays hospital types
 - ✅ Instructions appear
-- ✅ Error handling (backend connection failures)
 - ✅ Responsive layout
 - ✅ No console errors
-- ✅ Mocked data handling
+
+**Simulation Loading Tests** (`simulation-loading.spec.ts`):
+- ✅ Loading state when simulation clicked
+- ✅ Simulation viewer displays on successful load
+- ✅ Error handling for missing simulation files
+
+**Simulation Viewer Tests** (`simulation-viewer.spec.ts`):
+- ✅ Playback controls display
+- ✅ Metrics dashboard renders
+- ✅ Simulation summary shows
+- ✅ Close button functionality
+- ✅ Play/pause toggle
+
+**Main App Tests** (`app.spec.ts`):
+- ✅ Application header and layout
+- ✅ Hospital data loading
+- ✅ Map integration with Google Maps
+- ✅ Error handling (intentionally mocked for testing errors)
+- ✅ Accessibility compliance
 
 ### Playwright Reports
 
@@ -266,6 +294,13 @@ npx playwright test --debug
 
 # Check if dev server starts
 npm run dev
+
+# If backend auto-start fails:
+# 1. Check if backend dependencies installed: cd web/backend && poetry install
+# 2. Check if port 8000 already in use: lsof -ti:8000
+# 3. Kill any existing backend: kill $(lsof -ti:8000)
+# 4. Clean up PID file: rm -f web/backend/.backend.pid
+# 5. Run backend manually: cd web/backend && poetry run uvicorn api:app
 ```
 
 ### CI Fails

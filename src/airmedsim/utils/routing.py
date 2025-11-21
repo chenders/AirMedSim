@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class RouteInfo:
     """Information about a route between two locations."""
+
     distance_km: float
     duration_minutes: float
     geometry: Optional[str] = None  # Encoded polyline for visualization
@@ -38,7 +39,7 @@ class RoutingService:
         self,
         osrm_host: str = "http://localhost:5000",
         use_osrm: bool = False,
-        road_distance_multiplier: float = 1.3
+        road_distance_multiplier: float = 1.3,
     ):
         """
         Initialize routing service.
@@ -91,18 +92,17 @@ class RoutingService:
         delta_lon = math.radians(loc2.longitude - loc1.longitude)
 
         # Haversine formula
-        a = (math.sin(delta_lat / 2) ** 2 +
-             math.cos(lat1_rad) * math.cos(lat2_rad) *
-             math.sin(delta_lon / 2) ** 2)
+        a = (
+            math.sin(delta_lat / 2) ** 2
+            + math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(delta_lon / 2) ** 2
+        )
         c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
         distance_km = R * c
         return distance_km
 
     def calculate_travel_time(
-        self,
-        distance_km: float,
-        speed_mph: float = 50.0
+        self, distance_km: float, speed_mph: float = 50.0
     ) -> float:
         """
         Calculate travel time based on distance and speed.
@@ -124,10 +124,7 @@ class RoutingService:
         return time_minutes
 
     def get_route_haversine(
-        self,
-        origin: Location,
-        destination: Location,
-        speed_mph: float = 50.0
+        self, origin: Location, destination: Location, speed_mph: float = 50.0
     ) -> RouteInfo:
         """
         Get route information using haversine distance.
@@ -151,15 +148,10 @@ class RoutingService:
         # Calculate travel time
         duration = self.calculate_travel_time(road_distance, speed_mph)
 
-        return RouteInfo(
-            distance_km=road_distance,
-            duration_minutes=duration
-        )
+        return RouteInfo(distance_km=road_distance, duration_minutes=duration)
 
     def get_route_osrm(
-        self,
-        origin: Location,
-        destination: Location
+        self, origin: Location, destination: Location
     ) -> Optional[RouteInfo]:
         """
         Get route information from OSRM server.
@@ -176,13 +168,15 @@ class RoutingService:
 
         try:
             # OSRM route API format: /route/v1/driving/lon1,lat1;lon2,lat2
-            url = (f"{self.osrm_host}/route/v1/driving/"
-                   f"{origin.longitude},{origin.latitude};"
-                   f"{destination.longitude},{destination.latitude}")
+            url = (
+                f"{self.osrm_host}/route/v1/driving/"
+                f"{origin.longitude},{origin.latitude};"
+                f"{destination.longitude},{destination.latitude}"
+            )
 
             params = {
-                'overview': 'simplified',  # Get route geometry
-                'geometries': 'polyline'    # Encoded polyline format
+                "overview": "simplified",  # Get route geometry
+                "geometries": "polyline",  # Encoded polyline format
             }
 
             response = requests.get(url, params=params, timeout=10)
@@ -190,19 +184,19 @@ class RoutingService:
 
             data = response.json()
 
-            if data.get('code') != 'Ok' or not data.get('routes'):
+            if data.get("code") != "Ok" or not data.get("routes"):
                 logger.warning(f"OSRM returned no routes: {data.get('code')}")
                 return None
 
-            route = data['routes'][0]
-            distance_m = route['distance']  # meters
-            duration_s = route['duration']  # seconds
-            geometry = route.get('geometry')
+            route = data["routes"][0]
+            distance_m = route["distance"]  # meters
+            duration_s = route["duration"]  # seconds
+            geometry = route.get("geometry")
 
             return RouteInfo(
                 distance_km=distance_m / 1000.0,
                 duration_minutes=duration_s / 60.0,
-                geometry=geometry
+                geometry=geometry,
             )
 
         except requests.RequestException as e:
@@ -210,10 +204,7 @@ class RoutingService:
             return None
 
     def get_route(
-        self,
-        origin: Location,
-        destination: Location,
-        speed_mph: float = 50.0
+        self, origin: Location, destination: Location, speed_mph: float = 50.0
     ) -> RouteInfo:
         """
         Get route information using best available method.
@@ -243,7 +234,7 @@ class RoutingService:
         self,
         origins: list[Location],
         destinations: list[Location],
-        speed_mph: float = 50.0
+        speed_mph: float = 50.0,
     ) -> Dict[Tuple[int, int], RouteInfo]:
         """
         Calculate distance matrix between multiple origins and destinations.
@@ -273,7 +264,7 @@ _routing_service: Optional[RoutingService] = None
 def get_routing_service(
     osrm_host: str = "http://localhost:5000",
     use_osrm: bool = False,
-    force_reinit: bool = False
+    force_reinit: bool = False,
 ) -> RoutingService:
     """
     Get or create the global routing service instance.
@@ -289,10 +280,7 @@ def get_routing_service(
     global _routing_service
 
     if _routing_service is None or force_reinit:
-        _routing_service = RoutingService(
-            osrm_host=osrm_host,
-            use_osrm=use_osrm
-        )
+        _routing_service = RoutingService(osrm_host=osrm_host, use_osrm=use_osrm)
 
     return _routing_service
 
@@ -315,14 +303,20 @@ if __name__ == "__main__":
     route = router.get_route(helena, missoula, speed_mph=60)
     print(f"Helena to Missoula:")
     print(f"  Distance: {route.distance_km:.1f} km")
-    print(f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)")
+    print(
+        f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)"
+    )
 
     route = router.get_route(helena, billings, speed_mph=70)
     print(f"\nHelena to Billings:")
     print(f"  Distance: {route.distance_km:.1f} km")
-    print(f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)")
+    print(
+        f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)"
+    )
 
     route = router.get_route(missoula, billings, speed_mph=65)
     print(f"\nMissoula to Billings:")
     print(f"  Distance: {route.distance_km:.1f} km")
-    print(f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)")
+    print(
+        f"  Duration: {route.duration_minutes:.1f} minutes ({route.duration_minutes/60:.1f} hours)"
+    )

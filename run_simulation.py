@@ -36,11 +36,14 @@ def print_metrics_summary(metrics):
 
         # Calculate total time statistics
         total_times = [
-            t.get_total_time() for t in metrics.transfer_requests
+            t.get_total_time()
+            for t in metrics.transfer_requests
             if t.get_total_time() is not None
         ]
         if total_times:
-            print(f"Average total time: {sum(total_times) / len(total_times):.2f} minutes")
+            print(
+                f"Average total time: {sum(total_times) / len(total_times):.2f} minutes"
+            )
             print(f"Min total time: {min(total_times):.2f} minutes")
             print(f"Max total time: {max(total_times):.2f} minutes")
 
@@ -66,17 +69,11 @@ def main():
     parser.add_argument(
         "--config",
         default="config/simulation_config.yaml",
-        help="Path to configuration file (default: config/simulation_config.yaml)"
+        help="Path to configuration file (default: config/simulation_config.yaml)",
     )
+    parser.add_argument("--output", help="Path to save results (optional)")
     parser.add_argument(
-        "--output",
-        help="Path to save results (optional)"
-    )
-    parser.add_argument(
-        "--verbose",
-        "-v",
-        action="store_true",
-        help="Enable verbose output"
+        "--verbose", "-v", action="store_true", help="Enable verbose output"
     )
 
     args = parser.parse_args()
@@ -108,22 +105,22 @@ def main():
 
             # Prepare data for JSON export
             results = {
-                'config': {
-                    'duration_hours': config.simulation.duration_hours,
-                    'arrival_rate': config.demand.arrival_rate_per_hour,
-                    'replications': config.simulation.replications,
-                    'random_seed': config.simulation.random_seed
+                "config": {
+                    "duration_hours": config.simulation.duration_hours,
+                    "arrival_rate": config.demand.arrival_rate_per_hour,
+                    "replications": config.simulation.replications,
+                    "random_seed": config.simulation.random_seed,
                 },
-                'summary': {
-                    'total_requests': len(metrics.transfer_requests),
-                    'completed': metrics.completed_transfers,
-                    'avg_wait_time': metrics.get_average_wait_time(),
-                    'avg_transport_time': metrics.get_average_transport_time()
+                "summary": {
+                    "total_requests": len(metrics.transfer_requests),
+                    "completed": metrics.completed_transfers,
+                    "avg_wait_time": metrics.get_average_wait_time(),
+                    "avg_transport_time": metrics.get_average_transport_time(),
                 },
-                'events': metrics.events[:100]  # Limit events in export
+                "events": metrics.events[:100],  # Limit events in export
             }
 
-            with open(output_path, 'w') as f:
+            with open(output_path, "w") as f:
                 json.dump(results, f, indent=2)
 
             print(f"\nResults saved to: {output_path}")
@@ -135,6 +132,7 @@ def main():
         print(f"Error running simulation: {e}", file=sys.stderr)
         if args.verbose:
             import traceback
+
             traceback.print_exc()
         return 1
 

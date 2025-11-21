@@ -4,8 +4,14 @@ Unit tests for core entities.
 
 import pytest
 from airmedsim.core.entities import (
-    Location, Patient, Hospital, Ambulance, TransferRequest,
-    Priority, TransportMode, TransferState
+    Location,
+    Patient,
+    Hospital,
+    Ambulance,
+    TransferRequest,
+    Priority,
+    TransportMode,
+    TransferState,
 )
 
 
@@ -65,7 +71,7 @@ class TestHospital:
             location=loc,
             total_beds=100,
             available_beds=75,
-            trauma_level=2
+            trauma_level=2,
         )
         assert hospital.id == "H001"
         assert hospital.total_beds == 100
@@ -139,7 +145,7 @@ class TestAmbulance:
             id="A001",
             transport_mode=TransportMode.GROUND_ALS,
             base_location=loc,
-            speed_mph=55.0
+            speed_mph=55.0,
         )
         assert amb.id == "A001"
         assert amb.transport_mode == TransportMode.GROUND_ALS
@@ -150,9 +156,7 @@ class TestAmbulance:
         """Test that current location is initialized to base."""
         loc = Location(46.8721, -113.9940)
         amb = Ambulance(
-            id="A001",
-            transport_mode=TransportMode.GROUND_ALS,
-            base_location=loc
+            id="A001", transport_mode=TransportMode.GROUND_ALS, base_location=loc
         )
         assert amb.current_location == amb.base_location
 

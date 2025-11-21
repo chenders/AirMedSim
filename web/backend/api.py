@@ -25,7 +25,10 @@ app = FastAPI(title="AirMedSim API", version="1.0.0")
 # Enable CORS for frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],  # Vite default ports
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:3000",
+    ],  # Vite default ports
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -44,8 +47,8 @@ async def root():
         "endpoints": {
             "hospitals": "/api/hospitals",
             "simulation": "/api/simulation",
-            "results": "/api/results/{filename}"
-        }
+            "results": "/api/results/{filename}",
+        },
     }
 
 
@@ -71,8 +74,10 @@ async def get_hospitals():
         for _, row in df.iterrows():
             # Ensure proper type conversion from pandas/numpy types to Python types
             try:
-                rating_val = row.get('rating')
-                if rating_val is not None and not (isinstance(rating_val, float) and str(rating_val) == 'nan'):
+                rating_val = row.get("rating")
+                if rating_val is not None and not (
+                    isinstance(rating_val, float) and str(rating_val) == "nan"
+                ):
                     rating = float(rating_val)
                 else:
                     rating = None
@@ -80,23 +85,20 @@ async def get_hospitals():
                 rating = None
 
             hospital = {
-                "id": str(row['cms_id']),
-                "name": str(row['name']),
-                "latitude": float(row['latitude']),
-                "longitude": float(row['longitude']),
-                "city": str(row.get('city', 'Unknown')),
-                "type": str(row.get('type', 'Unknown')),
-                "total_beds": int(row['total_beds']),
-                "has_emergency": bool(row.get('has_emergency', True)),
-                "rating": rating
+                "id": str(row["cms_id"]),
+                "name": str(row["name"]),
+                "latitude": float(row["latitude"]),
+                "longitude": float(row["longitude"]),
+                "city": str(row.get("city", "Unknown")),
+                "type": str(row.get("type", "Unknown")),
+                "total_beds": int(row["total_beds"]),
+                "has_emergency": bool(row.get("has_emergency", True)),
+                "rating": rating,
             }
             hospitals.append(hospital)
 
         # Cache the result
-        _hospital_cache = {
-            "hospitals": hospitals,
-            "count": len(hospitals)
-        }
+        _hospital_cache = {"hospitals": hospitals, "count": len(hospitals)}
 
         return JSONResponse(content=_hospital_cache)
 
@@ -113,29 +115,35 @@ async def get_config(config_name: str = "montana_simulation"):
         config_name: Name of config file (without .yaml extension)
     """
     try:
-        config_path = Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+        config_path = (
+            Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+        )
 
         if not config_path.exists():
-            raise HTTPException(status_code=404, detail=f"Config not found: {config_name}")
+            raise HTTPException(
+                status_code=404, detail=f"Config not found: {config_name}"
+            )
 
         config = load_config(config_path)
 
-        return JSONResponse(content={
-            "simulation": {
-                "duration_hours": config.simulation.duration_hours,
-                "warm_up_hours": config.simulation.warm_up_hours,
-                "replications": config.simulation.replications,
-                "random_seed": config.simulation.random_seed
-            },
-            "hospitals": config.hospitals,
-            "ambulances": config.ambulances,
-            "transfer_origins": getattr(config, 'transfer_origins', []),
-            "demand": {
-                "arrival_rate_per_hour": config.demand.arrival_rate_per_hour,
-                "priority_distribution": config.demand.priority_distribution,
-                "condition_distribution": config.demand.condition_distribution
+        return JSONResponse(
+            content={
+                "simulation": {
+                    "duration_hours": config.simulation.duration_hours,
+                    "warm_up_hours": config.simulation.warm_up_hours,
+                    "replications": config.simulation.replications,
+                    "random_seed": config.simulation.random_seed,
+                },
+                "hospitals": config.hospitals,
+                "ambulances": config.ambulances,
+                "transfer_origins": getattr(config, "transfer_origins", []),
+                "demand": {
+                    "arrival_rate_per_hour": config.demand.arrival_rate_per_hour,
+                    "priority_distribution": config.demand.priority_distribution,
+                    "condition_distribution": config.demand.condition_distribution,
+                },
             }
-        })
+        )
 
     except HTTPException:
         raise
@@ -155,9 +163,11 @@ async def get_results(filename: str):
         results_path = Path(__file__).parent.parent.parent / "results" / filename
 
         if not results_path.exists():
-            raise HTTPException(status_code=404, detail=f"Results not found: {filename}")
+            raise HTTPException(
+                status_code=404, detail=f"Results not found: {filename}"
+            )
 
-        with open(results_path, 'r') as f:
+        with open(results_path, "r") as f:
             results = json.load(f)
 
         return JSONResponse(content=results)
@@ -171,7 +181,7 @@ async def get_results(filename: str):
 @app.post("/api/simulation/run")
 async def run_simulation(
     config_name: str = "montana_simulation",
-    dispatch_strategy: str = "closest_available"
+    dispatch_strategy: str = "closest_available",
 ):
     """
     Run a new simulation.
@@ -185,27 +195,29 @@ async def run_simulation(
     """
     try:
         # Load config
-        config_path = Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+        config_path = (
+            Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+        )
         config = load_config(config_path)
 
         # Load hospitals
         hospitals = []
         for hosp_config in config.hospitals:
             location = Location(
-                latitude=hosp_config['lat'],
-                longitude=hosp_config['lon'],
-                name=hosp_config['name']
+                latitude=hosp_config["lat"],
+                longitude=hosp_config["lon"],
+                name=hosp_config["name"],
             )
             hospital = Hospital(
-                id=hosp_config['id'],
-                name=hosp_config['name'],
+                id=hosp_config["id"],
+                name=hosp_config["name"],
                 location=location,
-                total_beds=hosp_config['total_beds'],
-                available_beds=hosp_config['available_beds'],
-                trauma_level=hosp_config.get('trauma_level')
+                total_beds=hosp_config["total_beds"],
+                available_beds=hosp_config["available_beds"],
+                trauma_level=hosp_config.get("trauma_level"),
             )
-            hospital.type = hosp_config.get('type', 'Unknown')
-            hospital.has_emergency = hosp_config.get('has_emergency', True)
+            hospital.type = hosp_config.get("type", "Unknown")
+            hospital.has_emergency = hosp_config.get("has_emergency", True)
             hospitals.append(hospital)
 
         # Run simulation
@@ -218,7 +230,7 @@ async def run_simulation(
                 "total_requests": len(metrics.transfer_requests),
                 "completed": metrics.completed_transfers,
                 "avg_wait_time": metrics.get_average_wait_time(),
-                "avg_transport_time": metrics.get_average_transport_time()
+                "avg_transport_time": metrics.get_average_transport_time(),
             },
             "events": metrics.events,
             "transfers": [
@@ -228,10 +240,10 @@ async def run_simulation(
                     "requested_time": t.requested_time,
                     "completion_time": t.completion_time,
                     "total_time": t.get_total_time(),
-                    "state": t.state.name
+                    "state": t.state.name,
                 }
                 for t in metrics.transfer_requests
-            ]
+            ],
         }
 
         return JSONResponse(content=results)
@@ -242,4 +254,5 @@ async def run_simulation(
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)

@@ -44,7 +44,7 @@ export function PlaybackControls({
   };
 
   return (
-    <div className="bg-gradient-primary p-6 rounded-xl shadow-md text-white mb-6">
+    <div className="bg-gradient-primary p-6 rounded-xl shadow-md text-white mb-6" data-testid="playback-controls">
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap md:flex-col md:items-stretch">
         <div className="flex gap-2 md:justify-center">
           {!isPlaying ? (
@@ -52,6 +52,7 @@ export function PlaybackControls({
               className="w-12 h-12 rounded-full border-2 border-white/30 bg-white/10 text-white text-xl cursor-pointer transition-all duration-200 ease-in-out flex items-center justify-center hover:bg-white/20 hover:border-white/60 hover:scale-105 active:scale-95 bg-[rgba(76,175,80,0.3)] border-[rgba(76,175,80,0.6)] hover:bg-[rgba(76,175,80,0.5)] md:w-11 md:h-11 md:text-lg"
               onClick={onPlay}
               title="Play simulation"
+              data-testid="play-button"
             >
               ▶
             </button>
@@ -60,6 +61,7 @@ export function PlaybackControls({
               className="w-12 h-12 rounded-full border-2 border-white/30 bg-white/10 text-white text-xl cursor-pointer transition-all duration-200 ease-in-out flex items-center justify-center hover:bg-white/20 hover:border-white/60 hover:scale-105 active:scale-95 bg-[rgba(255,152,0,0.3)] border-[rgba(255,152,0,0.6)] hover:bg-[rgba(255,152,0,0.5)] md:w-11 md:h-11 md:text-lg"
               onClick={onPause}
               title="Pause simulation"
+              data-testid="pause-button"
             >
               ⏸
             </button>
@@ -68,6 +70,7 @@ export function PlaybackControls({
             className="w-12 h-12 rounded-full border-2 border-white/30 bg-white/10 text-white text-xl cursor-pointer transition-all duration-200 ease-in-out flex items-center justify-center hover:bg-white/20 hover:border-white/60 hover:scale-105 active:scale-95 bg-[rgba(244,67,54,0.3)] border-[rgba(244,67,54,0.6)] hover:bg-[rgba(244,67,54,0.5)] md:w-11 md:h-11 md:text-lg"
             onClick={onReset}
             title="Reset to start"
+            data-testid="reset-button"
           >
             ⏮
           </button>
@@ -85,6 +88,7 @@ export function PlaybackControls({
             id="speed-select"
             value={speed}
             onChange={handleSpeedChange}
+            data-testid="speed-select"
             className="px-4 py-2 rounded-md border-2 border-white/30 bg-white/10 text-white text-base font-semibold cursor-pointer transition-all duration-200 ease-in-out hover:bg-white/20 hover:border-white/60 focus:outline-none focus:border-white/80 [&_option]:bg-primary-500 [&_option]:text-white"
           >
             <option value="0.5">0.5x</option>
@@ -97,7 +101,7 @@ export function PlaybackControls({
         </div>
       </div>
 
-      <div className="relative h-2 bg-white/20 rounded overflow-hidden">
+      <div className="relative h-2 bg-white/20 rounded overflow-hidden" data-testid="timeline">
         <input
           type="range"
           min="0"
@@ -105,6 +109,7 @@ export function PlaybackControls({
           step="0.1"
           value={currentTime}
           onChange={handleSeek}
+          data-testid="timeline-slider"
           className="absolute left-0 top-0 w-full h-full opacity-0 cursor-pointer z-10 hover:opacity-50"
           title={`Seek to ${formatTime(currentTime)}`}
         />

@@ -11,13 +11,21 @@ from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, field
 
 from airmedsim.core.entities import (
-    Patient, Hospital, Ambulance, TransferRequest,
-    Priority, TransportMode, TransferState, Location
+    Patient,
+    Hospital,
+    Ambulance,
+    TransferRequest,
+    Priority,
+    TransportMode,
+    TransferState,
+    Location,
 )
 from airmedsim.utils.config import Config
 from airmedsim.utils.routing import RoutingService, get_routing_service
 from airmedsim.simulation.dispatch import (
-    DispatchStrategy, get_dispatch_algorithm, DispatchAlgorithm
+    DispatchStrategy,
+    get_dispatch_algorithm,
+    DispatchAlgorithm,
 )
 from airmedsim.simulation.engine import SimulationMetrics
 
@@ -25,6 +33,7 @@ from airmedsim.simulation.engine import SimulationMetrics
 @dataclass
 class TransferOrigin:
     """Represents an origin point for patient transfers (e.g., rural hospital)."""
+
     location: Location
     name: str
     arrival_rate_per_hour: float = 0.5  # Lower rate for individual origins
@@ -46,7 +55,7 @@ class MultiHospitalSimulation:
         self,
         config: Config,
         hospitals: List[Hospital],
-        dispatch_strategy: DispatchStrategy = DispatchStrategy.CLOSEST_AVAILABLE
+        dispatch_strategy: DispatchStrategy = DispatchStrategy.CLOSEST_AVAILABLE,
     ):
         """
         Initialize multi-hospital simulation.
@@ -99,20 +108,22 @@ class MultiHospitalSimulation:
         self.ambulances = []
         for amb_config in self.config.ambulances:
             location = Location(
-                latitude=amb_config['base_lat'],
-                longitude=amb_config['base_lon'],
-                name=f"Base for {amb_config['id']}"
+                latitude=amb_config["base_lat"],
+                longitude=amb_config["base_lon"],
+                name=f"Base for {amb_config['id']}",
             )
             ambulance = Ambulance(
-                id=amb_config['id'],
-                transport_mode=TransportMode(amb_config['transport_mode'].lower()),
+                id=amb_config["id"],
+                transport_mode=TransportMode(amb_config["transport_mode"].lower()),
                 base_location=location,
-                speed_mph=amb_config.get('speed_mph', 50.0)
+                speed_mph=amb_config.get("speed_mph", 50.0),
             )
             self.ambulances.append(ambulance)
 
             # Create SimPy resource for each ambulance
-            self.ambulance_resources[ambulance.id] = simpy.Resource(self.env, capacity=1)
+            self.ambulance_resources[ambulance.id] = simpy.Resource(
+                self.env, capacity=1
+            )
 
         # Set up transfer origins
         # For Phase 2, we'll use a subset of hospitals as origins
@@ -127,32 +138,37 @@ class MultiHospitalSimulation:
         as transfer origins, with larger hospitals as destinations.
         """
         # If specific origins are configured, use those
-        if hasattr(self.config, 'transfer_origins') and self.config.transfer_origins:
+        if hasattr(self.config, "transfer_origins") and self.config.transfer_origins:
             for origin_config in self.config.transfer_origins:
                 origin = TransferOrigin(
                     location=Location(
-                        latitude=origin_config['lat'],
-                        longitude=origin_config['lon'],
-                        name=origin_config['name']
+                        latitude=origin_config["lat"],
+                        longitude=origin_config["lon"],
+                        name=origin_config["name"],
                     ),
-                    name=origin_config['name'],
-                    arrival_rate_per_hour=origin_config.get('arrival_rate', 0.5)
+                    name=origin_config["name"],
+                    arrival_rate_per_hour=origin_config.get("arrival_rate", 0.5),
                 )
                 self.transfer_origins.append(origin)
         else:
             # Auto-generate: use smaller hospitals as origins
             origin_hospitals = [
-                h for h in self.hospitals
+                h
+                for h in self.hospitals
                 if h.total_beds < 50 or h.type == "Critical Access Hospitals"
-            ][:10]  # Limit to 10 origins for Phase 2
+            ][
+                :10
+            ]  # Limit to 10 origins for Phase 2
 
-            base_rate = self.config.demand.arrival_rate_per_hour / max(len(origin_hospitals), 1)
+            base_rate = self.config.demand.arrival_rate_per_hour / max(
+                len(origin_hospitals), 1
+            )
 
             for hospital in origin_hospitals:
                 origin = TransferOrigin(
                     location=hospital.location,
                     name=hospital.name,
-                    arrival_rate_per_hour=base_rate
+                    arrival_rate_per_hour=base_rate,
                 )
                 self.transfer_origins.append(origin)
 
@@ -182,7 +198,7 @@ class MultiHospitalSimulation:
             # Wait for next arrival
             lambda_per_hour = origin.arrival_rate_per_hour
             if lambda_per_hour <= 0:
-                yield self.env.timeout(float('inf'))  # Never arrive
+                yield self.env.timeout(float("inf"))  # Never arrive
                 continue
 
             inter_arrival_time = self.rng.exponential(60.0 / lambda_per_hour)
@@ -193,19 +209,16 @@ class MultiHospitalSimulation:
             patient.arrival_time = self.env.now
 
             # Create transfer request
-            transfer = TransferRequest(
-                patient=patient,
-                requested_time=self.env.now
-            )
+            transfer = TransferRequest(patient=patient, requested_time=self.env.now)
 
             # Log arrival
             self.metrics.record_event(
-                'patient_arrival',
+                "patient_arrival",
                 timestamp=self.env.now,
                 patient_id=patient.id,
                 origin=origin.name,
                 priority=patient.priority.name,
-                condition=patient.condition
+                condition=patient.condition,
             )
 
             # Start transfer process
@@ -223,19 +236,16 @@ class MultiHospitalSimulation:
 
         # Step 1: Select destination hospital
         destination = self.dispatcher.select_destination(
-            transfer,
-            self.hospitals,
-            origin.location,
-            self.routing
+            transfer, self.hospitals, origin.location, self.routing
         )
 
         if not destination:
             # No suitable destination found
             self.metrics.record_event(
-                'transfer_refused',
+                "transfer_refused",
                 timestamp=self.env.now,
                 transfer_id=transfer.id,
-                reason='no_suitable_hospital'
+                reason="no_suitable_hospital",
             )
             return
 
@@ -244,15 +254,13 @@ class MultiHospitalSimulation:
         # Step 2: Select ambulance
         # Get available ambulances (not currently in use)
         available_ambulances = [
-            amb for amb in self.ambulances
+            amb
+            for amb in self.ambulances
             if self.ambulance_resources[amb.id].count == 0
         ]
 
         ambulance = self.dispatcher.select_ambulance(
-            transfer,
-            available_ambulances,
-            origin.location,
-            self.routing
+            transfer, available_ambulances, origin.location, self.routing
         )
 
         if not ambulance:
@@ -262,10 +270,10 @@ class MultiHospitalSimulation:
 
             if not ambulance:
                 self.metrics.record_event(
-                    'transfer_refused',
+                    "transfer_refused",
                     timestamp=self.env.now,
                     transfer_id=transfer.id,
-                    reason='no_ambulance'
+                    reason="no_ambulance",
                 )
                 return
 
@@ -282,27 +290,30 @@ class MultiHospitalSimulation:
             wait_time = dispatch_time - request_time
 
             self.metrics.record_event(
-                'ambulance_dispatched',
+                "ambulance_dispatched",
                 timestamp=dispatch_time,
                 transfer_id=transfer.id,
                 ambulance_id=ambulance.id,
                 origin=origin.name,
                 destination=destination.name,
-                wait_time=wait_time
+                wait_time=wait_time,
             )
 
             # Dispatch delay
-            dispatch_delay = max(0, self.rng.normal(
-                self.config.operations.dispatch_time_mean,
-                self.config.operations.dispatch_time_std
-            ))
+            dispatch_delay = max(
+                0,
+                self.rng.normal(
+                    self.config.operations.dispatch_time_mean,
+                    self.config.operations.dispatch_time_std,
+                ),
+            )
             yield self.env.timeout(dispatch_delay)
 
             # Travel to origin
             route_to_origin = self.routing.get_route(
                 ambulance.current_location,
                 origin.location,
-                speed_mph=ambulance.speed_mph
+                speed_mph=ambulance.speed_mph,
             )
             yield self.env.timeout(route_to_origin.duration_minutes)
 
@@ -312,10 +323,13 @@ class MultiHospitalSimulation:
             ambulance.current_location = origin.location
 
             # Scene time (load patient)
-            scene_time = max(0, self.rng.normal(
-                self.config.operations.scene_time_mean,
-                self.config.operations.scene_time_std
-            ))
+            scene_time = max(
+                0,
+                self.rng.normal(
+                    self.config.operations.scene_time_mean,
+                    self.config.operations.scene_time_std,
+                ),
+            )
             yield self.env.timeout(scene_time)
 
             # Depart from origin
@@ -324,9 +338,7 @@ class MultiHospitalSimulation:
 
             # Travel to destination
             route_to_dest = self.routing.get_route(
-                origin.location,
-                destination.location,
-                speed_mph=ambulance.speed_mph
+                origin.location, destination.location, speed_mph=ambulance.speed_mph
             )
             yield self.env.timeout(route_to_dest.duration_minutes)
 
@@ -338,10 +350,13 @@ class MultiHospitalSimulation:
             # Attempt to admit patient to hospital
             if destination.admit_patient():
                 # Handoff time
-                handoff_time = max(0, self.rng.normal(
-                    self.config.operations.handoff_time_mean,
-                    self.config.operations.handoff_time_std
-                ))
+                handoff_time = max(
+                    0,
+                    self.rng.normal(
+                        self.config.operations.handoff_time_mean,
+                        self.config.operations.handoff_time_std,
+                    ),
+                )
                 yield self.env.timeout(handoff_time)
 
                 # Complete transfer
@@ -349,7 +364,7 @@ class MultiHospitalSimulation:
                 transfer.update_state(TransferState.COMPLETED, completion_time)
 
                 self.metrics.record_event(
-                    'transfer_completed',
+                    "transfer_completed",
                     timestamp=completion_time,
                     transfer_id=transfer.id,
                     total_time=transfer.get_total_time(),
@@ -357,25 +372,25 @@ class MultiHospitalSimulation:
                     transport_time=transfer.get_transport_time(),
                     transport_distance_km=route_to_dest.distance_km,
                     origin=origin.name,
-                    destination=destination.name
+                    destination=destination.name,
                 )
 
                 self.metrics.add_transfer(transfer)
             else:
                 # Hospital full (shouldn't happen with proper selection, but handle it)
                 self.metrics.record_event(
-                    'admission_refused',
+                    "admission_refused",
                     timestamp=self.env.now,
                     transfer_id=transfer.id,
                     hospital=destination.name,
-                    reason='no_capacity'
+                    reason="no_capacity",
                 )
 
             # Return ambulance to base (simplified for Phase 2)
             return_route = self.routing.get_route(
                 destination.location,
                 ambulance.base_location,
-                speed_mph=ambulance.speed_mph
+                speed_mph=ambulance.speed_mph,
             )
             yield self.env.timeout(return_route.duration_minutes)
             ambulance.current_location = ambulance.base_location
@@ -401,7 +416,7 @@ class MultiHospitalSimulation:
 def run_multi_hospital_simulation(
     config: Config,
     hospitals: List[Hospital],
-    dispatch_strategy: DispatchStrategy = DispatchStrategy.CLOSEST_AVAILABLE
+    dispatch_strategy: DispatchStrategy = DispatchStrategy.CLOSEST_AVAILABLE,
 ) -> SimulationMetrics:
     """
     Convenience function to create and run multi-hospital simulation.

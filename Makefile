@@ -33,11 +33,30 @@ test-unit:  ## Run only unit tests
 test-backend:  ## Run backend API tests
 	cd web/backend && poetry run pytest tests/ -v
 
-test-frontend:  ## Run frontend E2E tests with Playwright
-	cd web/frontend && npm test
+test-backend-coverage:  ## Run backend tests with coverage report
+	cd web/backend && poetry run pytest tests/ --cov=. --cov-report=term-missing --cov-report=html
 
-test-frontend-ui:  ## Run frontend tests in UI mode
-	cd web/frontend && npm run test:ui
+test-frontend:  ## Run frontend E2E tests with Playwright (auto-starts backend)
+	@echo "Starting backend server..."
+	@cd web/backend && poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
+	@echo "Waiting for backend to be ready..."
+	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
+	@echo "Backend ready, running frontend tests..."
+	@cd web/frontend && npm test; \
+	TEST_EXIT=$$?; \
+	echo "Stopping backend server..."; \
+	kill `cat web/backend/.backend.pid` 2>/dev/null || true; \
+	rm -f web/backend/.backend.pid; \
+	exit $$TEST_EXIT
+
+test-frontend-ui:  ## Run frontend tests in UI mode (auto-starts backend)
+	@echo "Starting backend server..."
+	@cd web/backend && poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
+	@echo "Waiting for backend to be ready..."
+	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
+	@echo "Backend ready, opening Playwright UI..."
+	@echo "Note: You must manually stop the backend when done (kill \`cat web/backend/.backend.pid\`)"
+	@cd web/frontend && npm run test:ui
 
 test-e2e:  ## Alias for test-frontend
 	@$(MAKE) test-frontend
@@ -85,6 +104,7 @@ clean:  ## Remove generated files and caches
 	find . -type f -name ".coverage" -delete 2>/dev/null || true
 	find . -type f -name "*.pyc" -delete 2>/dev/null || true
 	rm -rf build/ dist/ 2>/dev/null || true
+	rm -rf web/frontend/test-results web/frontend/.playwright 2>/dev/null || true
 
 shell:  ## Start Poetry shell
 	poetry shell

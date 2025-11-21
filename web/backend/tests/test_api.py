@@ -6,15 +6,123 @@ import pytest
 from fastapi.testclient import TestClient
 import sys
 from pathlib import Path
+import json
+import tempfile
+import os
 
 # Add parent directories to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from api import app
+from api import app, _hospital_cache
 
 # Create test client
 client = TestClient(app)
+
+
+@pytest.fixture
+def temp_results_file():
+    """Create a temporary results file for testing"""
+    results_dir = Path(__file__).parent.parent.parent.parent / "results"
+    results_dir.mkdir(exist_ok=True)
+
+    temp_file = results_dir / "test_results.json"
+    test_data = {
+        "summary": {
+            "total_requests": 10,
+            "completed": 8,
+            "avg_wait_time": 15.5,
+            "avg_transport_time": 45.2,
+        },
+        "events": [
+            {
+                "time": 0.0,
+                "event_type": "transfer_requested",
+                "transfer_id": "T001",
+                "patient_priority": "critical",
+            }
+        ],
+        "transfers": [],
+    }
+
+    with open(temp_file, "w") as f:
+        json.dump(test_data, f)
+
+    yield temp_file.name
+
+    # Cleanup
+    if temp_file.exists():
+        temp_file.unlink()
+
+
+@pytest.fixture
+def temp_config_file():
+    """Create a temporary config file for testing"""
+    config_dir = Path(__file__).parent.parent.parent.parent / "config"
+    config_dir.mkdir(exist_ok=True)
+
+    temp_file = config_dir / "test_config.yaml"
+    test_config = """
+simulation:
+  duration_hours: 168
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  arrival_rate_per_hour: 0.5
+  priority_distribution:
+    critical: 0.2
+    urgent: 0.5
+    stable: 0.3
+  condition_distribution:
+    trauma: 0.3
+    cardiac: 0.3
+    stroke: 0.2
+    other: 0.2
+
+resources:
+  hospitals:
+    - id: H001
+      name: Test Hospital
+      lat: 46.5
+      lon: -112.0
+      total_beds: 50
+      available_beds: 10
+      type: General Acute Care
+      has_emergency: true
+
+  ambulances:
+    - id: AMB001
+      transport_mode: GROUND_ALS
+      base_lat: 46.5
+      base_lon: -112.0
+      speed_mph: 60
+
+operations:
+  scene_time_mean: 15.0
+  scene_time_std: 3.0
+  handoff_time_mean: 10.0
+  handoff_time_std: 2.0
+  dispatch_time_mean: 5.0
+  dispatch_time_std: 1.0
+
+routing:
+  method: straight_line
+  distance_multiplier: 1.4
+"""
+
+    with open(temp_file, "w") as f:
+        f.write(test_config)
+
+    yield "test_config"
+
+    # Cleanup
+    if temp_file.exists():
+        temp_file.unlink()
+
+
+# Note: Hospital cache management is now in conftest.py via mock_hospital_loading fixture
 
 
 class TestRootEndpoint:
@@ -56,6 +164,13 @@ class TestHospitalsEndpoint:
         assert isinstance(data["hospitals"], list)
         assert isinstance(data["count"], int)
 
+    def test_hospitals_count_matches_list_length(self):
+        """Test that count field matches actual list length"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        assert data["count"] == len(data["hospitals"])
+
     def test_hospitals_have_required_fields(self):
         """Test that hospital objects have all required fields"""
         response = client.get("/api/hospitals")
@@ -65,12 +180,31 @@ class TestHospitalsEndpoint:
             hospital = data["hospitals"][0]
 
             # Required fields
-            assert "id" in hospital
-            assert "name" in hospital
-            assert "latitude" in hospital
-            assert "longitude" in hospital
-            assert "type" in hospital
-            assert "total_beds" in hospital
+            required_fields = [
+                "id",
+                "name",
+                "latitude",
+                "longitude",
+                "city",
+                "type",
+                "total_beds",
+                "has_emergency",
+            ]
+            for field in required_fields:
+                assert field in hospital, f"Missing field: {field}"
+
+    def test_hospitals_optional_fields(self):
+        """Test handling of optional fields"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        if data["count"] > 0:
+            hospital = data["hospitals"][0]
+            # Rating is optional and may be None
+            assert "rating" in hospital
+            if hospital["rating"] is not None:
+                assert isinstance(hospital["rating"], (int, float))
+                assert 1 <= hospital["rating"] <= 5
 
     def test_hospitals_coordinates_valid(self):
         """Test that hospital coordinates are valid lat/lon"""
@@ -83,8 +217,19 @@ class TestHospitalsEndpoint:
 
             # Montana coordinates should be roughly:
             # Lat: 44-49 N, Lon: -104 to -116 W
-            assert 44 <= lat <= 49, f"Invalid latitude: {lat}"
-            assert -116 <= lon <= -104, f"Invalid longitude: {lon}"
+            assert 44 <= lat <= 49, f"Invalid latitude: {lat} for {hospital['name']}"
+            assert (
+                -116 <= lon <= -104
+            ), f"Invalid longitude: {lon} for {hospital['name']}"
+
+    def test_hospitals_coordinates_are_floats(self):
+        """Test that coordinates are proper float types"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        for hospital in data["hospitals"]:
+            assert isinstance(hospital["latitude"], float)
+            assert isinstance(hospital["longitude"], float)
 
     def test_hospitals_beds_positive(self):
         """Test that bed counts are positive integers"""
@@ -94,6 +239,72 @@ class TestHospitalsEndpoint:
         for hospital in data["hospitals"]:
             assert hospital["total_beds"] > 0
             assert isinstance(hospital["total_beds"], int)
+
+    def test_hospitals_beds_reasonable_range(self):
+        """Test that bed counts are in reasonable range"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        for hospital in data["hospitals"]:
+            # Hospitals typically have 1-1000 beds
+            assert 1 <= hospital["total_beds"] <= 1000
+
+    def test_hospitals_have_unique_ids(self):
+        """Test that all hospital IDs are unique"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        ids = [h["id"] for h in data["hospitals"]]
+        assert len(ids) == len(set(ids)), "Duplicate hospital IDs found"
+
+    def test_hospitals_have_valid_types(self):
+        """Test that hospital types are non-empty strings"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        for hospital in data["hospitals"]:
+            assert isinstance(hospital["type"], str)
+            assert len(hospital["type"]) > 0
+
+    def test_hospitals_emergency_flag_is_boolean(self):
+        """Test that has_emergency is a boolean"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        for hospital in data["hospitals"]:
+            assert isinstance(hospital["has_emergency"], bool)
+
+    def test_hospitals_caching_works(self):
+        """Test that hospital data is cached on subsequent requests"""
+        import api
+
+        # Clear cache
+        api._hospital_cache = None
+
+        # First request should load data
+        response1 = client.get("/api/hospitals")
+        assert response1.status_code == 200
+
+        # Cache should now be populated
+        assert api._hospital_cache is not None
+
+        # Second request should use cache
+        response2 = client.get("/api/hospitals")
+        assert response2.status_code == 200
+
+        # Results should be identical
+        assert response1.json() == response2.json()
+
+    def test_hospitals_all_have_city(self):
+        """Test that all hospitals have a city field"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        for hospital in data["hospitals"]:
+            assert "city" in hospital
+            assert isinstance(hospital["city"], str)
+            # City should not be empty (even if Unknown)
+            assert len(hospital["city"]) > 0
 
 
 class TestConfigEndpoint:
@@ -111,6 +322,17 @@ class TestConfigEndpoint:
             assert "simulation" in data
             assert "hospitals" in data
             assert "ambulances" in data
+
+    def test_get_config_with_fixture(self, temp_config_file):
+        """Test getting config with temporary test config"""
+        response = client.get(f"/api/config?config_name={temp_config_file}")
+        assert response.status_code == 200
+
+        data = response.json()
+        assert "simulation" in data
+        assert "hospitals" in data
+        assert "ambulances" in data
+        assert "demand" in data
 
     def test_config_has_simulation_params(self):
         """Test that config includes simulation parameters"""
@@ -130,10 +352,85 @@ class TestConfigEndpoint:
             assert sim["warm_up_hours"] >= 0
             assert sim["replications"] >= 1
 
+    def test_config_simulation_params_with_fixture(self, temp_config_file):
+        """Test simulation params with known values"""
+        response = client.get(f"/api/config?config_name={temp_config_file}")
+        data = response.json()
+
+        sim = data["simulation"]
+        assert sim["duration_hours"] == 168
+        assert sim["warm_up_hours"] == 24
+        assert sim["replications"] == 1
+        assert sim["random_seed"] == 42
+
+    def test_config_has_hospitals(self, temp_config_file):
+        """Test that config includes hospital data"""
+        response = client.get(f"/api/config?config_name={temp_config_file}")
+        data = response.json()
+
+        hospitals = data["hospitals"]
+        assert isinstance(hospitals, list)
+        assert len(hospitals) > 0
+
+        hospital = hospitals[0]
+        assert "id" in hospital
+        assert "name" in hospital
+        assert "lat" in hospital
+        assert "lon" in hospital
+        assert "total_beds" in hospital
+        assert "available_beds" in hospital
+
+    def test_config_has_ambulances(self, temp_config_file):
+        """Test that config includes ambulance data"""
+        response = client.get(f"/api/config?config_name={temp_config_file}")
+        data = response.json()
+
+        ambulances = data["ambulances"]
+        assert isinstance(ambulances, list)
+        assert len(ambulances) > 0
+
+        ambulance = ambulances[0]
+        assert "id" in ambulance
+        assert "transport_mode" in ambulance
+        assert "speed_mph" in ambulance
+        assert "base_lat" in ambulance
+        assert "base_lon" in ambulance
+
+    def test_config_has_demand_params(self, temp_config_file):
+        """Test that config includes demand parameters"""
+        response = client.get(f"/api/config?config_name={temp_config_file}")
+        data = response.json()
+
+        demand = data["demand"]
+        assert "arrival_rate_per_hour" in demand
+        assert "priority_distribution" in demand
+        assert "condition_distribution" in demand
+
+        # Validate priority distribution
+        priority = demand["priority_distribution"]
+        assert "critical" in priority
+        assert "urgent" in priority
+        assert "stable" in priority
+
+        # Priority probabilities should sum to approximately 1.0
+        total = priority["critical"] + priority["urgent"] + priority["stable"]
+        assert 0.99 <= total <= 1.01
+
     def test_config_nonexistent_returns_404(self):
         """Test that requesting nonexistent config returns 404"""
         response = client.get("/api/config?config_name=nonexistent_config")
         assert response.status_code == 404
+
+    def test_config_default_parameter(self):
+        """Test that default config parameter works"""
+        response = client.get("/api/config")
+        # Should use default montana_simulation
+        assert response.status_code in [200, 404]
+
+    def test_config_path_traversal_protection(self):
+        """Test that path traversal attempts are blocked"""
+        response = client.get("/api/config?config_name=../../../etc/passwd")
+        assert response.status_code in [404, 400, 422]
 
 
 class TestResultsEndpoint:
@@ -144,9 +441,25 @@ class TestResultsEndpoint:
         response = client.get("/api/results/nonexistent_file.json")
         assert response.status_code == 404
 
-    def test_get_results_with_valid_file(self):
-        """Test getting results file if it exists"""
-        # Try to get the baseline results
+    def test_get_results_with_valid_file(self, temp_results_file):
+        """Test getting results file with fixture"""
+        response = client.get(f"/api/results/{temp_results_file}")
+        assert response.status_code == 200
+
+        data = response.json()
+        assert "summary" in data
+        assert "events" in data
+        assert "transfers" in data
+
+        # Validate summary structure
+        summary = data["summary"]
+        assert "total_requests" in summary
+        assert "completed" in summary
+        assert summary["total_requests"] == 10
+        assert summary["completed"] == 8
+
+    def test_get_baseline_results_if_exists(self):
+        """Test getting baseline results file if it exists"""
         response = client.get("/api/results/montana_baseline.json")
 
         # Should either succeed or fail with 404 if not run yet
@@ -156,6 +469,36 @@ class TestResultsEndpoint:
             data = response.json()
             # Results should have certain structure
             assert "summary" in data or "events" in data
+
+    def test_results_path_traversal_protection(self):
+        """Test that path traversal attempts are blocked"""
+        # Try to access files outside results directory
+        response = client.get("/api/results/../config/montana_simulation.yaml")
+        # Should either 404 or handle safely
+        assert response.status_code in [404, 400, 422]
+
+    def test_results_json_format_valid(self, temp_results_file):
+        """Test that results are valid JSON"""
+        response = client.get(f"/api/results/{temp_results_file}")
+        assert response.status_code == 200
+
+        # Should be valid JSON (already parsed by .json())
+        data = response.json()
+        assert isinstance(data, dict)
+
+    def test_results_events_structure(self, temp_results_file):
+        """Test that events have proper structure"""
+        response = client.get(f"/api/results/{temp_results_file}")
+        data = response.json()
+
+        events = data["events"]
+        assert isinstance(events, list)
+
+        if len(events) > 0:
+            event = events[0]
+            assert "time" in event
+            assert "event_type" in event
+            assert isinstance(event["time"], (int, float))
 
 
 class TestSimulationEndpoint:
@@ -172,8 +515,8 @@ class TestSimulationEndpoint:
             "/api/simulation/run",
             params={
                 "config_name": "montana_simulation",
-                "dispatch_strategy": "closest_available"
-            }
+                "dispatch_strategy": "closest_available",
+            },
         )
 
         # Should succeed if config exists
@@ -186,18 +529,79 @@ class TestSimulationEndpoint:
             assert "total_requests" in summary
             assert "completed" in summary
 
+    def test_run_simulation_with_fixture(self, temp_config_file):
+        """Test running simulation with test config"""
+        # Note: This may fail if simulation engine has issues with test config
+        response = client.post(
+            "/api/simulation/run",
+            params={
+                "config_name": temp_config_file,
+                "dispatch_strategy": "closest_available",
+            },
+        )
+
+        # Should either succeed or fail with 500 (if simulation errors)
+        assert response.status_code in [200, 500]
+
+        if response.status_code == 200:
+            data = response.json()
+            assert "summary" in data
+            assert "events" in data or "transfers" in data
+
     def test_run_simulation_invalid_strategy(self):
         """Test that invalid dispatch strategy returns error"""
         response = client.post(
             "/api/simulation/run",
             params={
                 "config_name": "montana_simulation",
-                "dispatch_strategy": "invalid_strategy"
-            }
+                "dispatch_strategy": "invalid_strategy",
+            },
         )
 
         # Should return error for invalid strategy
         assert response.status_code in [400, 422, 500]
+
+    def test_run_simulation_invalid_config(self):
+        """Test that invalid config returns error"""
+        response = client.post(
+            "/api/simulation/run",
+            params={
+                "config_name": "nonexistent_config",
+                "dispatch_strategy": "closest_available",
+            },
+        )
+
+        # Should return error for missing config
+        assert response.status_code in [404, 500]
+
+    def test_run_simulation_uses_default_params(self):
+        """Test that simulation endpoint uses default parameters"""
+        # Don't actually run, just verify endpoint accepts request
+        response = client.post("/api/simulation/run")
+
+        # Should either succeed or fail (depending on default config existence)
+        assert response.status_code in [200, 404, 500]
+
+    def test_run_simulation_valid_strategies(self):
+        """Test that all valid dispatch strategies are accepted"""
+        valid_strategies = ["closest_available", "priority_weighted", "load_balancing"]
+
+        for strategy in valid_strategies:
+            # We're just testing that the API accepts these parameters
+            # Not actually running the simulation
+            response = client.post(
+                "/api/simulation/run",
+                params={
+                    "config_name": "nonexistent_test_config",
+                    "dispatch_strategy": strategy,
+                },
+            )
+
+            # Should fail with 404/500 for missing config, not 400/422 for invalid strategy
+            assert response.status_code in [
+                404,
+                500,
+            ], f"Strategy {strategy} not accepted"
 
 
 class TestCORS:
@@ -209,7 +613,10 @@ class TestCORS:
 
         # CORS should be enabled for local development
         # Note: TestClient may not fully simulate CORS
-        assert response.status_code in [200, 405]  # OPTIONS might not be fully implemented
+        assert response.status_code in [
+            200,
+            405,
+        ]  # OPTIONS might not be fully implemented
 
 
 class TestHealthChecks:
@@ -232,6 +639,197 @@ class TestHealthChecks:
         assert response.status_code == 200
         # Geocoding takes time on first load, allow up to 30 seconds
         assert duration < 30.0
+
+    def test_all_endpoints_return_json(self):
+        """Test that all endpoints return JSON responses"""
+        endpoints = [
+            ("/", "GET"),
+            ("/api/hospitals", "GET"),
+            ("/api/config?config_name=montana_simulation", "GET"),
+        ]
+
+        for url, method in endpoints:
+            if method == "GET":
+                response = client.get(url)
+            elif method == "POST":
+                response = client.post(url)
+
+            if response.status_code == 200:
+                # Should be valid JSON
+                data = response.json()
+                assert isinstance(data, (dict, list))
+
+
+class TestErrorHandling:
+    """Tests for error handling and edge cases"""
+
+    def test_invalid_endpoint_returns_404(self):
+        """Test that invalid endpoints return 404"""
+        response = client.get("/api/nonexistent")
+        assert response.status_code == 404
+
+    def test_method_not_allowed(self):
+        """Test that wrong HTTP methods return appropriate error"""
+        # Try POST on GET-only endpoint
+        response = client.post("/api/hospitals")
+        assert response.status_code == 405  # Method Not Allowed
+
+    def test_malformed_query_parameters(self):
+        """Test handling of malformed query parameters"""
+        # Empty config name
+        response = client.get("/api/config?config_name=")
+        assert response.status_code in [404, 422, 500]
+
+    def test_special_characters_in_parameters(self):
+        """Test handling of special characters in parameters"""
+        special_chars = ["<script>", "'; DROP TABLE--", "../../../etc/passwd"]
+
+        for char in special_chars:
+            response = client.get(f"/api/config?config_name={char}")
+            # Should handle gracefully, not crash
+            assert response.status_code in [404, 400, 422, 500]
+
+    def test_very_long_parameter_values(self):
+        """Test handling of very long parameter values"""
+        long_string = "a" * 10000
+        response = client.get(f"/api/config?config_name={long_string}")
+
+        # Should handle gracefully
+        assert response.status_code in [404, 400, 422, 414, 500]
+
+    def test_unicode_in_parameters(self):
+        """Test handling of unicode characters"""
+        unicode_name = "测试配置文件"
+        response = client.get(f"/api/config?config_name={unicode_name}")
+
+        # Should handle gracefully
+        assert response.status_code in [404, 400, 422, 500]
+
+    def test_null_bytes_in_parameters(self):
+        """Test handling of null bytes in parameters"""
+        from urllib.parse import quote
+
+        null_byte_string = quote("test\x00config")
+        response = client.get(f"/api/config?config_name={null_byte_string}")
+
+        # Should handle gracefully
+        assert response.status_code in [404, 400, 422, 500]
+
+
+class TestDataValidation:
+    """Tests for data validation and consistency"""
+
+    def test_hospital_data_consistency(self):
+        """Test that hospital data is consistent across endpoints"""
+        # Get hospitals from dedicated endpoint
+        hospitals_response = client.get("/api/hospitals")
+        hospitals_data = hospitals_response.json()
+
+        # Check consistency in structure
+        assert "hospitals" in hospitals_data
+        assert "count" in hospitals_data
+
+        # Each hospital should have consistent data types
+        for hospital in hospitals_data["hospitals"]:
+            # ID should be string
+            assert isinstance(hospital["id"], str)
+            # Coordinates should be numbers
+            assert isinstance(hospital["latitude"], (int, float))
+            assert isinstance(hospital["longitude"], (int, float))
+            # Beds should be integer
+            assert isinstance(hospital["total_beds"], int)
+
+    def test_config_demand_distribution_valid(self, temp_config_file):
+        """Test that demand distributions sum to 1.0"""
+        response = client.get(f"/api/config?config_name={temp_config_file}")
+        data = response.json()
+
+        demand = data["demand"]
+
+        # Check priority distribution
+        priority = demand["priority_distribution"]
+        priority_sum = sum(priority.values())
+        assert 0.99 <= priority_sum <= 1.01, "Priority distribution should sum to 1.0"
+
+        # Check condition distribution
+        condition = demand["condition_distribution"]
+        condition_sum = sum(condition.values())
+        assert 0.99 <= condition_sum <= 1.01, "Condition distribution should sum to 1.0"
+
+    def test_config_positive_values(self, temp_config_file):
+        """Test that numeric config values are positive where appropriate"""
+        response = client.get(f"/api/config?config_name={temp_config_file}")
+        data = response.json()
+
+        # Simulation params should be positive
+        sim = data["simulation"]
+        assert sim["duration_hours"] > 0
+        assert sim["warm_up_hours"] >= 0
+        assert sim["replications"] > 0
+
+        # Ambulance params should be positive
+        ambulances = data["ambulances"]
+        if "ground" in ambulances:
+            assert ambulances["ground"]["count"] >= 0
+            assert ambulances["ground"]["speed_mph"] > 0
+
+    def test_hospital_ids_are_cms_format(self):
+        """Test that hospital IDs follow CMS format (if applicable)"""
+        response = client.get("/api/hospitals")
+        data = response.json()
+
+        for hospital in data["hospitals"]:
+            # CMS IDs are typically 6 digits
+            hospital_id = hospital["id"]
+            assert isinstance(hospital_id, str)
+            assert len(hospital_id) > 0
+
+
+class TestConcurrency:
+    """Tests for concurrent request handling"""
+
+    def test_concurrent_hospital_requests(self):
+        """Test that concurrent requests to hospitals endpoint work correctly"""
+        import concurrent.futures
+
+        def get_hospitals():
+            response = client.get("/api/hospitals")
+            return response.status_code, response.json()
+
+        # Make 5 concurrent requests
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+            futures = [executor.submit(get_hospitals) for _ in range(5)]
+            results = [f.result() for f in futures]
+
+        # All should succeed
+        for status, data in results:
+            assert status == 200
+            assert "hospitals" in data
+
+        # All should return the same data
+        first_result = results[0][1]
+        for _, data in results[1:]:
+            assert data == first_result
+
+    def test_cache_thread_safety(self):
+        """Test that cache is thread-safe"""
+        import api
+        import concurrent.futures
+
+        # Clear cache
+        api._hospital_cache = None
+
+        def get_hospitals():
+            response = client.get("/api/hospitals")
+            return response.status_code
+
+        # Make multiple concurrent requests
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+            futures = [executor.submit(get_hospitals) for _ in range(10)]
+            results = [f.result() for f in futures]
+
+        # All should succeed
+        assert all(status == 200 for status in results)
 
 
 # Pytest markers for organizing tests
