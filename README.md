@@ -38,6 +38,7 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 ### Simulation Engine
 - **Discrete-event simulation** with priority queuing
 - **Real hospital data** from CMS datasets for Montana
+- **Realistic routing** with OSRM road network calculations
 - **Configurable scenarios** for testing different strategies
 - **Performance analytics** with detailed metrics tracking
 
@@ -61,6 +62,7 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - Python 3.11+
 - Node.js 20+ and npm
 - Poetry (Python package manager)
+- Docker (optional, for OSRM routing)
 
 ### Installation
 
@@ -90,6 +92,49 @@ GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```bash
 VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
+
+### OSRM Routing Setup (Optional but Recommended)
+
+The simulation uses realistic road network routing via OSRM (Open Source Routing Machine). This provides accurate distance and travel time calculations instead of straight-line estimates.
+
+**1. Set up OSRM with Montana data:**
+```bash
+# Download and process Montana OSM data
+./scripts/setup_osrm.sh
+
+# This will:
+# - Download ~92MB Montana map data from Geofabrik
+# - Extract road network
+# - Build routing index (~5 minutes)
+```
+
+**2. Start OSRM server:**
+```bash
+docker compose -f docker-compose.osrm.yml up -d
+```
+
+**3. Verify OSRM is running:**
+```bash
+curl "http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721"
+```
+
+**4. Configure simulation to use OSRM:**
+
+Edit `config/montana_simulation.yaml`:
+```yaml
+routing:
+  method: osrm                    # Use OSRM routing
+  osrm_host: "http://localhost:5001"
+  distance_multiplier: 1.4
+```
+
+**Benefits:**
+- Real road network distances (Helena → Missoula: 182 km vs 152 km straight-line)
+- Actual travel times based on road speeds
+- Route geometry for visualization
+- Millisecond query response times
+
+**Fallback:** If OSRM is not available, the system automatically falls back to haversine (straight-line) distance calculations with a configurable multiplier.
 
 ### Running the System
 
@@ -159,7 +204,12 @@ npm run test:report        # View test report
 
 ### Simulation Tests
 ```bash
-poetry run pytest src/airmedsim/tests/ -v
+# Unit tests (no OSRM required)
+poetry run pytest tests/unit/ -v
+
+# Integration tests (requires OSRM running)
+docker compose -f docker-compose.osrm.yml up -d
+poetry run pytest tests/integration/ -v
 ```
 
 ## Technology Stack
@@ -179,21 +229,25 @@ poetry run pytest src/airmedsim/tests/ -v
 - Recharts for data visualization
 - Playwright for E2E testing
 
-**Data:**
+**Data & Routing:**
 - CMS Hospital Compare datasets
 - Google Maps Geocoding API
+- OSRM (Open Source Routing Machine) for road network routing
+- OpenStreetMap data for Montana
 
 ## Current Status
 
 ### Implemented ✅
 - Hospital data pipeline with real CMS data
 - Core simulation engine with discrete-event logic
+- OSRM integration for realistic road network routing
 - FastAPI backend with REST endpoints
 - React frontend with interactive map visualization
 - Simulation playback with animated ambulance tracking
 - Performance metrics dashboard
 - Tailwind CSS custom theme
 - E2E test suite with Playwright
+- Comprehensive unit and integration tests
 
 ### In Progress 🚧
 - Additional coordination strategies

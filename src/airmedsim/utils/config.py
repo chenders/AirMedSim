@@ -47,6 +47,7 @@ class RoutingConfig:
 
     method: str
     distance_multiplier: float = 1.3
+    osrm_host: str = "http://localhost:5000"
 
 
 class Config:
@@ -105,6 +106,7 @@ class Config:
         self.routing = RoutingConfig(
             method=routing_dict.get("method", "straight_line"),
             distance_multiplier=routing_dict.get("distance_multiplier", 1.3),
+            osrm_host=routing_dict.get("osrm_host", "http://localhost:5000"),
         )
 
         # Store raw resources for simulation initialization

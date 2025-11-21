@@ -37,7 +37,7 @@ Interactive simulation playback system with animated ambulance movements, real-t
 ### Phase 5: Enhanced Realism 🚧 IN PROGRESS
 - [ ] Weather API integration (NOAA)
 - [ ] Multiple ambulance types (BLS/ALS ground, air)
-- [ ] OSRM routing for realistic road networks
+- [x] OSRM routing for realistic road networks ✅
 - [ ] Traffic-aware routing
 - [ ] Crew scheduling constraints
 

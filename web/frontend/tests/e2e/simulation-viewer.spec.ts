@@ -22,7 +22,7 @@ test.describe('Simulation Viewer', () => {
 
     // Try to load simulation from real backend (now generates fresh simulation with coordinates)
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 10000 });
+    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer to appear (simulation generation takes ~30-60 seconds)

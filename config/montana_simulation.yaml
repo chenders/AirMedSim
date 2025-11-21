@@ -192,7 +192,8 @@ operations:
   dispatch_time_mean: 5.0
   dispatch_time_std: 1.0
 routing:
-  method: straight_line
+  method: osrm
+  osrm_host: "http://localhost:5001"
   distance_multiplier: 1.4
 dispatch:
   strategy: closest_available

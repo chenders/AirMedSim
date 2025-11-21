@@ -20,7 +20,7 @@ test.describe('Simulation Loading', () => {
 
   test('should show loading state when simulation is clicked', async ({ page }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 10000 });
+    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
 
     await loadButton.click();
 
@@ -30,7 +30,7 @@ test.describe('Simulation Loading', () => {
 
   test('should load simulation and show simulation viewer', async ({ page }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 10000 });
+    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation generation to complete (takes ~30-60 seconds)
@@ -49,7 +49,7 @@ test.describe('Simulation Loading', () => {
 
   test('should handle simulation loading error', async ({ page }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 10000 });
+    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation generation attempt

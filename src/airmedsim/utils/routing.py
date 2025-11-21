@@ -60,11 +60,20 @@ class RoutingService:
     def _test_osrm_connection(self) -> bool:
         """Test connection to OSRM server."""
         try:
-            response = requests.get(f"{self.osrm_host}/health", timeout=5)
+            # OSRM doesn't have a dedicated health endpoint, test with a simple route query
+            # Using Helena, MT coordinates as a test
+            response = requests.get(
+                f"{self.osrm_host}/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721",
+                timeout=5
+            )
             response.raise_for_status()
-            logger.info(f"Connected to OSRM at {self.osrm_host}")
-            return True
-        except requests.RequestException as e:
+            data = response.json()
+            if data.get("code") == "Ok":
+                logger.info(f"Connected to OSRM at {self.osrm_host}")
+                return True
+            else:
+                raise ValueError(f"OSRM returned error: {data.get('code')}")
+        except (requests.RequestException, ValueError) as e:
             logger.warning(f"OSRM not available at {self.osrm_host}: {e}")
             logger.warning("Falling back to haversine distance calculations")
             self.use_osrm = False

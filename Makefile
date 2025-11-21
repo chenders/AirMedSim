@@ -1,4 +1,4 @@
-.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test
+.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev
 
 # Default target
 .DEFAULT_GOAL := help
@@ -132,3 +132,71 @@ show-deps:  ## Show dependency tree
 .PHONY: version
 version:  ## Show current version
 	@poetry version
+
+# Docker commands
+docker-up:  ## Start all Docker services (OSRM)
+	docker compose up -d
+
+docker-down:  ## Stop all Docker services
+	docker compose down
+
+docker-logs:  ## Show Docker service logs
+	docker compose logs -f
+
+docker-restart:  ## Restart Docker services
+	docker compose restart
+
+docker-ps:  ## Show running Docker containers
+	docker compose ps
+
+# Development server commands
+dev-backend:  ## Start backend development server
+	cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000
+
+dev-frontend:  ## Start frontend development server
+	cd web/frontend && npm run dev
+
+dev:  ## Start full development environment (starts Docker + Backend in background)
+	@echo "==================================================================="
+	@echo "Starting AirMedSim Development Environment"
+	@echo "==================================================================="
+	@echo ""
+	@echo "Starting Docker services (OSRM)..."
+	@$(MAKE) docker-up
+	@echo ""
+	@echo "Waiting for OSRM to be ready..."
+	@bash -c 'while ! curl -s http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721 > /dev/null 2>&1; do sleep 1; done'
+	@echo "✓ OSRM routing service ready at http://localhost:5001"
+	@echo ""
+	@echo "Starting backend server in background..."
+	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
+	@echo "Waiting for backend to be ready..."
+	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; done'
+	@echo "✓ Backend API ready at http://localhost:8000"
+	@echo ""
+	@echo "==================================================================="
+	@echo "✓ Services Started:"
+	@echo ""
+	@echo "  OSRM:     http://localhost:5001"
+	@echo "  Backend:  http://localhost:8000 (API docs: /docs)"
+	@echo ""
+	@echo "Next: Start frontend in this terminal:"
+	@echo ""
+	@echo "  make dev-frontend"
+	@echo ""
+	@echo "Or manually:"
+	@echo "  cd web/frontend && npm run dev"
+	@echo ""
+	@echo "To stop all services:"
+	@echo "  make dev-stop"
+	@echo "==================================================================="
+
+dev-stop:  ## Stop all development services
+	@echo "Stopping all services..."
+	@-kill `cat web/backend/.backend.pid` 2>/dev/null || true
+	@-rm -f web/backend/.backend.pid
+	@$(MAKE) docker-down
+	@echo "✓ All services stopped"
+
+setup-osrm:  ## Download and process OSRM data for Montana
+	@bash scripts/setup_osrm.sh
