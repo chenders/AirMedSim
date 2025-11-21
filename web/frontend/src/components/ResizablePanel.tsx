@@ -5,21 +5,53 @@ interface ResizablePanelProps {
   defaultRightWidth?: number;
   minRightWidth?: number;
   maxRightWidth?: number;
+  storageKey?: string;
 }
+
+const STORAGE_KEY_PREFIX = 'resizable-panel-width-';
 
 /**
  * ResizablePanel creates a two-column layout with a draggable divider
  * Left panel fills remaining space, right panel has configurable width
+ * Width preference is persisted to localStorage
  */
 export function ResizablePanel({
   children,
   defaultRightWidth = 400,
   minRightWidth = 300,
-  maxRightWidth = 800
+  maxRightWidth = 800,
+  storageKey = 'default'
 }: ResizablePanelProps) {
-  const [rightWidth, setRightWidth] = useState(defaultRightWidth);
+  // Try to load saved width from localStorage
+  const getInitialWidth = () => {
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}${storageKey}`);
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= minRightWidth && parsed <= maxRightWidth) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      // localStorage might not be available
+      console.warn('Failed to load panel width from localStorage:', e);
+    }
+    return defaultRightWidth;
+  };
+
+  const [rightWidth, setRightWidth] = useState(getInitialWidth);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Save width to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}${storageKey}`, rightWidth.toString());
+    } catch (e) {
+      // localStorage might not be available
+      console.warn('Failed to save panel width to localStorage:', e);
+    }
+  }, [rightWidth, storageKey]);
 
   useEffect(() => {
     if (!isDragging) return;
