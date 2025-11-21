@@ -41,8 +41,8 @@ function App() {
       setLoadingSimulation(true);
       setSimulationError(null);
 
-      // Load simulation results
-      const results = await apiClient.getResults('montana_baseline.json');
+      // Run a fresh simulation with coordinates
+      const results = await apiClient.runSimulation('montana_simulation', 'closest_available');
       setSimulationResults(results);
 
       // Load simulation config for ambulance data
@@ -50,7 +50,7 @@ function App() {
       setSimulationConfig(config);
     } catch (err) {
       setSimulationError(
-        'Failed to load simulation data. Make sure you have run a simulation first.'
+        'Failed to run simulation. Make sure the backend is running on port 8000.'
       );
       console.error('Error loading simulation:', err);
     } finally {

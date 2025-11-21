@@ -22,6 +22,10 @@ export interface SimulationEvent {
   ambulance_id?: string;
   origin?: string;
   destination?: string;
+  origin_lat?: number;
+  origin_lng?: number;
+  destination_lat?: number;
+  destination_lng?: number;
   priority?: string;
   condition?: string;
   wait_time?: number;

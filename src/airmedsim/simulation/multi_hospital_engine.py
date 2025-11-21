@@ -98,6 +98,7 @@ class MultiHospitalSimulation:
 
         # Set up routing service
         self.routing = get_routing_service(
+            osrm_host=self.config.routing.osrm_host,
             use_osrm=self.config.routing.method == "osrm"
         )
 
@@ -296,6 +297,10 @@ class MultiHospitalSimulation:
                 ambulance_id=ambulance.id,
                 origin=origin.name,
                 destination=destination.name,
+                origin_lat=origin.location.latitude,
+                origin_lng=origin.location.longitude,
+                destination_lat=destination.location.latitude,
+                destination_lng=destination.location.longitude,
                 wait_time=wait_time,
             )
 
@@ -373,6 +378,10 @@ class MultiHospitalSimulation:
                     transport_distance_km=route_to_dest.distance_km,
                     origin=origin.name,
                     destination=destination.name,
+                    origin_lat=origin.location.latitude,
+                    origin_lng=origin.location.longitude,
+                    destination_lat=destination.location.latitude,
+                    destination_lng=destination.location.longitude,
                 )
 
                 self.metrics.add_transfer(transfer)

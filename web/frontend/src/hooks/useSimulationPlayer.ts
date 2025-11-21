@@ -175,17 +175,56 @@ export function useSimulationPlayer(
       let progress = 0;
       let path: Position[] = [];
 
-      if (lastEvent.event_type === 'ambulance_dispatched' && nextEvent) {
-        // Ambulance is en route
-        status = 'en_route_to_hospital';
+      // Find the most recent dispatch event (may not be the lastEvent)
+      // Use reverse iteration since findLast() isn't available in all browsers
+      let dispatchEvent: SimulationEvent | undefined;
+      for (let i = ambEvents.length - 1; i >= 0; i--) {
+        if (ambEvents[i].event_type === 'ambulance_dispatched') {
+          dispatchEvent = ambEvents[i];
+          break;
+        }
+      }
 
-        // Calculate interpolated position
-        // This is simplified - in reality, we'd track each leg of the journey
-        if (lastEvent.timestamp < time && nextEvent.timestamp > time) {
-          progress = (time - lastEvent.timestamp) / (nextEvent.timestamp - lastEvent.timestamp);
+      if (dispatchEvent) {
+        // Find the completion event for this transfer
+        const completionEvent = eventsRef.current.find(
+          e => e.event_type === 'transfer_completed' &&
+               e.transfer_id === dispatchEvent.transfer_id &&
+               e.timestamp > dispatchEvent.timestamp
+        );
 
-          // For now, just keep at base (we'd need origin/destination coords to interpolate)
-          position = { lat: ambConfig.base_lat, lng: ambConfig.base_lon };
+        // Check if we're currently in transit (after dispatch, before/during completion)
+        if (time >= dispatchEvent.timestamp &&
+            (!completionEvent || time < completionEvent.timestamp)) {
+          // Ambulance is en route
+          status = 'en_route_to_hospital';
+
+          const endTime = completionEvent ? completionEvent.timestamp : dispatchEvent.timestamp + 60;
+          progress = (time - dispatchEvent.timestamp) / (endTime - dispatchEvent.timestamp);
+
+          // If we have coordinates, interpolate position along the route
+          if (dispatchEvent.origin_lat && dispatchEvent.origin_lng &&
+              dispatchEvent.destination_lat && dispatchEvent.destination_lng) {
+            const originLat = dispatchEvent.origin_lat;
+            const originLng = dispatchEvent.origin_lng;
+            const destLat = dispatchEvent.destination_lat;
+            const destLng = dispatchEvent.destination_lng;
+
+            // Linear interpolation between origin and destination
+            position = {
+              lat: originLat + (destLat - originLat) * progress,
+              lng: originLng + (destLng - originLng) * progress
+            };
+
+            // Debug logging (remove after testing)
+            if (progress > 0 && progress < 1) {
+              console.log(`[${ambConfig.id}] Moving: ${(progress * 100).toFixed(1)}% from (${originLat.toFixed(2)}, ${originLng.toFixed(2)}) to (${destLat.toFixed(2)}, ${destLng.toFixed(2)}) -> (${position.lat.toFixed(2)}, ${position.lng.toFixed(2)})`);
+            }
+          } else {
+            // Fallback: keep at base if coordinates not available
+            console.warn(`[${ambConfig.id}] No coordinates in dispatch event`, dispatchEvent);
+            position = { lat: ambConfig.base_lat, lng: ambConfig.base_lon };
+          }
         }
       }
 
