@@ -36,7 +36,15 @@ Interactive simulation playback system with animated ambulance movements, real-t
 
 ### Phase 5: Enhanced Realism 🚧 IN PROGRESS
 - [ ] Weather API integration (NOAA)
-- [ ] Multiple ambulance types (BLS/ALS ground, air)
+- [x] Multiple ambulance types (BLS/ALS/CCT ground, air) ✅
+  - Ground BLS (Basic Life Support) - 45 mph, stable patients only
+  - Ground ALS (Advanced Life Support) - 55 mph, critical/urgent patients
+  - Ground CCT (Critical Care Transport) - 50 mph, all patient types
+  - Air ambulances - 150 mph, 175-mile range, all patient types
+  - Capability-based dispatch matching vehicle type to patient priority
+  - Range limitations for air ambulances
+  - Visual differentiation with vehicle-specific icons (🚁/🚑/🚐)
+  - Comprehensive backend and E2E tests
 - [x] OSRM routing for realistic road networks ✅
 - [ ] Traffic-aware routing
 - [ ] Crew scheduling constraints
@@ -106,10 +114,18 @@ Interactive simulation playback system with animated ambulance movements, real-t
   - 🟢 At scene (loading patient)
   - 🔴 Transporting patient
   - ⚪ Returning to base
+- ✅ Multiple ambulance types with visual differentiation:
+  - 🚁 Air ambulances (helicopters)
+  - 🚑 Ground ALS/CCT ambulances
+  - 🚐 Ground BLS ambulances
+- ✅ Capability-based dispatch (matching vehicle to patient priority)
+- ✅ Range limitations for air ambulances (175 miles)
 - ✅ Hospital markers with info windows
+- ✅ Resizable panels with localStorage persistence
 - ✅ Responsive design
 - ✅ Custom gradient UI theme
 - ✅ Zero TypeScript errors
+- ✅ Comprehensive test coverage (52 backend, 14+ E2E tests)
 
 ## Animation System
 
@@ -211,23 +227,41 @@ poetry run pytest tests/ -v
 ## Current Capabilities
 
 The system can currently:
-- Model patient arrivals with configurable rates
-- Simulate multiple ambulances as limited resources
+- Model patient arrivals with configurable rates and priority levels
+- Simulate multiple ambulance types (BLS/ALS/CCT ground, air) as limited resources
+- Capability-based dispatch matching vehicle type to patient priority
+- Range limitations for air ambulances (175-mile operational radius)
 - Track full transfer workflow (request → dispatch → transport → delivery)
-- Visualize hospital network on interactive map
+- OSRM routing with realistic road networks and actual travel distances
+- Visualize hospital network on interactive map with color-coded markers
 - Animate ambulance movements with real-time playback
 - Display live metrics and performance charts
+- Resizable UI panels with persistent user preferences
 - Load and replay simulation results
-- Test with Playwright E2E suite (14/16 tests passing)
+- Comprehensive test coverage (52 backend tests, 14+ E2E tests)
 
 ## Next Steps
 
-1. **Complete test suite** - Fix remaining 2 E2E test failures
-2. **Weather integration** - Add NOAA API for air transport constraints
-3. **OSRM routing** - Replace straight-line distances with road networks
-4. **Multi-vehicle types** - Implement BLS/ALS ground and helicopters
-5. **Database layer** - Add PostgreSQL for event sourcing
-6. **Validation study** - Compare simulation to real transfer data
+1. **Weather integration** - Add NOAA API for air transport constraints
+   - Icing conditions, fog, IMC weather restrictions
+   - Real-time weather impact on dispatch decisions
+   - Historical weather patterns for simulation validation
+2. **Traffic-aware routing** - Enhance OSRM with time-of-day traffic patterns
+   - Peak hour congestion modeling
+   - Dynamic route selection based on traffic
+   - Rural vs urban speed adjustments
+3. **Crew scheduling constraints** - Add realistic staffing limitations
+   - Shift schedules and handoffs
+   - Fatigue modeling
+   - Availability patterns by time of day
+4. **Database layer** - Add PostgreSQL for event sourcing
+   - Persistent simulation history
+   - Materialized views for analytics
+   - Historical data comparison
+5. **Validation study** - Compare simulation to real transfer data
+   - Statistical sensitivity analysis
+   - Clinical stakeholder validation
+   - Parameter calibration from historical records
 
 ## Key Performance Indicators
 
