@@ -28,7 +28,12 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://localhost:3000",
-    ],  # Vite default ports
+        "http://localhost:9000",
+        "http://localhost:9003",
+        "https://airmed.maxandbramble.org",
+        "https://airmed.maxandbramble.org:9000",
+        "https://airmed.maxandbramble.org:9003",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
