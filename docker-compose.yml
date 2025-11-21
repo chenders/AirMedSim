@@ -18,6 +18,60 @@ services:
     networks:
       - airmedsim
 
+  # Backend API service
+  backend:
+    build:
+      context: ./web/backend
+      dockerfile: Dockerfile.dev
+    container_name: airmedsim-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./web/backend:/app
+      - ./data:/app/data
+      - ./configs:/app/configs
+    environment:
+      - OSRM_URL=http://osrm-montana:5000
+    depends_on:
+      - osrm-montana
+    restart: unless-stopped
+    networks:
+      - airmedsim
+
+  # Frontend service
+  frontend:
+    build:
+      context: ./web/frontend
+      dockerfile: Dockerfile.dev
+    container_name: airmedsim-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./web/frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - airmedsim
+
+  # Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: airmedsim-nginx
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    restart: unless-stopped
+    networks:
+      - airmedsim
+
 networks:
   airmedsim:
     driver: bridge

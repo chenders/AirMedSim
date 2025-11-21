@@ -134,8 +134,8 @@ version:  ## Show current version
 	@poetry version
 
 # Docker commands
-docker-up:  ## Start all Docker services (OSRM)
-	docker compose up -d
+docker-up:  ## Start all Docker services (OSRM, backend, frontend, nginx)
+	docker compose up -d --build
 
 docker-down:  ## Stop all Docker services
 	docker compose down
@@ -148,6 +148,15 @@ docker-restart:  ## Restart Docker services
 
 docker-ps:  ## Show running Docker containers
 	docker compose ps
+
+docker-logs-backend:  ## Show backend logs
+	docker compose logs -f backend
+
+docker-logs-frontend:  ## Show frontend logs
+	docker compose logs -f frontend
+
+docker-logs-nginx:  ## Show nginx logs
+	docker compose logs -f nginx
 
 # Development server commands
 dev-backend:  ## Start backend development server

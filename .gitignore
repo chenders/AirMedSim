@@ -53,6 +53,7 @@ htmlcov/
 .tox/
 .nox/
 .backend.pid
+.nginx.pid
 
 # Jupyter Notebook
 .ipynb_checkpoints
