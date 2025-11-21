@@ -19,8 +19,7 @@ def is_osrm_available(host="http://localhost:5001"):
     try:
         # OSRM doesn't have a /health endpoint, so test with a simple route query
         response = requests.get(
-            f"{host}/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721",
-            timeout=2
+            f"{host}/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721", timeout=2
         )
         return response.status_code == 200 and response.json().get("code") == "Ok"
     except Exception:
@@ -29,8 +28,7 @@ def is_osrm_available(host="http://localhost:5001"):
 
 # Skip all tests in this module if OSRM is not available
 pytestmark = pytest.mark.skipif(
-    not is_osrm_available(),
-    reason="OSRM server not available at http://localhost:5001"
+    not is_osrm_available(), reason="OSRM server not available at http://localhost:5001"
 )
 
 
@@ -40,10 +38,7 @@ class TestOSRMIntegration:
     @pytest.fixture
     def osrm_router(self):
         """Create routing service with OSRM enabled."""
-        return RoutingService(
-            osrm_host="http://localhost:5001",
-            use_osrm=True
-        )
+        return RoutingService(osrm_host="http://localhost:5001", use_osrm=True)
 
     @pytest.fixture
     def montana_locations(self):
@@ -61,7 +56,7 @@ class TestOSRMIntegration:
         # OSRM doesn't have a dedicated health endpoint, so test with a route query
         response = requests.get(
             "http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721",
-            timeout=5
+            timeout=5,
         )
         assert response.status_code == 200
         data = response.json()
@@ -71,8 +66,7 @@ class TestOSRMIntegration:
     def test_real_route_helena_to_missoula(self, osrm_router, montana_locations):
         """Test real route between Helena and Missoula."""
         route = osrm_router.get_route_osrm(
-            montana_locations["helena"],
-            montana_locations["missoula"]
+            montana_locations["helena"], montana_locations["missoula"]
         )
 
         assert route is not None
@@ -88,8 +82,7 @@ class TestOSRMIntegration:
     def test_real_route_helena_to_billings(self, osrm_router, montana_locations):
         """Test real route between Helena and Billings."""
         route = osrm_router.get_route_osrm(
-            montana_locations["helena"],
-            montana_locations["billings"]
+            montana_locations["helena"], montana_locations["billings"]
         )
 
         assert route is not None
@@ -102,8 +95,7 @@ class TestOSRMIntegration:
     def test_real_route_missoula_to_billings(self, osrm_router, montana_locations):
         """Test real route between Missoula and Billings."""
         route = osrm_router.get_route_osrm(
-            montana_locations["missoula"],
-            montana_locations["billings"]
+            montana_locations["missoula"], montana_locations["billings"]
         )
 
         assert route is not None
@@ -131,12 +123,10 @@ class TestOSRMIntegration:
     def test_route_symmetry(self, osrm_router, montana_locations):
         """Test that A->B and B->A have similar distances."""
         route_ab = osrm_router.get_route_osrm(
-            montana_locations["helena"],
-            montana_locations["bozeman"]
+            montana_locations["helena"], montana_locations["bozeman"]
         )
         route_ba = osrm_router.get_route_osrm(
-            montana_locations["bozeman"],
-            montana_locations["helena"]
+            montana_locations["bozeman"], montana_locations["helena"]
         )
 
         assert route_ab is not None
@@ -152,15 +142,10 @@ class TestOSRMIntegration:
 
     def test_get_route_with_fallback(self, montana_locations):
         """Test get_route() method uses OSRM and falls back if needed."""
-        router = RoutingService(
-            osrm_host="http://localhost:5001",
-            use_osrm=True
-        )
+        router = RoutingService(osrm_host="http://localhost:5001", use_osrm=True)
 
         route = router.get_route(
-            montana_locations["helena"],
-            montana_locations["missoula"],
-            speed_mph=60
+            montana_locations["helena"], montana_locations["missoula"], speed_mph=60
         )
 
         assert route is not None
@@ -199,19 +184,15 @@ class TestOSRMIntegration:
         from airmedsim.utils.config import RoutingConfig
 
         config = RoutingConfig(
-            method="osrm",
-            osrm_host="http://localhost:5001",
-            distance_multiplier=1.0
+            method="osrm", osrm_host="http://localhost:5001", distance_multiplier=1.0
         )
 
         router = RoutingService(
-            osrm_host=config.osrm_host,
-            use_osrm=(config.method == "osrm")
+            osrm_host=config.osrm_host, use_osrm=(config.method == "osrm")
         )
 
         route = router.get_route(
-            montana_locations["helena"],
-            montana_locations["missoula"]
+            montana_locations["helena"], montana_locations["missoula"]
         )
 
         assert route is not None
@@ -243,8 +224,7 @@ class TestOSRMIntegration:
     def test_route_geometry_format(self, osrm_router, montana_locations):
         """Test that route geometry is in correct format."""
         route = osrm_router.get_route_osrm(
-            montana_locations["helena"],
-            montana_locations["missoula"]
+            montana_locations["helena"], montana_locations["missoula"]
         )
 
         assert route is not None
@@ -256,7 +236,7 @@ class TestOSRMIntegration:
 
         # Polyline encoding typically uses these characters
         valid_chars = set(
-            'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-?@`~{}[]\\|'
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-?@`~{}[]\\|"
         )
         assert all(c in valid_chars for c in route.geometry)
 
@@ -267,14 +247,12 @@ class TestOSRMPerformance:
     @pytest.fixture
     def osrm_router(self):
         """Create routing service with OSRM enabled."""
-        return RoutingService(
-            osrm_host="http://localhost:5001",
-            use_osrm=True
-        )
+        return RoutingService(osrm_host="http://localhost:5001", use_osrm=True)
 
     def test_routing_response_time(self, osrm_router):
         """Test OSRM routing response time is reasonable."""
         import time
+
         helena = Location(46.5891, -112.0391, "Helena, MT")
         missoula = Location(46.8721, -113.9940, "Missoula, MT")
 

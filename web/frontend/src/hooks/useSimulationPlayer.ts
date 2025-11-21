@@ -16,6 +16,7 @@ interface UseSimulationPlayerReturn {
   speed: number;
   ambulances: Map<string, AmbulanceState>;
   metrics: SimulationMetrics;
+  events: SimulationEvent[];
   play: () => void;
   pause: () => void;
   reset: () => void;
@@ -327,6 +328,7 @@ export function useSimulationPlayer(
     speed,
     ambulances,
     metrics,
+    events: eventsRef.current,
     play,
     pause,
     reset,

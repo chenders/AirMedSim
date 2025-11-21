@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PlaybackControls } from './PlaybackControls';
 import { MetricsDashboard } from './MetricsDashboard';
 import { AnimatedAmbulance } from './AnimatedAmbulance';
+import { EventsPanel } from './EventsPanel';
 import { ResizablePanel } from './ResizablePanel';
 import { useSimulationPlayer } from '../hooks/useSimulationPlayer';
 import type { Hospital, SimulationResults, Ambulance } from '../types';
@@ -52,6 +53,7 @@ export function SimulationViewer({
     speed,
     ambulances: ambulanceStates,
     metrics,
+    events,
     play,
     pause,
     reset,
@@ -183,6 +185,8 @@ export function SimulationViewer({
               />
 
                   <MetricsDashboard metrics={metrics} currentTime={currentTime} />
+
+                  <EventsPanel events={events} currentTime={currentTime} />
                 </div>
               </div>
             </div>

@@ -124,9 +124,7 @@ class ClosestAvailableDispatch:
 
         return can_reach
 
-    def _is_ambulance_suitable(
-        self, ambulance: Ambulance, patient: Patient
-    ) -> bool:
+    def _is_ambulance_suitable(self, ambulance: Ambulance, patient: Patient) -> bool:
         """
         Check if ambulance type is suitable for patient's condition and priority.
 
@@ -216,7 +214,9 @@ class ClosestAvailableDispatch:
 
         # If no perfectly suitable ambulances, fall back to any reachable
         # (e.g., BLS might transport urgent if no ALS available)
-        candidates = suitable_ambulances if suitable_ambulances else reachable_ambulances
+        candidates = (
+            suitable_ambulances if suitable_ambulances else reachable_ambulances
+        )
 
         # Calculate distance from each candidate ambulance to origin
         best_ambulance = None

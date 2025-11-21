@@ -99,9 +99,7 @@ def test_ambulances(test_locations):
 class TestAmbulanceSuitability:
     """Test vehicle capability matching for different patient types."""
 
-    def test_air_ambulance_handles_all_patients(
-        self, test_ambulances, routing_service
-    ):
+    def test_air_ambulance_handles_all_patients(self, test_ambulances, routing_service):
         """Air ambulances should be suitable for all patient priority levels."""
         dispatcher = ClosestAvailableDispatch()
         air_ambulance = test_ambulances["air"]

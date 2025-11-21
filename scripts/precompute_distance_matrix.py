@@ -23,8 +23,7 @@ from airmedsim.utils.routing import RoutingService, RouteInfo
 from airmedsim.data.cms_hospitals import load_montana_hospitals
 
 logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -36,13 +35,13 @@ def load_hospitals() -> List[Dict]:
     hospitals = []
     for _, row in df.iterrows():
         hospital = {
-            'id': str(row['cms_id']),
-            'name': str(row['name']),
-            'latitude': float(row['latitude']),
-            'longitude': float(row['longitude']),
-            'city': str(row.get('city', 'Unknown')),
-            'type': str(row.get('type', 'Unknown')),
-            'total_beds': int(row['total_beds']),
+            "id": str(row["cms_id"]),
+            "name": str(row["name"]),
+            "latitude": float(row["latitude"]),
+            "longitude": float(row["longitude"]),
+            "city": str(row.get("city", "Unknown")),
+            "type": str(row.get("type", "Unknown")),
+            "total_beds": int(row["total_beds"]),
         }
         hospitals.append(hospital)
 
@@ -70,10 +69,10 @@ def precompute_matrix(
     # Build mapping of hospital ID to Location
     hospital_locations = {}
     for h in hospitals:
-        hospital_locations[h['id']] = Location(
-            latitude=h['latitude'],
-            longitude=h['longitude'],
-            name=h.get('name', h['id'])
+        hospital_locations[h["id"]] = Location(
+            latitude=h["latitude"],
+            longitude=h["longitude"],
+            name=h.get("name", h["id"]),
         )
 
     logger.info(f"Precomputing distance matrix for {len(hospitals)} hospitals...")
@@ -85,12 +84,12 @@ def precompute_matrix(
     start_time = time.time()
 
     for h1 in hospitals:
-        origin_id = h1['id']
+        origin_id = h1["id"]
         origin_loc = hospital_locations[origin_id]
         matrix[origin_id] = {}
 
         for h2 in hospitals:
-            dest_id = h2['id']
+            dest_id = h2["id"]
 
             # Skip same hospital
             if origin_id == dest_id:
@@ -103,9 +102,9 @@ def precompute_matrix(
 
             # Store route info
             matrix[origin_id][dest_id] = {
-                'distance_km': route.distance_km,
-                'duration_minutes': route.duration_minutes,
-                'geometry': route.geometry,
+                "distance_km": route.distance_km,
+                "duration_minutes": route.duration_minutes,
+                "geometry": route.geometry,
             }
 
             computed += 1
@@ -135,7 +134,7 @@ def save_matrix(matrix: Dict, output_path: Path):
     """Save distance matrix to JSON file."""
     logger.info(f"Saving distance matrix to {output_path}")
 
-    with open(output_path, 'w') as f:
+    with open(output_path, "w") as f:
         json.dump(matrix, f, indent=2)
 
     # Calculate file size
@@ -164,14 +163,16 @@ def main():
     if test_router.use_osrm:
         logger.info("OSRM is available - will use real road network routing")
     else:
-        logger.warning("OSRM not available - will use haversine distance with multiplier")
-        logger.warning("For better accuracy, start OSRM with: docker-compose up -d osrm")
+        logger.warning(
+            "OSRM not available - will use haversine distance with multiplier"
+        )
+        logger.warning(
+            "For better accuracy, start OSRM with: docker-compose up -d osrm"
+        )
 
     # Precompute matrix
     matrix = precompute_matrix(
-        hospitals,
-        osrm_host="http://localhost:5000",
-        use_osrm=test_router.use_osrm
+        hospitals, osrm_host="http://localhost:5000", use_osrm=test_router.use_osrm
     )
 
     # Save to file

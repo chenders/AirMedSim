@@ -99,7 +99,7 @@ class MultiHospitalSimulation:
         # Set up routing service
         self.routing = get_routing_service(
             osrm_host=self.config.routing.osrm_host,
-            use_osrm=self.config.routing.method == "osrm"
+            use_osrm=self.config.routing.method == "osrm",
         )
 
         # Set up dispatch algorithm
