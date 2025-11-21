@@ -1,0 +1,321 @@
+"""
+Database operations for AirMedSim using async SQLAlchemy with asyncpg.
+
+Handles storage and retrieval of hospital data, simulation results, and transfer events.
+"""
+
+import os
+import logging
+from typing import List, Optional, Dict, Any
+import pandas as pd
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy import text
+from sqlalchemy.pool import NullPool
+
+logger = logging.getLogger(__name__)
+
+
+class AirMedSimDatabase:
+    """Async database interface for AirMedSim."""
+
+    def __init__(self, database_url: Optional[str] = None):
+        """
+        Initialize async database connection.
+
+        Args:
+            database_url: PostgreSQL connection string (defaults to DATABASE_URL env var)
+                         Will be converted from postgresql:// to postgresql+asyncpg://
+        """
+        if database_url is None:
+            database_url = os.environ.get("DATABASE_URL")
+            if not database_url:
+                raise ValueError("DATABASE_URL environment variable not set")
+
+        # Convert to async driver
+        if database_url.startswith("postgresql://"):
+            database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        self.engine = create_async_engine(database_url, poolclass=NullPool)
+        self.async_session = async_sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
+
+    async def upsert_hospitals(self, hospitals_df: pd.DataFrame) -> int:
+        """
+        Insert or update hospital records in database.
+
+        Args:
+            hospitals_df: DataFrame with hospital data
+
+        Returns:
+            Number of hospitals upserted
+        """
+        hospitals = hospitals_df.to_dict("records")
+
+        async with self.engine.begin() as conn:
+            for hospital in hospitals:
+                # Convert pandas/numpy types to Python types
+                hospital_data = {
+                    "cms_id": str(hospital["cms_id"]),
+                    "name": str(hospital["name"]),
+                    "address": str(hospital.get("address", "")),
+                    "city": str(hospital.get("city", "")),
+                    "state": str(hospital.get("state", "")),
+                    "zip_code": str(hospital.get("zip_code", "")),
+                    "county": str(hospital.get("county", "")),
+                    "phone": str(hospital.get("phone", "")),
+                    "type": str(hospital.get("type", "")),
+                    "ownership": str(hospital.get("ownership", "")),
+                    "has_emergency": bool(hospital.get("has_emergency", True)),
+                    "rating": float(hospital["rating"]) if pd.notna(hospital.get("rating")) else None,
+                    "total_beds": int(hospital["total_beds"]),
+                    "trauma_level": str(hospital.get("trauma_level", "")) if pd.notna(hospital.get("trauma_level")) else None,
+                    "latitude": float(hospital["latitude"]),
+                    "longitude": float(hospital["longitude"]),
+                }
+
+                # Upsert query
+                query = text("""
+                    INSERT INTO hospitals (
+                        cms_id, name, address, city, state, zip_code, county, phone,
+                        type, ownership, has_emergency, rating, total_beds, trauma_level,
+                        latitude, longitude, updated_at
+                    ) VALUES (
+                        :cms_id, :name, :address, :city, :state, :zip_code, :county, :phone,
+                        :type, :ownership, :has_emergency, :rating, :total_beds, :trauma_level,
+                        :latitude, :longitude, CURRENT_TIMESTAMP
+                    )
+                    ON CONFLICT (cms_id) DO UPDATE SET
+                        name = EXCLUDED.name,
+                        address = EXCLUDED.address,
+                        city = EXCLUDED.city,
+                        state = EXCLUDED.state,
+                        zip_code = EXCLUDED.zip_code,
+                        county = EXCLUDED.county,
+                        phone = EXCLUDED.phone,
+                        type = EXCLUDED.type,
+                        ownership = EXCLUDED.ownership,
+                        has_emergency = EXCLUDED.has_emergency,
+                        rating = EXCLUDED.rating,
+                        total_beds = EXCLUDED.total_beds,
+                        trauma_level = EXCLUDED.trauma_level,
+                        latitude = EXCLUDED.latitude,
+                        longitude = EXCLUDED.longitude,
+                        updated_at = CURRENT_TIMESTAMP
+                """)
+
+                await conn.execute(query, hospital_data)
+
+        logger.info(f"Upserted {len(hospitals)} hospitals to database")
+        return len(hospitals)
+
+    async def get_hospitals(self, state: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Retrieve hospitals from database.
+
+        Args:
+            state: Optional state filter (e.g., "MT")
+
+        Returns:
+            List of hospital dictionaries
+        """
+        query = """
+            SELECT cms_id, name, address, city, state, zip_code, county, phone,
+                   type, ownership, has_emergency, rating, total_beds, trauma_level,
+                   latitude, longitude
+            FROM hospitals
+        """
+        params = {}
+
+        if state:
+            query += " WHERE state = :state"
+            params["state"] = state
+
+        query += " ORDER BY name"
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        hospitals = []
+        for row in rows:
+            hospitals.append({
+                "id": row[0],
+                "name": row[1],
+                "address": row[2],
+                "city": row[3],
+                "state": row[4],
+                "zip_code": row[5],
+                "county": row[6],
+                "phone": row[7],
+                "type": row[8],
+                "ownership": row[9],
+                "has_emergency": row[10],
+                "rating": row[11],
+                "total_beds": row[12],
+                "trauma_level": row[13],
+                "latitude": row[14],
+                "longitude": row[15],
+            })
+
+        logger.info(f"Retrieved {len(hospitals)} hospitals from database")
+        return hospitals
+
+    async def get_hospital_count(self) -> int:
+        """Get total number of hospitals in database."""
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text("SELECT COUNT(*) FROM hospitals"))
+            count = result.scalar()
+        return count
+
+    async def create_simulation_run(
+        self, config_name: str, dispatch_strategy: str, config: Dict[str, Any]
+    ) -> int:
+        """
+        Create a new simulation run record.
+
+        Args:
+            config_name: Name of configuration
+            dispatch_strategy: Dispatch algorithm name
+            config: Full configuration dict
+
+        Returns:
+            Simulation run ID
+        """
+        import json
+
+        async with self.engine.begin() as conn:
+            query = text("""
+                INSERT INTO simulation_runs (
+                    config_name, dispatch_strategy, duration_hours, warm_up_hours,
+                    replications, random_seed, config_json, status
+                ) VALUES (
+                    :config_name, :dispatch_strategy, :duration_hours, :warm_up_hours,
+                    :replications, :random_seed, :config_json::jsonb, 'running'
+                )
+                RETURNING id
+            """)
+
+            result = await conn.execute(
+                query,
+                {
+                    "config_name": config_name,
+                    "dispatch_strategy": dispatch_strategy,
+                    "duration_hours": config.get("simulation", {}).get("duration_hours", 168),
+                    "warm_up_hours": config.get("simulation", {}).get("warm_up_hours", 24),
+                    "replications": config.get("simulation", {}).get("replications", 1),
+                    "random_seed": config.get("simulation", {}).get("random_seed"),
+                    "config_json": json.dumps(config),
+                },
+            )
+            run_id = result.fetchone()[0]
+            logger.info(f"Created simulation run {run_id}")
+            return run_id
+
+    async def complete_simulation_run(
+        self, run_id: int, results: Dict[str, Any], status: str = "completed"
+    ) -> None:
+        """
+        Mark simulation run as completed and store results.
+
+        Args:
+            run_id: Simulation run ID
+            results: Results dictionary
+            status: 'completed' or 'failed'
+        """
+        import json
+
+        async with self.engine.begin() as conn:
+            # Update run status
+            await conn.execute(
+                text("""
+                    UPDATE simulation_runs
+                    SET status = :status, completed_at = CURRENT_TIMESTAMP
+                    WHERE id = :run_id
+                """),
+                {"run_id": run_id, "status": status},
+            )
+
+            # Insert results summary
+            summary = results.get("summary", {})
+            await conn.execute(
+                text("""
+                    INSERT INTO simulation_results (
+                        run_id, total_requests, completed_transfers,
+                        avg_wait_time_minutes, avg_transport_time_minutes,
+                        median_wait_time_minutes, median_transport_time_minutes,
+                        results_json
+                    ) VALUES (
+                        :run_id, :total_requests, :completed_transfers,
+                        :avg_wait_time, :avg_transport_time,
+                        :median_wait_time, :median_transport_time,
+                        :results_json::jsonb
+                    )
+                """),
+                {
+                    "run_id": run_id,
+                    "total_requests": summary.get("total_requests", 0),
+                    "completed_transfers": summary.get("completed", 0),
+                    "avg_wait_time": summary.get("avg_wait_time"),
+                    "avg_transport_time": summary.get("avg_transport_time"),
+                    "median_wait_time": summary.get("median_wait_time"),
+                    "median_transport_time": summary.get("median_transport_time"),
+                    "results_json": json.dumps(results),
+                },
+            )
+
+            logger.info(f"Completed simulation run {run_id} with status {status}")
+
+    async def get_simulation_results(
+        self, run_id: Optional[int] = None, limit: int = 10
+    ) -> List[Dict[str, Any]]:
+        """
+        Retrieve simulation results.
+
+        Args:
+            run_id: Optional specific run ID to retrieve
+            limit: Maximum number of results to return
+
+        Returns:
+            List of result dictionaries
+        """
+        query = """
+            SELECT r.id, r.config_name, r.dispatch_strategy, r.started_at, r.completed_at,
+                   r.status, s.total_requests, s.completed_transfers,
+                   s.avg_wait_time_minutes, s.avg_transport_time_minutes,
+                   s.results_json
+            FROM simulation_runs r
+            LEFT JOIN simulation_results s ON r.id = s.run_id
+        """
+
+        params = {}
+        if run_id:
+            query += " WHERE r.id = :run_id"
+            params["run_id"] = run_id
+        else:
+            query += " ORDER BY r.started_at DESC LIMIT :limit"
+            params["limit"] = limit
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        results = []
+        for row in rows:
+            results.append({
+                "id": row[0],
+                "config_name": row[1],
+                "dispatch_strategy": row[2],
+                "started_at": row[3].isoformat() if row[3] else None,
+                "completed_at": row[4].isoformat() if row[4] else None,
+                "status": row[5],
+                "total_requests": row[6],
+                "completed_transfers": row[7],
+                "avg_wait_time_minutes": row[8],
+                "avg_transport_time_minutes": row[9],
+                "results": row[10] if row[10] else {},
+            })
+
+        return results
+
+    async def close(self):
+        """Close database connections."""
+        await self.engine.dispose()

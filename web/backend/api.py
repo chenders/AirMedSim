@@ -15,12 +15,16 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 from airmedsim.data.cms_hospitals import load_montana_hospitals
+from airmedsim.data.database import AirMedSimDatabase
 from airmedsim.utils.config import load_config
 from airmedsim.core.entities import Hospital, Location
 from airmedsim.simulation.dispatch import DispatchStrategy
 from airmedsim.simulation.multi_hospital_engine import run_multi_hospital_simulation
 
 app = FastAPI(title="AirMedSim API", version="1.0.0")
+
+# Global database instance
+db: AirMedSimDatabase = None
 
 # Enable CORS for frontend
 app.add_middleware(
@@ -40,8 +44,47 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Cache for hospital data to avoid repeated geocoding
-_hospital_cache = None
+@app.on_event("startup")
+async def startup_event():
+    """Initialize database connection and sync hospital data on startup."""
+    global db
+    import logging
+
+    logging.basicConfig(level=logging.INFO)
+    logger = logging.getLogger(__name__)
+
+    try:
+        # Initialize database
+        db = AirMedSimDatabase()
+        logger.info("Database connection established")
+
+        # Check if hospitals need to be synced
+        count = await db.get_hospital_count()
+        logger.info(f"Database currently has {count} hospitals")
+
+        if count == 0:
+            logger.info("No hospitals in database, loading from CMS...")
+            # Load hospital data from CMS and geocode
+            df = load_montana_hospitals()
+            logger.info(f"Loaded {len(df)} hospitals from CMS")
+
+            # Upsert to database
+            await db.upsert_hospitals(df)
+            logger.info("Hospital data synced to database")
+        else:
+            logger.info("Hospital data already in database, skipping sync")
+
+    except Exception as e:
+        logger.error(f"Startup error: {e}")
+        raise
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Clean up database connections on shutdown."""
+    global db
+    if db:
+        await db.close()
 
 
 @app.get("/")
@@ -61,53 +104,13 @@ async def root():
 @app.get("/api/hospitals")
 async def get_hospitals():
     """
-    Get Montana hospital network data.
+    Get Montana hospital network data from database.
 
     Returns list of hospitals with coordinates, capacity, and metadata.
-    Caches results to avoid repeated geocoding on every request.
     """
-    global _hospital_cache
-
     try:
-        # Return cached data if available
-        if _hospital_cache is not None:
-            return JSONResponse(content=_hospital_cache)
-
-        # Load and process hospital data
-        df = load_montana_hospitals()
-
-        hospitals = []
-        for _, row in df.iterrows():
-            # Ensure proper type conversion from pandas/numpy types to Python types
-            try:
-                rating_val = row.get("rating")
-                if rating_val is not None and not (
-                    isinstance(rating_val, float) and str(rating_val) == "nan"
-                ):
-                    rating = float(rating_val)
-                else:
-                    rating = None
-            except (ValueError, TypeError):
-                rating = None
-
-            hospital = {
-                "id": str(row["cms_id"]),
-                "name": str(row["name"]),
-                "latitude": float(row["latitude"]),
-                "longitude": float(row["longitude"]),
-                "city": str(row.get("city", "Unknown")),
-                "type": str(row.get("type", "Unknown")),
-                "total_beds": int(row["total_beds"]),
-                "has_emergency": bool(row.get("has_emergency", True)),
-                "rating": rating,
-            }
-            hospitals.append(hospital)
-
-        # Cache the result
-        _hospital_cache = {"hospitals": hospitals, "count": len(hospitals)}
-
-        return JSONResponse(content=_hospital_cache)
-
+        hospitals = await db.get_hospitals(state="MT")
+        return JSONResponse(content={"hospitals": hospitals, "count": len(hospitals)})
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

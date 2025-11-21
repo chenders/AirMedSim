@@ -146,6 +146,9 @@ class CMSHospitalDataLoader:
         """
         Add latitude/longitude coordinates to hospitals using geocoding.
 
+        Uses Nominatim (free) first, then falls back to Google Geocoding API
+        for addresses that fail. Results are cached to avoid repeated API calls.
+
         Args:
             df: DataFrame with hospital addresses
             use_cache: Whether to use cached geocoding results
@@ -153,9 +156,10 @@ class CMSHospitalDataLoader:
         Returns:
             DataFrame with latitude/longitude added
         """
-        from geopy.geocoders import Nominatim
+        from geopy.geocoders import Nominatim, GoogleV3
         from geopy.exc import GeocoderTimedOut, GeocoderServiceError
         import time
+        import os
 
         cache_file = self.cache_dir / "geocoded_hospitals.csv"
 
@@ -180,7 +184,16 @@ class CMSHospitalDataLoader:
 
         if len(missing_coords) > 0:
             logger.info(f"Geocoding {len(missing_coords)} hospitals...")
-            geolocator = Nominatim(user_agent="airmedsim")
+
+            # Initialize geocoders
+            nominatim = Nominatim(user_agent="airmedsim")
+
+            # Check for Google API key
+            google_api_key = os.environ.get("GOOGLE_MAPS_API_KEY")
+            google_geocoder = GoogleV3(api_key=google_api_key) if google_api_key else None
+
+            if not google_api_key:
+                logger.info("No GOOGLE_MAPS_API_KEY found, using only Nominatim")
 
             for idx, row in missing_coords.iterrows():
                 if (
@@ -188,27 +201,60 @@ class CMSHospitalDataLoader:
                     and pd.notna(row.get("city"))
                     and pd.notna(row.get("state"))
                 ):
-                    address = f"{row['address']}, {row['city']}, {row['state']}"
+                    full_address = f"{row['address']}, {row['city']}, {row['state']}"
+                    location = None
 
+                    # Try Nominatim first (free)
                     try:
-                        location = geolocator.geocode(address, timeout=10)
+                        location = nominatim.geocode(full_address, timeout=10)
                         if location:
                             df.at[idx, "latitude"] = location.latitude
                             df.at[idx, "longitude"] = location.longitude
                             logger.debug(
-                                f"Geocoded: {row['name']} -> ({location.latitude}, {location.longitude})"
+                                f"Geocoded (Nominatim): {row['name']} -> ({location.latitude}, {location.longitude})"
                             )
-                        else:
-                            logger.warning(
-                                f"Could not geocode: {row['name']} at {address}"
-                            )
-
-                        # Rate limiting
-                        time.sleep(1.5)
-
+                        time.sleep(1.5)  # Rate limiting for Nominatim
                     except (GeocoderTimedOut, GeocoderServiceError) as e:
-                        logger.warning(f"Geocoding error for {row['name']}: {e}")
-                        continue
+                        logger.debug(f"Nominatim error for {row['name']}: {e}")
+
+                    # If Nominatim failed, try Google as fallback
+                    if not location and google_geocoder:
+                        try:
+                            # Try with full address first
+                            location = google_geocoder.geocode(full_address, timeout=10)
+
+                            # If that fails, try city + state + zip (works better for problematic addresses)
+                            if not location:
+                                address_upper = row['address'].upper()
+                                # Check for various problematic address patterns
+                                problematic_patterns = [
+                                    'POST OFFICE BOX', 'P.O. BOX', 'PO BOX',
+                                    'RR ', 'RURAL ROUTE',
+                                    'MT HWY', 'HIGHWAY', 'HWY',
+                                    'US ROUTE', 'STATE ROUTE'
+                                ]
+                                if any(x in address_upper for x in problematic_patterns):
+                                    zip_code = row.get('zip_code', '')
+                                    simplified_address = f"{row['city']}, {row['state']} {zip_code}".strip()
+                                    location = google_geocoder.geocode(simplified_address, timeout=10)
+                                    if location:
+                                        logger.info(f"Geocoded (Google, simplified): {row['name']} using '{simplified_address}'")
+
+                            if location:
+                                df.at[idx, "latitude"] = location.latitude
+                                df.at[idx, "longitude"] = location.longitude
+                                logger.info(
+                                    f"Geocoded (Google): {row['name']} -> ({location.latitude}, {location.longitude})"
+                                )
+                            time.sleep(0.1)  # Minimal delay for Google (has higher rate limits)
+                        except (GeocoderTimedOut, GeocoderServiceError) as e:
+                            logger.debug(f"Google geocoding error for {row['name']}: {e}")
+
+                    # Log final failure
+                    if not location:
+                        logger.warning(
+                            f"Could not geocode: {row['name']} at {full_address}"
+                        )
 
             # Cache updated results
             df[["cms_id", "latitude", "longitude"]].to_csv(cache_file, index=False)
