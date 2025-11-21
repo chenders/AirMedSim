@@ -165,7 +165,7 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@$(MAKE) docker-up
 	@echo ""
 	@echo "Waiting for OSRM to be ready..."
-	@bash -c 'while ! curl -s http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721 > /dev/null 2>&1; do sleep 1; done'
+	@bash -c 'until curl -sf http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721 >/dev/null 2>&1; do sleep 1; done'
 	@echo "✓ OSRM routing service ready at http://localhost:5001"
 	@echo ""
 	@echo "Starting backend server in background..."
