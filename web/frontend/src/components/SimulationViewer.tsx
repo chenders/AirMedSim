@@ -89,14 +89,14 @@ export function SimulationViewer({
           </p>
         </div>
 
-        <div className="p-6 md:p-3 flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden">
           <ResizablePanel
             defaultRightWidth={400}
             minRightWidth={300}
             maxRightWidth={800}
             storageKey="simulation-viewer"
           >
-            <div className="rounded-xl overflow-hidden shadow-medium bg-white h-full mr-6 md:mr-3">
+            <div className="overflow-hidden bg-white h-full">
               <Map
               defaultCenter={MONTANA_CENTER}
               defaultZoom={DEFAULT_ZOOM}
