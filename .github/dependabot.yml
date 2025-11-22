@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Python dependencies
+  # Python dependencies (Poetry)
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
@@ -16,7 +16,7 @@ updates:
       prefix: "chore"
       include: "scope"
 
-  # Frontend dependencies
+  # Frontend dependencies (npm)
   - package-ecosystem: "npm"
     directory: "/web/frontend"
     schedule:
@@ -27,16 +27,10 @@ updates:
       - "chenders"
     labels:
       - "dependencies"
-      - "frontend"
+      - "npm"
     commit-message:
       prefix: "chore"
       include: "scope"
-    ignore:
-      # Ignore major version updates for core frameworks
-      - dependency-name: "react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "vite"
-        update-types: ["version-update:semver-major"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -57,6 +51,38 @@ updates:
   # Docker
   - package-ecosystem: "docker"
     directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    reviewers:
+      - "chenders"
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  # Docker files in web/backend
+  - package-ecosystem: "docker"
+    directory: "/web/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    reviewers:
+      - "chenders"
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  # Docker files in web/frontend
+  - package-ecosystem: "docker"
+    directory: "/web/frontend"
     schedule:
       interval: "weekly"
       day: "monday"
