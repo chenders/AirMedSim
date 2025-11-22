@@ -10,7 +10,6 @@ from typing import List, Optional, Dict, Any
 import pandas as pd
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy import text
-from sqlalchemy.pool import NullPool
 
 logger = logging.getLogger(__name__)
 
@@ -20,11 +19,18 @@ class AirMedSimDatabase:
 
     def __init__(self, database_url: Optional[str] = None):
         """
-        Initialize async database connection.
+        Initialize async database connection with connection pooling.
 
         Args:
             database_url: PostgreSQL connection string (defaults to DATABASE_URL env var)
                          Will be converted from postgresql:// to postgresql+asyncpg://
+
+        Connection Pool Configuration (via environment variables):
+            DB_POOL_SIZE: Number of connections to maintain (default: 5)
+            DB_MAX_OVERFLOW: Max additional connections beyond pool_size (default: 10)
+            DB_POOL_TIMEOUT: Seconds to wait for connection (default: 30)
+            DB_POOL_RECYCLE: Recycle connections after N seconds (default: 3600)
+            DB_POOL_PRE_PING: Test connection before using (default: True)
         """
         if database_url is None:
             database_url = os.environ.get("DATABASE_URL")
@@ -35,7 +41,29 @@ class AirMedSimDatabase:
         if database_url.startswith("postgresql://"):
             database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
-        self.engine = create_async_engine(database_url, poolclass=NullPool)
+        # Connection pool configuration
+        pool_size = int(os.environ.get("DB_POOL_SIZE", "5"))
+        max_overflow = int(os.environ.get("DB_MAX_OVERFLOW", "10"))
+        pool_timeout = int(os.environ.get("DB_POOL_TIMEOUT", "30"))
+        pool_recycle = int(os.environ.get("DB_POOL_RECYCLE", "3600"))
+        pool_pre_ping = os.environ.get("DB_POOL_PRE_PING", "true").lower() == "true"
+
+        # Create engine with connection pooling (QueuePool is default)
+        self.engine = create_async_engine(
+            database_url,
+            pool_size=pool_size,
+            max_overflow=max_overflow,
+            pool_timeout=pool_timeout,
+            pool_recycle=pool_recycle,
+            pool_pre_ping=pool_pre_ping,
+            echo_pool=os.environ.get("ENVIRONMENT") == "development",  # Log pool events in dev
+        )
+
+        logger.info(
+            f"Database connection pool initialized: pool_size={pool_size}, "
+            f"max_overflow={max_overflow}, timeout={pool_timeout}s, recycle={pool_recycle}s"
+        )
+
         self.async_session = async_sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
 
     async def upsert_hospitals(self, hospitals_df: pd.DataFrame) -> int:

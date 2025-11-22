@@ -61,6 +61,12 @@ services:
       - LOG_LEVEL=DEBUG
       - LOG_FORMAT=colored
       - SERVICE_NAME=airmedsim-backend
+      # Database connection pool settings (development)
+      - DB_POOL_SIZE=3
+      - DB_MAX_OVERFLOW=5
+      - DB_POOL_TIMEOUT=30
+      - DB_POOL_RECYCLE=1800
+      - DB_POOL_PRE_PING=true
     depends_on:
       postgres:
         condition: service_healthy
