@@ -20,11 +20,7 @@ class JSONFormatter(logging.Formatter):
     Outputs log records as JSON objects with standard fields plus custom context.
     """
 
-    def __init__(
-        self,
-        service_name: str = "airmedsim",
-        include_traceback: bool = True
-    ):
+    def __init__(self, service_name: str = "airmedsim", include_traceback: bool = True):
         """
         Initialize JSON formatter.
 
@@ -55,17 +51,34 @@ class JSONFormatter(logging.Formatter):
             log_data["exception"] = {
                 "type": record.exc_info[0].__name__,
                 "message": str(record.exc_info[1]),
-                "traceback": self.formatException(record.exc_info)
+                "traceback": self.formatException(record.exc_info),
             }
 
         # Add custom context fields if present
         # These can be added via logger.info("msg", extra={"request_id": "123"})
         for key, value in record.__dict__.items():
             if key not in [
-                "name", "msg", "args", "created", "filename", "funcName",
-                "levelname", "levelno", "lineno", "module", "msecs",
-                "message", "pathname", "process", "processName", "relativeCreated",
-                "thread", "threadName", "exc_info", "exc_text", "stack_info"
+                "name",
+                "msg",
+                "args",
+                "created",
+                "filename",
+                "funcName",
+                "levelname",
+                "levelno",
+                "lineno",
+                "module",
+                "msecs",
+                "message",
+                "pathname",
+                "process",
+                "processName",
+                "relativeCreated",
+                "thread",
+                "threadName",
+                "exc_info",
+                "exc_text",
+                "stack_info",
             ]:
                 log_data[key] = value
 
@@ -79,12 +92,12 @@ class ColoredFormatter(logging.Formatter):
 
     # ANSI color codes
     COLORS = {
-        "DEBUG": "\033[36m",      # Cyan
-        "INFO": "\033[32m",       # Green
-        "WARNING": "\033[33m",    # Yellow
-        "ERROR": "\033[31m",      # Red
-        "CRITICAL": "\033[35m",   # Magenta
-        "RESET": "\033[0m",       # Reset
+        "DEBUG": "\033[36m",  # Cyan
+        "INFO": "\033[32m",  # Green
+        "WARNING": "\033[33m",  # Yellow
+        "ERROR": "\033[31m",  # Red
+        "CRITICAL": "\033[35m",  # Magenta
+        "RESET": "\033[0m",  # Reset
     }
 
     def format(self, record: logging.LogRecord) -> str:
@@ -101,11 +114,11 @@ class ColoredFormatter(logging.Formatter):
         )
 
         # Add request_id if present
-        if hasattr(record, 'request_id'):
+        if hasattr(record, "request_id"):
             formatted += f" [request_id={record.request_id}]"
 
         # Add duration_ms if present
-        if hasattr(record, 'duration_ms'):
+        if hasattr(record, "duration_ms"):
             formatted += f" [duration={record.duration_ms}ms]"
 
         # Add exception if present
@@ -167,22 +180,10 @@ def get_log_config_from_env() -> Dict[str, str]:
 
     # Default configurations by environment
     config = {
-        "production": {
-            "log_level": "INFO",
-            "log_format": "json"
-        },
-        "staging": {
-            "log_level": "INFO",
-            "log_format": "json"
-        },
-        "development": {
-            "log_level": "DEBUG",
-            "log_format": "colored"
-        },
-        "test": {
-            "log_level": "WARNING",
-            "log_format": "colored"
-        }
+        "production": {"log_level": "INFO", "log_format": "json"},
+        "staging": {"log_level": "INFO", "log_format": "json"},
+        "development": {"log_level": "DEBUG", "log_format": "colored"},
+        "test": {"log_level": "WARNING", "log_format": "colored"},
     }
 
     env_config = config.get(env, config["development"])
@@ -191,7 +192,7 @@ def get_log_config_from_env() -> Dict[str, str]:
     return {
         "log_level": os.getenv("LOG_LEVEL", env_config["log_level"]),
         "log_format": os.getenv("LOG_FORMAT", env_config["log_format"]),
-        "service_name": os.getenv("SERVICE_NAME", "airmedsim")
+        "service_name": os.getenv("SERVICE_NAME", "airmedsim"),
     }
 
 
@@ -201,5 +202,5 @@ def configure_logging_from_env() -> None:
     setup_logging(
         level=config["log_level"],
         format_type=config["log_format"],
-        service_name=config["service_name"]
+        service_name=config["service_name"],
     )

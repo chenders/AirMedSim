@@ -16,6 +16,7 @@ from pathlib import Path
 
 try:
     import polyline as polyline_decoder
+
     HAS_POLYLINE = True
 except ImportError:
     HAS_POLYLINE = False
@@ -303,7 +304,7 @@ class RoutingService:
                     # Convert to GeoJSON format: [[lng, lat], ...]
                     geometry_dict = {
                         "type": "LineString",
-                        "coordinates": [[lng, lat] for lat, lng in decoded_coords]
+                        "coordinates": [[lng, lat] for lat, lng in decoded_coords],
                     }
                 except Exception as e:
                     logger.warning(f"Failed to decode polyline geometry: {e}")

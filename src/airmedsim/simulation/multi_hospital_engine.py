@@ -307,7 +307,9 @@ class MultiHospitalSimulation:
                 origin_lng=origin.location.longitude,
                 destination_lat=destination.location.latitude,
                 destination_lng=destination.location.longitude,
-                route_geometry=route_to_dest.geometry if hasattr(route_to_dest, 'geometry') else None,
+                route_geometry=route_to_dest.geometry
+                if hasattr(route_to_dest, "geometry")
+                else None,
                 wait_time=wait_time,
             )
 

@@ -1,62 +1,74 @@
+# syntax=docker/dockerfile:1.4
 # Multi-stage production Dockerfile for AirMedSim Backend
-# This builds the complete simulation engine + API
+# Optimized for layer caching and build performance
 
 # Stage 1: Builder
 FROM python:3.14-slim as builder
 
 WORKDIR /app
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y \
+# Install build dependencies (cached layer - rarely changes)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
     curl \
     build-essential \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Poetry
-RUN pip install --no-cache-dir poetry==1.8.0
+# Install Poetry (cached layer - version pinned)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir poetry==1.8.0
 
-# Copy poetry configuration
+# Configure poetry (cached layer)
+RUN poetry config virtualenvs.create false && \
+    poetry config cache-dir /tmp/poetry-cache
+
+# Copy ONLY dependency files first (best cache utilization)
+# This layer only rebuilds when dependencies change
 COPY pyproject.toml poetry.lock ./
 
-# Configure poetry to not create virtual env (we're already in a container)
-RUN poetry config virtualenvs.create false
+# Install dependencies with cache mount
+# This is the most expensive operation - cache it well!
+RUN --mount=type=cache,target=/tmp/poetry-cache \
+    --mount=type=cache,target=/root/.cache/pip \
+    poetry install --no-interaction --no-dev --no-root --no-directory
 
-# Install dependencies (excluding dev dependencies)
-RUN poetry install --no-interaction --no-dev --no-root
-
-# Copy source code
+# Copy source code (changes frequently - put last)
 COPY src/ ./src/
 COPY config/ ./config/
 COPY web/backend/ ./web/backend/
 COPY README.md ./
 
-# Install the package
+# Install the package itself (quick, no dependencies to download)
 RUN poetry install --no-interaction --no-dev
 
 # Stage 2: Production Runtime
-FROM python:3.14-slim
+FROM python:3.14-slim as production
 
 WORKDIR /app
 
-# Install runtime dependencies only
-RUN apt-get update && apt-get install -y \
+# Install runtime dependencies with cache (cached layer)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Create non-root user for security
+# Create non-root user (cached layer - rarely changes)
 RUN groupadd -r airmedsim && useradd -r -g airmedsim airmedsim
 
 # Copy Python packages from builder
+# This layer rebuilds when dependencies change
 COPY --from=builder /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-# Copy application code
+# Copy application code (changes frequently)
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/config ./config
 COPY --from=builder /app/web/backend ./web/backend
 
-# Create necessary directories
+# Create necessary directories and set permissions
 RUN mkdir -p /app/logs /app/data /app/results && \
     chown -R airmedsim:airmedsim /app
 

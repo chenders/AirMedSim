@@ -72,7 +72,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 "path": request.url.path,
                 "query_params": str(request.query_params),
                 "client_ip": request.client.host if request.client else None,
-            }
+            },
         )
 
         # Process request
@@ -92,7 +92,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                     "status_code": response.status_code,
                     "duration_ms": round(duration_ms, 2),
                     "client_ip": request.client.host if request.client else None,
-                }
+                },
             )
 
             return response
@@ -112,7 +112,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                     "client_ip": request.client.host if request.client else None,
                     "error": str(e),
                 },
-                exc_info=True
+                exc_info=True,
             )
 
             raise

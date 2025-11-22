@@ -190,7 +190,9 @@ class CMSHospitalDataLoader:
 
             # Check for Google API key
             google_api_key = os.environ.get("GOOGLE_MAPS_API_KEY")
-            google_geocoder = GoogleV3(api_key=google_api_key) if google_api_key else None
+            google_geocoder = (
+                GoogleV3(api_key=google_api_key) if google_api_key else None
+            )
 
             if not google_api_key:
                 logger.info("No GOOGLE_MAPS_API_KEY found, using only Nominatim")
@@ -225,20 +227,32 @@ class CMSHospitalDataLoader:
 
                             # If that fails, try city + state + zip (works better for problematic addresses)
                             if not location:
-                                address_upper = row['address'].upper()
+                                address_upper = row["address"].upper()
                                 # Check for various problematic address patterns
                                 problematic_patterns = [
-                                    'POST OFFICE BOX', 'P.O. BOX', 'PO BOX',
-                                    'RR ', 'RURAL ROUTE',
-                                    'MT HWY', 'HIGHWAY', 'HWY',
-                                    'US ROUTE', 'STATE ROUTE'
+                                    "POST OFFICE BOX",
+                                    "P.O. BOX",
+                                    "PO BOX",
+                                    "RR ",
+                                    "RURAL ROUTE",
+                                    "MT HWY",
+                                    "HIGHWAY",
+                                    "HWY",
+                                    "US ROUTE",
+                                    "STATE ROUTE",
                                 ]
-                                if any(x in address_upper for x in problematic_patterns):
-                                    zip_code = row.get('zip_code', '')
+                                if any(
+                                    x in address_upper for x in problematic_patterns
+                                ):
+                                    zip_code = row.get("zip_code", "")
                                     simplified_address = f"{row['city']}, {row['state']} {zip_code}".strip()
-                                    location = google_geocoder.geocode(simplified_address, timeout=10)
+                                    location = google_geocoder.geocode(
+                                        simplified_address, timeout=10
+                                    )
                                     if location:
-                                        logger.info(f"Geocoded (Google, simplified): {row['name']} using '{simplified_address}'")
+                                        logger.info(
+                                            f"Geocoded (Google, simplified): {row['name']} using '{simplified_address}'"
+                                        )
 
                             if location:
                                 df.at[idx, "latitude"] = location.latitude
@@ -246,9 +260,13 @@ class CMSHospitalDataLoader:
                                 logger.info(
                                     f"Geocoded (Google): {row['name']} -> ({location.latitude}, {location.longitude})"
                                 )
-                            time.sleep(0.1)  # Minimal delay for Google (has higher rate limits)
+                            time.sleep(
+                                0.1
+                            )  # Minimal delay for Google (has higher rate limits)
                         except (GeocoderTimedOut, GeocoderServiceError) as e:
-                            logger.debug(f"Google geocoding error for {row['name']}: {e}")
+                            logger.debug(
+                                f"Google geocoding error for {row['name']}: {e}"
+                            )
 
                     # Log final failure
                     if not location:

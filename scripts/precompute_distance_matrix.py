@@ -55,7 +55,7 @@ async def precompute_matrix(
     if existing_count > 0:
         logger.info(f"Database already has {existing_count} precomputed routes")
         response = input("Recompute all routes? (y/N): ")
-        if response.lower() != 'y':
+        if response.lower() != "y":
             logger.info("Skipping computation")
             return existing_count
 
@@ -99,17 +99,19 @@ async def precompute_matrix(
 
             # Store route geometry if available
             route_geometry = None
-            if hasattr(route, 'geometry') and route.geometry:
+            if hasattr(route, "geometry") and route.geometry:
                 route_geometry = {"type": "LineString", "coordinates": route.geometry}
 
             # Add to batch
-            batch.append({
-                "from_id": from_hospital["id"],
-                "to_id": to_hospital["id"],
-                "distance_km": route.distance_km,
-                "duration_minutes": route.duration_minutes,
-                "route_geometry": route_geometry,
-            })
+            batch.append(
+                {
+                    "from_id": from_hospital["id"],
+                    "to_id": to_hospital["id"],
+                    "distance_km": route.distance_km,
+                    "duration_minutes": route.duration_minutes,
+                    "route_geometry": route_geometry,
+                }
+            )
 
             computed += 1
 
@@ -134,7 +136,9 @@ async def precompute_matrix(
                 await asyncio.sleep(0.01)  # 10ms delay between requests
 
         # Log progress after each hospital
-        logger.info(f"Completed routes from {from_hospital['name']} ({i+1}/{len(hospitals)})")
+        logger.info(
+            f"Completed routes from {from_hospital['name']} ({i+1}/{len(hospitals)})"
+        )
 
     # Insert remaining batch
     if batch:
@@ -179,6 +183,7 @@ async def main():
     except Exception as e:
         logger.error(f"Error: {e}")
         import traceback
+
         traceback.print_exc()
         return 1
 
