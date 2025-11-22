@@ -4,9 +4,7 @@ Unit tests for historical data validation module.
 Tests data import, schema validation, and statistical tests.
 """
 
-import pytest
-import numpy as np
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from airmedsim.validation.data_schema import (
     HistoricalTransfer,
@@ -19,7 +17,6 @@ from airmedsim.validation.statistical_tests import (
     compare_distributions_ks,
     compare_means_ttest,
     calculate_mape,
-    ValidationResult,
 )
 
 
