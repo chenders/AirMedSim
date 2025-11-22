@@ -100,6 +100,14 @@ class ColoredFormatter(logging.Formatter):
             f"{record.getMessage()}"
         )
 
+        # Add request_id if present
+        if hasattr(record, 'request_id'):
+            formatted += f" [request_id={record.request_id}]"
+
+        # Add duration_ms if present
+        if hasattr(record, 'duration_ms'):
+            formatted += f" [duration={record.duration_ms}ms]"
+
         # Add exception if present
         if record.exc_info:
             formatted += f"\n{self.formatException(record.exc_info)}"

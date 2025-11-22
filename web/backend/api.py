@@ -22,11 +22,16 @@ from airmedsim.utils.logging_config import configure_logging_from_env
 from airmedsim.core.entities import Hospital, Location
 from airmedsim.simulation.dispatch import DispatchStrategy
 from airmedsim.simulation.multi_hospital_engine import run_multi_hospital_simulation
+from middleware import RequestIDMiddleware, RequestLoggingMiddleware
 
 # Configure structured logging before app initialization
 configure_logging_from_env()
 
 app = FastAPI(title="AirMedSim API", version="1.0.0")
+
+# Add middleware (order matters - RequestIDMiddleware must be first)
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(RequestIDMiddleware)
 
 # Global database instance
 db: AirMedSimDatabase = None
