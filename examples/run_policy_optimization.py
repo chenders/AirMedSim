@@ -20,11 +20,9 @@ from airmedsim.analysis.policy_optimization import (
     PolicyObjective,
     ObjectiveType,
     ExperimentDesign,
-    PolicyPerformance,
     extract_metrics_from_simulation,
     evaluate_policy,
     find_pareto_optimal,
-    generate_recommendations,
 )
 from airmedsim.analysis.cost_benefit import (
     CostParameters,

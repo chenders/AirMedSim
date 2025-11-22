@@ -12,7 +12,6 @@ import asyncio
 import logging
 import sys
 from pathlib import Path
-from typing import List, Dict
 import time
 import os
 
@@ -20,7 +19,7 @@ import os
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from airmedsim.core.entities import Location
-from airmedsim.utils.routing import RoutingService, RouteInfo
+from airmedsim.utils.routing import RoutingService
 from airmedsim.data.database import AirMedSimDatabase
 
 logging.basicConfig(

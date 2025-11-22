@@ -11,7 +11,6 @@ Demonstrates how to:
 
 import sys
 from pathlib import Path
-from typing import Dict
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -20,11 +19,7 @@ from airmedsim.utils.region_config import (
     RegionConfigLoader,
     compare_regions as compare_region_configs,
 )
-from airmedsim.analysis.regional_comparison import (
-    compare_regions,
-    identify_best_practices,
-    RegionalComparison,
-)
+from airmedsim.analysis.regional_comparison import compare_regions
 from airmedsim.simulation.multi_hospital_engine import run_multi_hospital_simulation
 from airmedsim.simulation.dispatch import DispatchStrategy
 from airmedsim.core.entities import Hospital, Location
