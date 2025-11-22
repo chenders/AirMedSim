@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import type { SimulationEvent } from '../types';
+import { useEffect, useRef } from "react";
+import type { SimulationEvent } from "../types";
 
 interface EventsPanelProps {
   events: SimulationEvent[];
@@ -16,14 +16,14 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
 
   // Filter events up to current time
   const visibleEvents = events
-    .filter(e => e.timestamp <= currentTime)
+    .filter((e) => e.timestamp <= currentTime)
     .sort((a, b) => b.timestamp - a.timestamp) // Most recent first
     .slice(0, 100); // Limit to 100 most recent events
 
   // Auto-scroll to top when new events appear
   useEffect(() => {
     if (visibleEvents.length > prevCountRef.current && scrollRef.current) {
-      scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
     }
     prevCountRef.current = visibleEvents.length;
   }, [visibleEvents.length]);
@@ -35,7 +35,7 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
     const h = Math.floor(hours);
     const m = Math.floor((hours - h) * 60);
     const s = Math.floor(((hours - h) * 60 - m) * 60);
-    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
   /**
@@ -43,24 +43,24 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
    */
   const getEventIcon = (eventType: string): string => {
     switch (eventType) {
-      case 'transfer_requested':
-        return '📞';
-      case 'ambulance_dispatched':
-        return '🚨';
-      case 'ambulance_arrived_at_scene':
-        return '📍';
-      case 'patient_loaded':
-        return '🏥';
-      case 'ambulance_departed_scene':
-        return '🚑';
-      case 'ambulance_arrived_at_hospital':
-        return '🏥';
-      case 'transfer_completed':
-        return '✅';
-      case 'ambulance_returned':
-        return '🔄';
+      case "transfer_requested":
+        return "📞";
+      case "ambulance_dispatched":
+        return "🚨";
+      case "ambulance_arrived_at_scene":
+        return "📍";
+      case "patient_loaded":
+        return "🏥";
+      case "ambulance_departed_scene":
+        return "🚑";
+      case "ambulance_arrived_at_hospital":
+        return "🏥";
+      case "transfer_completed":
+        return "✅";
+      case "ambulance_returned":
+        return "🔄";
       default:
-        return '•';
+        return "•";
     }
   };
 
@@ -69,21 +69,21 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
    */
   const getEventColor = (eventType: string): string => {
     switch (eventType) {
-      case 'transfer_requested':
-        return 'text-blue-600';
-      case 'ambulance_dispatched':
-        return 'text-yellow-600';
-      case 'ambulance_arrived_at_scene':
-      case 'patient_loaded':
-        return 'text-green-600';
-      case 'ambulance_departed_scene':
-        return 'text-orange-600';
-      case 'transfer_completed':
-        return 'text-emerald-600';
-      case 'ambulance_returned':
-        return 'text-gray-600';
+      case "transfer_requested":
+        return "text-blue-600";
+      case "ambulance_dispatched":
+        return "text-yellow-600";
+      case "ambulance_arrived_at_scene":
+      case "patient_loaded":
+        return "text-green-600";
+      case "ambulance_departed_scene":
+        return "text-orange-600";
+      case "transfer_completed":
+        return "text-emerald-600";
+      case "ambulance_returned":
+        return "text-gray-600";
       default:
-        return 'text-gray-500';
+        return "text-gray-500";
     }
   };
 
@@ -94,24 +94,24 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
     const type = event.event_type;
 
     switch (type) {
-      case 'transfer_requested':
-        return `Transfer requested for patient ${event.patient_id || 'Unknown'}`;
-      case 'ambulance_dispatched':
-        return `${event.ambulance_id} dispatched to ${event.origin_hospital || 'scene'}`;
-      case 'ambulance_arrived_at_scene':
-        return `${event.ambulance_id} arrived at ${event.origin_hospital || 'scene'}`;
-      case 'patient_loaded':
+      case "transfer_requested":
+        return `Transfer requested for patient ${event.patient_id || "Unknown"}`;
+      case "ambulance_dispatched":
+        return `${event.ambulance_id} dispatched to ${event.origin_hospital || "scene"}`;
+      case "ambulance_arrived_at_scene":
+        return `${event.ambulance_id} arrived at ${event.origin_hospital || "scene"}`;
+      case "patient_loaded":
         return `Patient loaded into ${event.ambulance_id}`;
-      case 'ambulance_departed_scene':
-        return `${event.ambulance_id} departed for ${event.destination_hospital || 'hospital'}`;
-      case 'ambulance_arrived_at_hospital':
-        return `${event.ambulance_id} arrived at ${event.destination_hospital || 'hospital'}`;
-      case 'transfer_completed':
+      case "ambulance_departed_scene":
+        return `${event.ambulance_id} departed for ${event.destination_hospital || "hospital"}`;
+      case "ambulance_arrived_at_hospital":
+        return `${event.ambulance_id} arrived at ${event.destination_hospital || "hospital"}`;
+      case "transfer_completed":
         return `Transfer completed (Wait: ${event.wait_time?.toFixed(1)}h, Total: ${event.total_time?.toFixed(1)}h)`;
-      case 'ambulance_returned':
+      case "ambulance_returned":
         return `${event.ambulance_id} returned to base`;
       default:
-        return type.replace(/_/g, ' ');
+        return type.replace(/_/g, " ");
     }
   };
 
@@ -131,7 +131,8 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-gray-800">Events</h3>
         <span className="text-sm text-gray-500">
-          {visibleEvents.length} {visibleEvents.length === 100 ? '(latest)' : ''}
+          {visibleEvents.length}{" "}
+          {visibleEvents.length === 100 ? "(latest)" : ""}
         </span>
       </div>
 
@@ -158,9 +159,7 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
                     {formatTime(event.timestamp)}
                   </span>
                 </div>
-                <p className={`text-sm font-medium ${color}`}>
-                  {description}
-                </p>
+                <p className={`text-sm font-medium ${color}`}>{description}</p>
               </div>
             </div>
           );

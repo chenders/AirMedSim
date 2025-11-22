@@ -16,7 +16,11 @@ export interface Hospital {
 
 export interface SimulationEvent {
   timestamp: number;
-  event_type: 'patient_arrival' | 'ambulance_dispatched' | 'transfer_completed' | 'admission_refused';
+  event_type:
+    | "patient_arrival"
+    | "ambulance_dispatched"
+    | "transfer_completed"
+    | "admission_refused";
   transfer_id?: string;
   patient_id?: string;
   ambulance_id?: string;
@@ -97,8 +101,15 @@ export interface Position {
 export interface AmbulanceState {
   id: string;
   position: Position;
-  status: 'idle' | 'dispatched' | 'en_route_to_scene' | 'at_scene' | 'en_route_to_hospital' | 'at_hospital' | 'returning';
-  vehicle_type?: 'ground_bls' | 'ground_als' | 'ground_cct' | 'air';
+  status:
+    | "idle"
+    | "dispatched"
+    | "en_route_to_scene"
+    | "at_scene"
+    | "en_route_to_hospital"
+    | "at_hospital"
+    | "returning";
+  vehicle_type?: "ground_bls" | "ground_als" | "ground_cct" | "air";
   currentTransferId?: string;
   path?: Position[];
   progress: number; // 0-1 for current segment

@@ -6,9 +6,9 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer
-} from 'recharts';
-import type { SimulationMetrics } from '../types';
+  ResponsiveContainer,
+} from "recharts";
+import type { SimulationMetrics } from "../types";
 
 interface MetricsDashboardProps {
   metrics: SimulationMetrics;
@@ -19,7 +19,10 @@ interface MetricsDashboardProps {
  * MetricsDashboard component displays real-time simulation metrics
  * Shows key statistics and time series charts
  */
-export function MetricsDashboard({ metrics, currentTime }: MetricsDashboardProps) {
+export function MetricsDashboard({
+  metrics,
+  currentTime,
+}: MetricsDashboardProps) {
   const formatTime = (hours: number): string => {
     const h = Math.floor(hours);
     return `${h}h`;
@@ -34,55 +37,104 @@ export function MetricsDashboard({ metrics, currentTime }: MetricsDashboardProps
   };
 
   return (
-    <div className="bg-white rounded-xl p-6 shadow-soft" data-testid="metrics-dashboard">
+    <div
+      className="bg-white rounded-xl p-6 shadow-soft"
+      data-testid="metrics-dashboard"
+    >
       <div className="flex justify-between items-center mb-6 pb-4 border-b-2 border-gray-100 md:flex-col md:items-start md:gap-3">
-        <h3 className="m-0 text-gray-800 text-2xl md:text-xl">Simulation Metrics</h3>
-        <span className="bg-gradient-primary text-white px-4 py-2 rounded-full font-semibold text-sm" data-testid="current-time">
+        <h3 className="m-0 text-gray-800 text-2xl md:text-xl">
+          Simulation Metrics
+        </h3>
+        <span
+          className="bg-gradient-primary text-white px-4 py-2 rounded-full font-semibold text-sm"
+          data-testid="current-time"
+        >
           Time: {formatTime(currentTime)}
         </span>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 mb-8 md:grid-cols-1" data-testid="metrics-grid">
-        <div className="bg-gradient-primary rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-white" data-testid="metric-active-transfers">
+      <div
+        className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 mb-8 md:grid-cols-1"
+        data-testid="metrics-grid"
+      >
+        <div
+          className="bg-gradient-primary rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-white"
+          data-testid="metric-active-transfers"
+        >
           <div className="text-[2.5rem] leading-none opacity-90">🚁</div>
           <div className="flex-1">
-            <div className="text-[1.75rem] font-bold leading-tight mb-1" data-testid="metric-value">{metrics.activeTransfers}</div>
-            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">Active Transfers</div>
+            <div
+              className="text-[1.75rem] font-bold leading-tight mb-1"
+              data-testid="metric-value"
+            >
+              {metrics.activeTransfers}
+            </div>
+            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">
+              Active Transfers
+            </div>
           </div>
         </div>
 
-        <div className="bg-gradient-success rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-gray-800" data-testid="metric-completed">
+        <div
+          className="bg-gradient-success rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-gray-800"
+          data-testid="metric-completed"
+        >
           <div className="text-[2.5rem] leading-none opacity-90">✓</div>
           <div className="flex-1">
-            <div className="text-[1.75rem] font-bold leading-tight mb-1" data-testid="metric-value">{metrics.completedTransfers}</div>
-            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">Completed</div>
+            <div
+              className="text-[1.75rem] font-bold leading-tight mb-1"
+              data-testid="metric-value"
+            >
+              {metrics.completedTransfers}
+            </div>
+            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">
+              Completed
+            </div>
           </div>
         </div>
 
-        <div className="bg-gradient-warning rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-gray-800" data-testid="metric-wait-time">
+        <div
+          className="bg-gradient-warning rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-gray-800"
+          data-testid="metric-wait-time"
+        >
           <div className="text-[2.5rem] leading-none opacity-90">⏱</div>
           <div className="flex-1">
-            <div className="text-[1.75rem] font-bold leading-tight mb-1" data-testid="metric-value">
+            <div
+              className="text-[1.75rem] font-bold leading-tight mb-1"
+              data-testid="metric-value"
+            >
               {formatDuration(metrics.averageWaitTime)}
             </div>
-            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">Avg Wait Time</div>
+            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">
+              Avg Wait Time
+            </div>
           </div>
         </div>
 
-        <div className="bg-gradient-info rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-white" data-testid="metric-transport-time">
+        <div
+          className="bg-gradient-info rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-white"
+          data-testid="metric-transport-time"
+        >
           <div className="text-[2.5rem] leading-none opacity-90">🚑</div>
           <div className="flex-1">
-            <div className="text-[1.75rem] font-bold leading-tight mb-1" data-testid="metric-value">
+            <div
+              className="text-[1.75rem] font-bold leading-tight mb-1"
+              data-testid="metric-value"
+            >
               {formatDuration(metrics.averageTransportTime)}
             </div>
-            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">Avg Transport Time</div>
+            <div className="text-[0.85rem] opacity-90 font-medium uppercase tracking-wide">
+              Avg Transport Time
+            </div>
           </div>
         </div>
       </div>
 
       {metrics.waitTimeSeries.length > 0 && (
         <div className="mt-8 p-4 bg-gray-50 rounded-lg border border-gray-200 md:p-3">
-          <h4 className="m-0 mb-4 text-gray-600 text-lg font-semibold md:text-base">Wait Time Over Time</h4>
+          <h4 className="m-0 mb-4 text-gray-600 text-lg font-semibold md:text-base">
+            Wait Time Over Time
+          </h4>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart
               data={metrics.waitTimeSeries}
@@ -93,21 +145,26 @@ export function MetricsDashboard({ metrics, currentTime }: MetricsDashboardProps
                 dataKey="time"
                 tickFormatter={formatTime}
                 stroke="#666"
-                style={{ fontSize: '0.85rem' }}
+                style={{ fontSize: "0.85rem" }}
               />
               <YAxis
                 stroke="#666"
-                style={{ fontSize: '0.85rem' }}
+                style={{ fontSize: "0.85rem" }}
                 tickFormatter={(value) => `${Math.round(value * 60)}m`}
               />
               <Tooltip
-                formatter={(value: number) => [formatDuration(value), 'Wait Time']}
-                labelFormatter={(label) => `Time: ${formatTime(label as number)}`}
+                formatter={(value: number) => [
+                  formatDuration(value),
+                  "Wait Time",
+                ]}
+                labelFormatter={(label) =>
+                  `Time: ${formatTime(label as number)}`
+                }
                 contentStyle={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                  border: '1px solid #ccc',
-                  borderRadius: '6px',
-                  fontSize: '0.9rem'
+                  backgroundColor: "rgba(255, 255, 255, 0.95)",
+                  border: "1px solid #ccc",
+                  borderRadius: "6px",
+                  fontSize: "0.9rem",
                 }}
               />
               <Legend />
@@ -127,7 +184,9 @@ export function MetricsDashboard({ metrics, currentTime }: MetricsDashboardProps
 
       {metrics.transportTimeSeries.length > 0 && (
         <div className="mt-8 p-4 bg-gray-50 rounded-lg border border-gray-200 md:p-3">
-          <h4 className="m-0 mb-4 text-gray-600 text-lg font-semibold md:text-base">Transport Time Over Time</h4>
+          <h4 className="m-0 mb-4 text-gray-600 text-lg font-semibold md:text-base">
+            Transport Time Over Time
+          </h4>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart
               data={metrics.transportTimeSeries}
@@ -138,21 +197,26 @@ export function MetricsDashboard({ metrics, currentTime }: MetricsDashboardProps
                 dataKey="time"
                 tickFormatter={formatTime}
                 stroke="#666"
-                style={{ fontSize: '0.85rem' }}
+                style={{ fontSize: "0.85rem" }}
               />
               <YAxis
                 stroke="#666"
-                style={{ fontSize: '0.85rem' }}
+                style={{ fontSize: "0.85rem" }}
                 tickFormatter={(value) => `${Math.round(value * 60)}m`}
               />
               <Tooltip
-                formatter={(value: number) => [formatDuration(value), 'Transport Time']}
-                labelFormatter={(label) => `Time: ${formatTime(label as number)}`}
+                formatter={(value: number) => [
+                  formatDuration(value),
+                  "Transport Time",
+                ]}
+                labelFormatter={(label) =>
+                  `Time: ${formatTime(label as number)}`
+                }
                 contentStyle={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                  border: '1px solid #ccc',
-                  borderRadius: '6px',
-                  fontSize: '0.9rem'
+                  backgroundColor: "rgba(255, 255, 255, 0.95)",
+                  border: "1px solid #ccc",
+                  borderRadius: "6px",
+                  fontSize: "0.9rem",
                 }}
               />
               <Legend />
