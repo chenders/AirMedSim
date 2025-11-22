@@ -6,7 +6,7 @@ Inter-hospital patient transfer simulation system optimizing coordination strate
 
 ## Tech Stack
 
-- **Backend**: Python 3.13, SimPy (discrete event simulation), FastAPI, SQLAlchemy (async), PostgreSQL
+- **Backend**: Python 3.12, SimPy (discrete event simulation), FastAPI, SQLAlchemy (async), PostgreSQL
 - **Frontend**: React, TypeScript, @vis.gl/react-google-maps, deck.gl
 - **Infrastructure**: Docker, OSRM (routing), Poetry (Python deps), npm (frontend deps)
 - **Testing**: pytest, pytest-asyncio, React Testing Library, Playwright

@@ -52,7 +52,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: '3.12'
 
       - name: Install Poetry
         uses: snok/install-poetry@v1
@@ -76,9 +76,9 @@ jobs:
             .venv
             ~/.cache/pypoetry
             ~/.cache/pip
-          key: poetry-${{ runner.os }}-py3.13-${{ hashFiles('**/poetry.lock') }}
+          key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
           restore-keys: |
-            poetry-${{ runner.os }}-py3.13-
+            poetry-${{ runner.os }}-py3.12-
             poetry-${{ runner.os }}-
 
       - name: Install dependencies
@@ -138,7 +138,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.13'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -161,9 +161,9 @@ jobs:
           .venv
           ~/.cache/pypoetry
           ~/.cache/pip
-        key: poetry-${{ runner.os }}-py3.13-${{ hashFiles('**/poetry.lock') }}
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
         restore-keys: |
-          poetry-${{ runner.os }}-py3.13-
+          poetry-${{ runner.os }}-py3.12-
           poetry-${{ runner.os }}-
 
     - name: Install dependencies
@@ -226,7 +226,7 @@ jobs:
     strategy:
       matrix:
         # Only test primary version on PRs, full matrix on main branch
-        python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.13"]') || fromJSON('["3.11", "3.12", "3.13"]') }}
+        python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.12"]') || fromJSON('["3.11", "3.12", "3.12"]') }}
       fail-fast: false
 
     steps:
@@ -275,7 +275,7 @@ jobs:
       run: poetry run pytest tests/unit/ -n auto -v --cov=src/airmedsim --cov-report=xml --cov-report=term
 
     - name: Upload coverage to Codecov
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.12'
       uses: codecov/codecov-action@v4
       with:
         file: ./coverage.xml
@@ -299,7 +299,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.13'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -322,9 +322,9 @@ jobs:
           .venv
           ~/.cache/pypoetry
           ~/.cache/pip
-        key: poetry-${{ runner.os }}-py3.13-${{ hashFiles('**/poetry.lock') }}
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
         restore-keys: |
-          poetry-${{ runner.os }}-py3.13-
+          poetry-${{ runner.os }}-py3.12-
           poetry-${{ runner.os }}-
 
     - name: Install dependencies
@@ -357,7 +357,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.13'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -380,9 +380,9 @@ jobs:
           web/backend/.venv
           ~/.cache/pypoetry
           ~/.cache/pip
-        key: poetry-backend-${{ runner.os }}-py3.13-${{ hashFiles('web/backend/poetry.lock') }}
+        key: poetry-backend-${{ runner.os }}-py3.12-${{ hashFiles('web/backend/poetry.lock') }}
         restore-keys: |
-          poetry-backend-${{ runner.os }}-py3.13-
+          poetry-backend-${{ runner.os }}-py3.12-
           poetry-backend-${{ runner.os }}-
 
     - name: Install dependencies
@@ -470,7 +470,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.13'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -493,9 +493,9 @@ jobs:
           .venv
           ~/.cache/pypoetry
           ~/.cache/pip
-        key: poetry-${{ runner.os }}-py3.13-${{ hashFiles('**/poetry.lock') }}
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
         restore-keys: |
-          poetry-${{ runner.os }}-py3.13-
+          poetry-${{ runner.os }}-py3.12-
           poetry-${{ runner.os }}-
 
     - name: Install dependencies
@@ -531,7 +531,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.13'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -566,7 +566,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.13'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -589,9 +589,9 @@ jobs:
           .venv
           ~/.cache/pypoetry
           ~/.cache/pip
-        key: poetry-${{ runner.os }}-py3.13-${{ hashFiles('**/poetry.lock') }}
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
         restore-keys: |
-          poetry-${{ runner.os }}-py3.13-
+          poetry-${{ runner.os }}-py3.12-
           poetry-${{ runner.os }}-
 
     - name: Install dependencies

@@ -255,7 +255,7 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 
 ## Notes
 
-- This is a Python 3.13 project
+- This is a Python 3.12 project
 - Virtual environment is located in .venv/
 - Whenever you add a new feature, add tests for it
 - Use session fixtures in pytests for anything that would slow down tests to use every time, as long as it doesn't compromise the test quality
