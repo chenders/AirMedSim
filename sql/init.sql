@@ -66,7 +66,7 @@ CREATE INDEX IF NOT EXISTS idx_simulation_results_run_id ON simulation_results (
 CREATE TABLE IF NOT EXISTS transfer_events (
     id SERIAL PRIMARY KEY,
     run_id INTEGER REFERENCES simulation_runs(id) ON DELETE CASCADE,
-    transfer_id VARCHAR(50) NOT NULL,
+    transfer_id VARCHAR(50),  -- Nullable: some events occur before transfer is created
     event_type VARCHAR(50) NOT NULL,
     timestamp FLOAT NOT NULL,
     from_hospital_id VARCHAR(20) REFERENCES hospitals(cms_id),
