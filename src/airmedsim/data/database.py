@@ -591,6 +591,349 @@ class AirMedSimDatabase:
         logger.info(f"Retrieved {len(events)} events for run {run_id}")
         return events
 
+    async def upsert_ambulance_provider(
+        self,
+        name: str,
+        agency_type: str,
+        base_hospital_id: str,
+        total_vehicles: int = 1,
+        **kwargs,
+    ) -> int:
+        """
+        Insert or update an ambulance provider.
+
+        Args:
+            name: Provider name
+            agency_type: Type (BLS, ALS, CCT, Air)
+            base_hospital_id: Base hospital CMS ID
+            total_vehicles: Number of vehicles
+            **kwargs: Additional optional fields (service_area_geom, avg_speed_kmh, etc.)
+
+        Returns:
+            Provider ID
+        """
+        async with self.engine.begin() as conn:
+            query = text(
+                """
+                INSERT INTO ambulance_providers (
+                    name, agency_type, base_hospital_id, total_vehicles,
+                    available_vehicles, avg_speed_kmh, max_range_km,
+                    operating_hours, contact_phone, contact_email, is_active
+                ) VALUES (
+                    :name, :agency_type, :base_hospital_id, :total_vehicles,
+                    :available_vehicles, :avg_speed_kmh, :max_range_km,
+                    :operating_hours, :contact_phone, :contact_email, :is_active
+                )
+                ON CONFLICT (id) DO UPDATE SET
+                    name = EXCLUDED.name,
+                    agency_type = EXCLUDED.agency_type,
+                    base_hospital_id = EXCLUDED.base_hospital_id,
+                    total_vehicles = EXCLUDED.total_vehicles,
+                    available_vehicles = EXCLUDED.available_vehicles,
+                    avg_speed_kmh = EXCLUDED.avg_speed_kmh,
+                    max_range_km = EXCLUDED.max_range_km,
+                    operating_hours = EXCLUDED.operating_hours,
+                    contact_phone = EXCLUDED.contact_phone,
+                    contact_email = EXCLUDED.contact_email,
+                    is_active = EXCLUDED.is_active,
+                    updated_at = CURRENT_TIMESTAMP
+                RETURNING id
+            """
+            )
+
+            result = await conn.execute(
+                query,
+                {
+                    "name": name,
+                    "agency_type": agency_type,
+                    "base_hospital_id": base_hospital_id,
+                    "total_vehicles": total_vehicles,
+                    "available_vehicles": kwargs.get(
+                        "available_vehicles", total_vehicles
+                    ),
+                    "avg_speed_kmh": kwargs.get("avg_speed_kmh", 80.0),
+                    "max_range_km": kwargs.get("max_range_km"),
+                    "operating_hours": kwargs.get("operating_hours", "24/7"),
+                    "contact_phone": kwargs.get("contact_phone"),
+                    "contact_email": kwargs.get("contact_email"),
+                    "is_active": kwargs.get("is_active", True),
+                },
+            )
+            provider_id = result.fetchone()[0]
+            logger.info(f"Upserted ambulance provider {provider_id}: {name}")
+            return provider_id
+
+    async def get_ambulance_providers(
+        self, agency_type: Optional[str] = None, is_active: bool = True
+    ) -> List[Dict[str, Any]]:
+        """
+        Get ambulance providers.
+
+        Args:
+            agency_type: Optional filter by type (BLS, ALS, CCT, Air)
+            is_active: Only return active providers
+
+        Returns:
+            List of provider dictionaries
+        """
+        query = """
+            SELECT id, name, agency_type, base_hospital_id, total_vehicles,
+                   available_vehicles, avg_speed_kmh, max_range_km, operating_hours,
+                   contact_phone, contact_email, is_active
+            FROM ambulance_providers
+            WHERE is_active = :is_active
+        """
+        params = {"is_active": is_active}
+
+        if agency_type:
+            query += " AND agency_type = :agency_type"
+            params["agency_type"] = agency_type
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        providers = []
+        for row in rows:
+            providers.append(
+                {
+                    "id": row[0],
+                    "name": row[1],
+                    "agency_type": row[2],
+                    "base_hospital_id": row[3],
+                    "total_vehicles": row[4],
+                    "available_vehicles": row[5],
+                    "avg_speed_kmh": row[6],
+                    "max_range_km": row[7],
+                    "operating_hours": row[8],
+                    "contact_phone": row[9],
+                    "contact_email": row[10],
+                    "is_active": row[11],
+                }
+            )
+
+        return providers
+
+    async def save_transfer_state_transition(
+        self,
+        run_id: int,
+        transfer_id: str,
+        from_state: str,
+        to_state: str,
+        duration_seconds: float,
+        timestamp: float,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """
+        Record a state transition for a transfer.
+
+        Args:
+            run_id: Simulation run ID
+            transfer_id: Transfer identifier
+            from_state: Starting state
+            to_state: Ending state
+            duration_seconds: Time spent in from_state
+            timestamp: Simulation time of transition
+            metadata: Optional additional data
+        """
+        import json
+
+        async with self.engine.begin() as conn:
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO transfer_states (
+                        run_id, transfer_id, from_state, to_state,
+                        duration_seconds, timestamp, metadata
+                    ) VALUES (
+                        :run_id, :transfer_id, :from_state, :to_state,
+                        :duration_seconds, :timestamp, :metadata::jsonb
+                    )
+                """
+                ),
+                {
+                    "run_id": run_id,
+                    "transfer_id": transfer_id,
+                    "from_state": from_state,
+                    "to_state": to_state,
+                    "duration_seconds": duration_seconds,
+                    "timestamp": timestamp,
+                    "metadata": json.dumps(metadata) if metadata else None,
+                },
+            )
+
+    async def get_transfer_states(
+        self, run_id: int, transfer_id: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Get transfer state transitions for a run.
+
+        Args:
+            run_id: Simulation run ID
+            transfer_id: Optional specific transfer ID
+
+        Returns:
+            List of state transition dictionaries
+        """
+        query = """
+            SELECT transfer_id, from_state, to_state, duration_seconds,
+                   timestamp, metadata
+            FROM transfer_states
+            WHERE run_id = :run_id
+        """
+        params = {"run_id": run_id}
+
+        if transfer_id:
+            query += " AND transfer_id = :transfer_id"
+            params["transfer_id"] = transfer_id
+
+        query += " ORDER BY timestamp ASC"
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        states = []
+        for row in rows:
+            states.append(
+                {
+                    "transfer_id": row[0],
+                    "from_state": row[1],
+                    "to_state": row[2],
+                    "duration_seconds": row[3],
+                    "timestamp": row[4],
+                    "metadata": row[5] if row[5] else {},
+                }
+            )
+
+        return states
+
+    async def refresh_materialized_views(self, view_name: Optional[str] = None) -> None:
+        """
+        Refresh materialized views for updated KPI data.
+
+        Args:
+            view_name: Specific view to refresh, or None to refresh all
+
+        Note: REFRESH MATERIALIZED VIEW locks the view briefly. Use CONCURRENTLY
+              in production for non-blocking refreshes (requires unique index).
+        """
+        views = [
+            "mv_simulation_kpis",
+            "mv_hospital_utilization",
+            "mv_hourly_metrics",
+            "mv_route_performance",
+        ]
+
+        if view_name:
+            views = [view_name]
+
+        async with self.engine.begin() as conn:
+            for view in views:
+                # Use CONCURRENTLY to avoid locking (requires unique index)
+                await conn.execute(
+                    text(f"REFRESH MATERIALIZED VIEW CONCURRENTLY {view}")
+                )
+                logger.info(f"Refreshed materialized view: {view}")
+
+    async def get_simulation_kpis(
+        self, run_id: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Get KPI summary from materialized view (fast).
+
+        Args:
+            run_id: Optional specific run ID
+
+        Returns:
+            List of KPI dictionaries
+        """
+        query = """
+            SELECT run_id, config_name, dispatch_strategy, started_at, completed_at,
+                   status, total_transfers, avg_total_time_minutes,
+                   median_total_time_minutes, completed_count, failed_count,
+                   critical_count, urgent_count, stable_count
+            FROM mv_simulation_kpis
+        """
+
+        params = {}
+        if run_id:
+            query += " WHERE run_id = :run_id"
+            params["run_id"] = run_id
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        kpis = []
+        for row in rows:
+            kpis.append(
+                {
+                    "run_id": row[0],
+                    "config_name": row[1],
+                    "dispatch_strategy": row[2],
+                    "started_at": row[3].isoformat() if row[3] else None,
+                    "completed_at": row[4].isoformat() if row[4] else None,
+                    "status": row[5],
+                    "total_transfers": row[6],
+                    "avg_total_time_minutes": row[7],
+                    "median_total_time_minutes": row[8],
+                    "completed_count": row[9],
+                    "failed_count": row[10],
+                    "critical_count": row[11],
+                    "urgent_count": row[12],
+                    "stable_count": row[13],
+                }
+            )
+
+        return kpis
+
+    async def get_hospital_utilization(
+        self, state: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Get hospital utilization metrics from materialized view.
+
+        Args:
+            state: Optional state filter
+
+        Returns:
+            List of utilization dictionaries
+        """
+        query = """
+            SELECT cms_id, name, city, state, trauma_level,
+                   transfers_from, transfers_to, avg_wait_time_minutes,
+                   simulation_runs_involved
+            FROM mv_hospital_utilization
+        """
+
+        params = {}
+        if state:
+            query += " WHERE state = :state"
+            params["state"] = state
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        utilization = []
+        for row in rows:
+            utilization.append(
+                {
+                    "cms_id": row[0],
+                    "name": row[1],
+                    "city": row[2],
+                    "state": row[3],
+                    "trauma_level": row[4],
+                    "transfers_from": row[5],
+                    "transfers_to": row[6],
+                    "avg_wait_time_minutes": row[7],
+                    "simulation_runs_involved": row[8],
+                }
+            )
+
+        return utilization
+
     async def close(self):
         """Close database connections."""
         await self.engine.dispose()
