@@ -38,7 +38,7 @@ app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(RequestIDMiddleware)
 
 # Global database instance
-db: AirMedSimDatabase = None
+db: AirMedSimDatabase | None = None
 
 # Enable CORS for frontend
 app.add_middleware(
