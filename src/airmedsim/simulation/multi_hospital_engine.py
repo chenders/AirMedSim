@@ -36,6 +36,7 @@ class TransferOrigin:
 
     location: Location
     name: str
+    id: Optional[str] = None  # CMS ID or other identifier
     arrival_rate_per_hour: float = 0.5  # Lower rate for individual origins
 
 
@@ -149,6 +150,7 @@ class MultiHospitalSimulation:
                         id=origin_config["id"],  # Set ID for cache lookups
                     ),
                     name=origin_config["name"],
+                    id=origin_config["id"],  # Set ID for database foreign keys
                     arrival_rate_per_hour=origin_config.get("arrival_rate", 0.5),
                 )
                 self.transfer_origins.append(origin)
@@ -170,6 +172,7 @@ class MultiHospitalSimulation:
                 origin = TransferOrigin(
                     location=hospital.location,
                     name=hospital.name,
+                    id=hospital.id,  # Use hospital ID for database foreign keys
                     arrival_rate_per_hour=base_rate,
                 )
                 self.transfer_origins.append(origin)
@@ -218,7 +221,8 @@ class MultiHospitalSimulation:
                 "patient_arrival",
                 timestamp=self.env.now,
                 patient_id=patient.id,
-                origin=origin.name,
+                origin=origin.id or origin.name,  # Use ID if available
+                origin_name=origin.name,  # Keep name for display
                 priority=patient.priority.name,
                 condition=patient.condition,
             )
@@ -301,8 +305,10 @@ class MultiHospitalSimulation:
                 timestamp=dispatch_time,
                 transfer_id=transfer.id,
                 ambulance_id=ambulance.id,
-                origin=origin.name,
-                destination=destination.name,
+                origin=origin.id or origin.name,  # Use ID if available, fallback to name
+                destination=destination.id,  # Hospital ID for database foreign key
+                origin_name=origin.name,  # Keep name for display purposes
+                destination_name=destination.name,  # Keep name for display purposes
                 origin_lat=origin.location.latitude,
                 origin_lng=origin.location.longitude,
                 destination_lat=destination.location.latitude,
@@ -382,8 +388,10 @@ class MultiHospitalSimulation:
                     wait_time=transfer.get_wait_time(),
                     transport_time=transfer.get_transport_time(),
                     transport_distance_km=route_to_dest.distance_km,
-                    origin=origin.name,
-                    destination=destination.name,
+                    origin=origin.id or origin.name,  # Use ID if available
+                    destination=destination.id,  # Hospital ID for database foreign key
+                    origin_name=origin.name,  # Keep name for display
+                    destination_name=destination.name,  # Keep name for display
                     origin_lat=origin.location.latitude,
                     origin_lng=origin.location.longitude,
                     destination_lat=destination.location.latitude,
