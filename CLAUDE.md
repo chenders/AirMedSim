@@ -169,3 +169,5 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - Make sure all python code is formatted with `black` as the github ci/cd tests will fail otherwise
 - Use session fixtures in pytests for anything that would slow down tests to use every time, as long as it doesn't compromise the test quality
 - Make sure that all frontend code is passing the linter `prettier` since otherwise they will fail github ci/cd tests
+- After completing a feature request, please list the next steps automatically after committing to git
+- Before commits, please make sure documents and tests are up to date

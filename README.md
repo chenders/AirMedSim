@@ -55,6 +55,14 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - **Data validation** ensuring quality and completeness
 - **Caching layer** for optimal performance
 
+### Historical Data Validation
+- **Statistical validation** comparing simulation results to real EMS data
+- **Flexible data import** from CSV/Excel with custom column mapping
+- **NEMSIS-compliant schema** for standardized transfer records
+- **Multiple statistical tests** including Kolmogorov-Smirnov and t-tests
+- **Comprehensive reporting** with validation summaries and detailed metrics
+- **Sample data generation** for testing and demonstration
+
 ## Quick Start
 
 ### Prerequisites
@@ -155,6 +163,24 @@ npm run dev
 - Backend API: http://localhost:8000
 - API Docs: http://localhost:8000/docs
 
+### Running Validation Examples
+
+Validate simulation results against historical EMS data:
+
+```bash
+# Run comprehensive validation examples
+poetry run python examples/run_historical_validation.py
+
+# Run sensitivity analysis examples
+poetry run python examples/run_sensitivity_analysis.py
+```
+
+These examples demonstrate:
+- Importing historical transfer data from CSV/Excel
+- Statistical comparison using K-S tests and t-tests
+- Generating validation reports
+- Sensitivity analysis with confidence intervals
+
 ## Project Structure
 
 ```
@@ -162,7 +188,9 @@ AirMedSim/
 ├── src/airmedsim/           # Core simulation engine
 │   ├── simulation/          # Discrete-event simulation logic
 │   ├── data/                # Data loading and processing
-│   └── config/              # Configuration management
+│   ├── validation/          # Historical data validation
+│   ├── analysis/            # Sensitivity analysis and reporting
+│   └── utils/               # Configuration and utilities
 ├── web/                     # Web application
 │   ├── backend/             # FastAPI backend
 │   │   ├── api.py          # API endpoints
@@ -173,6 +201,7 @@ AirMedSim/
 │       │   ├── hooks/      # Custom React hooks
 │       │   └── services/   # API client
 │       └── tests/e2e/      # Playwright E2E tests
+├── examples/                # Example scripts and usage
 ├── data/                    # Data files and cache
 ├── docs/                    # Documentation
 └── outputs/                 # Simulation results
@@ -248,12 +277,14 @@ poetry run pytest tests/integration/ -v
 - Tailwind CSS custom theme
 - E2E test suite with Playwright
 - Comprehensive unit and integration tests
+- Historical data validation with statistical tests
+- Sensitivity analysis framework with confidence intervals
+- Database persistence for simulation results
 
 ### In Progress 🚧
 - Additional coordination strategies
 - Advanced analytics and reporting
 - Performance optimization
-- Comprehensive test coverage
 
 ### Planned 📋
 - Multi-region simulation support
