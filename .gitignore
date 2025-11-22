@@ -89,5 +89,3 @@ compass_artifact_*.md
 
 # Backup files
 *.bak
-
-web/frontend/test-results
