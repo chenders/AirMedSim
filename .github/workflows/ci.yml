@@ -79,10 +79,9 @@ jobs:
       working-directory: web/frontend
       run: npm run format:check
 
-    - name: Lint with ESLint
+    - name: Lint with ESLint (includes unused variable detection)
       working-directory: web/frontend
       run: npm run lint
-      continue-on-error: true
 
     - name: Type check
       working-directory: web/frontend

@@ -120,11 +120,10 @@ test.describe('Ambulance Road Following', () => {
       // Verify non-linear movement (road following)
       // If following roads, the path should not be a perfect straight line
       if (uniquePositions.length >= 3) {
-        // Calculate if positions form a straight line
-        const isLinear = checkIfLinear(uniquePositions);
+        // TODO: Add linearity check once checkIfLinear function is implemented
+        // const isLinear = checkIfLinear(uniquePositions);
+        // expect(isLinear).toBe(false); // Should follow roads, not straight line
 
-        // With road following, positions should NOT be perfectly linear
-        // (This test may need adjustment based on actual route geometry)
         // For now, we just verify that ambulance moved
         expect(uniquePositions.length).toBeGreaterThan(1);
       }

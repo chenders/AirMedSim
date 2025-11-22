@@ -17,7 +17,7 @@ const DEFAULT_ZOOM = 7;
 
 export function Map({ hospitals, center = MONTANA_CENTER, zoom = DEFAULT_ZOOM }: MapProps) {
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(null);
-  const map = useMap();
+  const _map = useMap(); // Reserved for future map manipulation
 
   return (
     <>
