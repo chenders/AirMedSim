@@ -412,8 +412,49 @@ jobs:
         shardIndex: [1, 2]
         shardTotal: [2]
 
+    # Playwright tests need a database for the backend API
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: airmedsim
+          POSTGRES_PASSWORD: airmedsim_test
+          POSTGRES_DB: airmedsim
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
     steps:
     - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+
+    - name: Cache Poetry dependencies (backend)
+      uses: actions/cache@v4
+      with:
+        path: web/backend/.venv
+        key: poetry-backend-${{ runner.os }}-py3.12-${{ hashFiles('web/backend/poetry.lock') }}
+        restore-keys: |
+          poetry-backend-${{ runner.os }}-py3.12-
+
+    - name: Install backend dependencies
+      working-directory: web/backend
+      run: poetry install --no-interaction --no-ansi
+      timeout-minutes: 5
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -422,7 +463,7 @@ jobs:
         cache: 'npm'
         cache-dependency-path: web/frontend/package-lock.json
 
-    - name: Install dependencies
+    - name: Install frontend dependencies
       working-directory: web/frontend
       run: npm ci
 
@@ -444,18 +485,59 @@ jobs:
       working-directory: web/frontend
       run: npm run build
 
-    - name: Upload frontend build
-      uses: actions/upload-artifact@v4
-      with:
-        name: frontend-build-shard-${{ matrix.shardIndex }}
-        path: web/frontend/dist/
-        retention-days: 1
+    - name: Initialize database
+      working-directory: web/backend
+      run: |
+        poetry run alembic upgrade head
+      env:
+        DATABASE_URL: postgresql://airmedsim:airmedsim_test@localhost:5432/airmedsim
+
+    - name: Start backend API
+      working-directory: web/backend
+      run: |
+        poetry run uvicorn api:app --host 0.0.0.0 --port 8000 > backend.log 2>&1 &
+        echo $! > .backend.pid
+        # Wait for backend to be ready
+        for i in {1..30}; do
+          if curl -s http://localhost:8000/api/ > /dev/null; then
+            echo "Backend is ready!"
+            break
+          fi
+          echo "Waiting for backend... ($i/30)"
+          sleep 1
+        done
+      env:
+        DATABASE_URL: postgresql://airmedsim:airmedsim_test@localhost:5432/airmedsim
 
     - name: Run Playwright tests (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
       working-directory: web/frontend
       run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       env:
         CI: true
+
+    - name: Stop backend API
+      if: always()
+      working-directory: web/backend
+      run: |
+        if [ -f .backend.pid ]; then
+          kill $(cat .backend.pid) || true
+          rm .backend.pid
+        fi
+
+    - name: Upload backend logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-logs-shard-${{ matrix.shardIndex }}
+        path: web/backend/backend.log
+        retention-days: 7
+
+    - name: Upload frontend build
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-build-shard-${{ matrix.shardIndex }}
+        path: web/frontend/dist/
+        retention-days: 1
 
     - name: Upload Playwright Report (Shard ${{ matrix.shardIndex }})
       uses: actions/upload-artifact@v4
