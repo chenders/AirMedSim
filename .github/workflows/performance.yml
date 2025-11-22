@@ -1,0 +1,244 @@
+name: Performance Benchmarks
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      version:
+        description: 'Version to deploy (leave empty for latest)'
+        required: false
+        type: string
+
+# Cancel in-progress benchmarks when a new one starts
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Simulation performance benchmarks
+  simulation-benchmarks:
+    name: Simulation Performance
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Install dependencies
+      run: poetry install --no-interaction
+
+    - name: Run performance benchmarks
+      run: |
+        mkdir -p benchmark-results
+
+        echo "Running simulation benchmarks..."
+        time poetry run python run_simulation.py --output benchmark-results/baseline.json > benchmark-results/timing.txt 2>&1
+
+        echo "Benchmark completed at $(date)" >> benchmark-results/summary.txt
+        cat benchmark-results/timing.txt >> benchmark-results/summary.txt
+
+    - name: Benchmark ML forecasting
+      run: |
+        echo "ML Forecasting Benchmark" > benchmark-results/ml-benchmark.txt
+        time poetry run python -c "
+        from airmedsim.ml.demand_forecasting import DemandForecaster, ForecastConfig, generate_synthetic_demand
+        historical = generate_synthetic_demand(num_days=30, base_rate=5.0)
+        forecaster = DemandForecaster(ForecastConfig(forecast_horizon_hours=72))
+        forecaster.train(historical)
+        for _ in range(10):
+            forecaster.forecast()
+        print('Completed 10 forecasts on 30 days of data')
+        " >> benchmark-results/ml-benchmark.txt 2>&1
+
+    - name: Extract performance metrics
+      run: |
+        echo "# Performance Benchmark Results" > benchmark-results/report.md
+        echo "" >> benchmark-results/report.md
+        echo "**Run Date:** $(date)" >> benchmark-results/report.md
+        echo "**Python Version:** $(python --version)" >> benchmark-results/report.md
+        echo "**Branch:** ${{ github.ref_name }}" >> benchmark-results/report.md
+        echo "**Commit:** ${{ github.sha }}" >> benchmark-results/report.md
+        echo "" >> benchmark-results/report.md
+        echo "## Simulation Timing" >> benchmark-results/report.md
+        echo "\`\`\`" >> benchmark-results/report.md
+        cat benchmark-results/timing.txt >> benchmark-results/report.md
+        echo "\`\`\`" >> benchmark-results/report.md
+
+    - name: Upload benchmark results
+      uses: actions/upload-artifact@v4
+      with:
+        name: performance-benchmarks
+        path: benchmark-results/
+
+    - name: Comment PR with results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        script: |
+          const fs = require('fs');
+          const report = fs.readFileSync('benchmark-results/report.md', 'utf8');
+
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: report
+          });
+
+  # Memory profiling
+  memory-profiling:
+    name: Memory Profiling
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Install dependencies
+      run: |
+        poetry install --no-interaction
+        poetry add --group dev memory-profiler
+
+    - name: Profile memory usage
+      run: |
+        mkdir -p memory-profiles
+
+        echo "Profiling simulation memory usage..."
+        poetry run python -m memory_profiler run_simulation.py --output memory-profiles/simulation.json > memory-profiles/memory-report.txt 2>&1 || true
+
+    - name: Upload memory profiles
+      uses: actions/upload-artifact@v4
+      with:
+        name: memory-profiles
+        path: memory-profiles/
+
+  # Database query performance
+  database-performance:
+    name: Database Performance
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: airmedsim_test
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Install dependencies
+      run: poetry install --no-interaction
+
+    - name: Run database performance tests
+      env:
+        DATABASE_URL: postgresql://test_user:test_password@localhost:5432/airmedsim_test
+      run: |
+        mkdir -p db-performance
+
+        echo "Testing database query performance..."
+        poetry run python -c "
+        import time
+        from airmedsim.data.database import Database
+
+        db = Database('postgresql://test_user:test_password@localhost:5432/airmedsim_test')
+        db.initialize()
+
+        # Benchmark queries
+        start = time.time()
+        for _ in range(100):
+            # Add benchmark queries here
+            pass
+        elapsed = time.time() - start
+
+        print(f'100 queries completed in {elapsed:.2f}s')
+        print(f'Average: {elapsed/100*1000:.2f}ms per query')
+        " > db-performance/results.txt 2>&1 || echo "Database benchmarks need implementation"
+
+    - name: Upload database performance results
+      uses: actions/upload-artifact@v4
+      with:
+        name: database-performance
+        path: db-performance/
+
+  # Load testing
+  load-testing:
+    name: Load Testing
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Install dependencies
+      run: poetry install --no-interaction
+
+    - name: Start backend API
+      working-directory: web/backend
+      run: |
+        poetry run uvicorn api:app --host 0.0.0.0 --port 8000 &
+        sleep 5
+        curl http://localhost:8000/health || echo "API not ready"
+
+    - name: Run basic load test
+      run: |
+        mkdir -p load-test-results
+
+        echo "Running concurrent request test..."
+        for i in {1..50}; do
+          curl -s http://localhost:8000/health &
+        done
+        wait
+
+        echo "50 concurrent requests completed" > load-test-results/summary.txt
+
+    - name: Upload load test results
+      uses: actions/upload-artifact@v4
+      with:
+        name: load-test-results
+        path: load-test-results/

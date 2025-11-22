@@ -23,7 +23,7 @@ export function PlaybackControls({
   onPause,
   onReset,
   onSpeedChange,
-  onSeek
+  onSeek,
 }: PlaybackControlsProps) {
   const progressPercent = (currentTime / totalDuration) * 100;
 
@@ -44,7 +44,10 @@ export function PlaybackControls({
   };
 
   return (
-    <div className="bg-gradient-primary p-6 rounded-xl shadow-md text-white mb-6" data-testid="playback-controls">
+    <div
+      className="bg-gradient-primary p-6 rounded-xl shadow-md text-white mb-6"
+      data-testid="playback-controls"
+    >
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap md:flex-col md:items-stretch">
         <div className="flex gap-2 md:justify-center">
           {!isPlaying ? (
@@ -83,7 +86,9 @@ export function PlaybackControls({
         </div>
 
         <div className="flex items-center gap-2 md:justify-center">
-          <label htmlFor="speed-select" className="text-sm font-medium">Speed:</label>
+          <label htmlFor="speed-select" className="text-sm font-medium">
+            Speed:
+          </label>
           <select
             id="speed-select"
             value={speed}
@@ -101,7 +106,10 @@ export function PlaybackControls({
         </div>
       </div>
 
-      <div className="relative h-2 bg-white/20 rounded overflow-hidden" data-testid="timeline">
+      <div
+        className="relative h-2 bg-white/20 rounded overflow-hidden"
+        data-testid="timeline"
+      >
         <input
           type="range"
           min="0"

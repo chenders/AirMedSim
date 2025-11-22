@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Medical helicopter favicon for AirMedSim -->
+
+  <!-- Background circle -->
+  <circle cx="32" cy="32" r="30" fill="#0066cc" stroke="#004499" stroke-width="2"/>
+
+  <!-- Rotor (spinning blade on top) -->
+  <ellipse cx="32" cy="20" rx="18" ry="2" fill="#ffffff" opacity="0.7"/>
+
+  <!-- Helicopter body -->
+  <path d="M 20 26 L 44 26 L 44 34 L 42 38 L 22 38 L 20 34 Z" fill="#ffffff" stroke="#cccccc" stroke-width="0.5"/>
+
+  <!-- Cockpit window -->
+  <path d="M 22 27 L 30 27 L 30 32 L 22 32 Z" fill="#4da6ff" stroke="#0066cc" stroke-width="0.5"/>
+
+  <!-- Medical cross -->
+  <rect x="35" y="28" width="2" height="6" fill="#ff0000"/>
+  <rect x="33" y="30" width="6" height="2" fill="#ff0000"/>
+
+  <!-- Tail -->
+  <path d="M 20 30 L 12 30 L 12 32 L 20 32 Z" fill="#ffffff" stroke="#cccccc" stroke-width="0.5"/>
+
+  <!-- Tail rotor -->
+  <ellipse cx="12" cy="31" rx="1" ry="4" fill="#ffffff" opacity="0.7"/>
+
+  <!-- Skids (landing gear) -->
+  <rect x="22" y="40" width="2" height="4" fill="#666666"/>
+  <rect x="40" y="40" width="2" height="4" fill="#666666"/>
+  <rect x="20" y="43" width="8" height="1.5" fill="#666666" rx="0.5"/>
+  <rect x="36" y="43" width="8" height="1.5" fill="#666666" rx="0.5"/>
+
+  <!-- Motion lines (to suggest movement) -->
+  <line x1="14" y1="20" x2="16" y2="20" stroke="#ffffff" stroke-width="1" opacity="0.5"/>
+  <line x1="48" y1="20" x2="50" y2="20" stroke="#ffffff" stroke-width="1" opacity="0.5"/>
+</svg>

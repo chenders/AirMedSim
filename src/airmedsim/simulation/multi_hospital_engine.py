@@ -7,8 +7,8 @@ multiple hospitals with realistic routing and dispatch algorithms.
 
 import simpy
 import numpy as np
-from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, field
+from typing import List, Dict
+from dataclasses import dataclass
 
 from airmedsim.core.entities import (
     Patient,
@@ -99,7 +99,7 @@ class MultiHospitalSimulation:
         # Set up routing service
         self.routing = get_routing_service(
             osrm_host=self.config.routing.osrm_host,
-            use_osrm=self.config.routing.method == "osrm"
+            use_osrm=self.config.routing.method == "osrm",
         )
 
         # Set up dispatch algorithm
@@ -291,6 +291,11 @@ class MultiHospitalSimulation:
 
             wait_time = dispatch_time - request_time
 
+            # Get route information for visualization (calculate once, use throughout)
+            route_to_dest = self.routing.get_route(
+                origin.location, destination.location, speed_mph=ambulance.speed_mph
+            )
+
             self.metrics.record_event(
                 "ambulance_dispatched",
                 timestamp=dispatch_time,
@@ -302,6 +307,9 @@ class MultiHospitalSimulation:
                 origin_lng=origin.location.longitude,
                 destination_lat=destination.location.latitude,
                 destination_lng=destination.location.longitude,
+                route_geometry=route_to_dest.geometry
+                if hasattr(route_to_dest, "geometry")
+                else None,
                 wait_time=wait_time,
             )
 
@@ -342,10 +350,7 @@ class MultiHospitalSimulation:
             departure_time = self.env.now
             transfer.update_state(TransferState.IN_TRANSIT, departure_time)
 
-            # Travel to destination
-            route_to_dest = self.routing.get_route(
-                origin.location, destination.location, speed_mph=ambulance.speed_mph
-            )
+            # Travel to destination (using route_to_dest calculated earlier)
             yield self.env.timeout(route_to_dest.duration_minutes)
 
             # Arrive at destination

@@ -134,8 +134,8 @@ version:  ## Show current version
 	@poetry version
 
 # Docker commands
-docker-up:  ## Start all Docker services (OSRM)
-	docker compose up -d
+docker-up:  ## Start all Docker services (OSRM, backend, frontend, nginx)
+	docker compose up -d --build
 
 docker-down:  ## Stop all Docker services
 	docker compose down
@@ -149,6 +149,15 @@ docker-restart:  ## Restart Docker services
 docker-ps:  ## Show running Docker containers
 	docker compose ps
 
+docker-logs-backend:  ## Show backend logs
+	docker compose logs -f backend
+
+docker-logs-frontend:  ## Show frontend logs
+	docker compose logs -f frontend
+
+docker-logs-nginx:  ## Show nginx logs
+	docker compose logs -f nginx
+
 # Development server commands
 dev-backend:  ## Start backend development server
 	cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000
@@ -161,17 +170,28 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@echo "Starting AirMedSim Development Environment"
 	@echo "==================================================================="
 	@echo ""
+	@echo "Checking OSRM data..."
+	@if [ ! -f data/osrm/montana-latest.osrm.hsgr ]; then \
+		echo "ERROR: OSRM data not found. Please run 'make setup-osrm' first."; \
+		exit 1; \
+	fi
+	@echo "✓ OSRM data ready"
+	@echo ""
+	@echo "Checking backend dependencies..."
+	@cd web/backend && poetry install --no-interaction > /dev/null 2>&1 || { echo "Failed to install backend dependencies. Run 'cd web/backend && poetry install'"; exit 1; }
+	@echo "✓ Backend dependencies ready"
+	@echo ""
 	@echo "Starting Docker services (OSRM)..."
 	@$(MAKE) docker-up
 	@echo ""
 	@echo "Waiting for OSRM to be ready..."
-	@bash -c 'while ! curl -s http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721 > /dev/null 2>&1; do sleep 1; done'
+	@bash -c 'until curl -sf "http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1; do sleep 1; done'
 	@echo "✓ OSRM routing service ready at http://localhost:5001"
 	@echo ""
 	@echo "Starting backend server in background..."
-	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
-	@echo "Waiting for backend to be ready..."
-	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; done'
+	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid
+	@echo "Waiting for backend to be ready (timeout: 30s)..."
+	@bash -c 'count=0; while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; count=$$((count+1)); if [ $$count -gt 60 ]; then echo "ERROR: Backend failed to start after 30s. Check web/backend/backend.log"; cat web/backend/backend.log 2>/dev/null; exit 1; fi; done'
 	@echo "✓ Backend API ready at http://localhost:8000"
 	@echo ""
 	@echo "==================================================================="

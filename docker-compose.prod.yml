@@ -1,0 +1,173 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database for hospital data and simulation results
+  postgres:
+    image: postgres:16-alpine
+    container_name: airmedsim-db-prod
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    environment:
+      - POSTGRES_DB=${DB_NAME:-airmedsim}
+      - POSTGRES_USER=${DB_USER:-airmedsim}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}  # Required, no default
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-airmedsim}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - airmedsim-prod
+    # Production resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # OSRM routing service for Montana
+  osrm-montana:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    container_name: airmedsim-osrm-prod
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data/osrm:/data:ro  # Read-only in production
+    command: osrm-routed --algorithm ch /data/montana-latest.osrm --max-table-size 10000
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5000/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - airmedsim-prod
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+
+  # Backend API service
+  backend:
+    build:
+      context: ./web/backend
+      dockerfile: Dockerfile  # Production dockerfile (to be created)
+    container_name: airmedsim-backend-prod
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data:ro
+      - ./configs:/configs:ro
+    environment:
+      - OSRM_URL=http://osrm-montana:5000
+      - DATABASE_URL=postgresql://${DB_USER:-airmedsim}:${DB_PASSWORD}@postgres:5432/${DB_NAME:-airmedsim}
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - SERVICE_NAME=airmedsim-backend
+      - WORKERS=${BACKEND_WORKERS:-4}
+      # Database connection pool settings (production)
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-10}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-20}
+      - DB_POOL_TIMEOUT=${DB_POOL_TIMEOUT:-30}
+      - DB_POOL_RECYCLE=${DB_POOL_RECYCLE:-3600}
+      - DB_POOL_PRE_PING=${DB_POOL_PRE_PING:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      osrm-montana:
+        condition: service_healthy
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - airmedsim-prod
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # Frontend service
+  frontend:
+    build:
+      context: ./web/frontend
+      dockerfile: Dockerfile  # Production dockerfile (to be created)
+      args:
+        - VITE_GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+    container_name: airmedsim-frontend-prod
+    restart: always
+    networks:
+      - airmedsim-prod
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  # Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: airmedsim-nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro  # SSL certificates
+      - nginx_cache:/var/cache/nginx
+    depends_on:
+      - frontend
+      - backend
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - airmedsim-prod
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+networks:
+  airmedsim-prod:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  postgres_data_prod:
+    driver: local
+  nginx_cache:
+    driver: local

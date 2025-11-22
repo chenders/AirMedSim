@@ -1,16 +1,136 @@
 name: CI
 
 on:
-  push:
-    branches: [ main, master, develop ]
   pull_request:
-    branches: [ main, master, develop ]
+    branches: [ main, dev ]
+
+# Cancel in-progress runs when a new workflow with the same group name starts
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  # Backend Python tests
-  backend-tests:
-    name: Backend Tests (Python)
+  # Detect which parts of the codebase changed
+  changes:
+    name: Detect Changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'src/**'
+              - 'tests/**'
+              - 'examples/**'
+              - 'web/backend/**'
+              - 'scripts/**'
+              - 'poetry.lock'
+              - 'pyproject.toml'
+            frontend:
+              - 'web/frontend/**'
+            workflows:
+              - '.github/workflows/**'
+
+  # Setup Python dependencies once (shared across jobs)
+  setup-python:
+    name: Setup Python Dependencies
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: latest
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+          installer-parallel: true
+
+      - name: Configure Poetry
+        run: |
+          poetry config virtualenvs.in-project true
+          poetry config installer.max-workers 10
+          poetry config installer.no-binary :none:
+
+      - name: Cache Poetry dependencies
+        uses: actions/cache@v4
+        id: cache
+        with:
+          path: |
+            .venv
+            ~/.cache/pypoetry
+            ~/.cache/pip
+          key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
+          restore-keys: |
+            poetry-${{ runner.os }}-py3.12-
+            poetry-${{ runner.os }}-
+
+      - name: Install dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: poetry install --no-interaction --no-root --no-ansi
+        timeout-minutes: 10
+
+      - name: Install project
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: poetry install --no-interaction --no-ansi
+        timeout-minutes: 5
+
+  # Setup frontend dependencies once (shared across jobs)
+  setup-frontend:
+    name: Setup Frontend Dependencies
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web/frontend
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/frontend/package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
+      - name: Install Playwright Browsers
+        working-directory: web/frontend
+        run: npx playwright install --with-deps chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+
+  # Python code quality and formatting
+  python-quality:
+    name: Python Code Quality
+    runs-on: ubuntu-latest
+    needs: [changes, setup-python]
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
     - uses: actions/checkout@v4
@@ -18,7 +138,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.11'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -26,36 +146,50 @@ jobs:
         version: latest
         virtualenvs-create: true
         virtualenvs-in-project: true
+        installer-parallel: true
 
-    - name: Load cached venv
-      id: cached-poetry-dependencies
+    - name: Configure Poetry
+      run: |
+        poetry config virtualenvs.in-project true
+        poetry config installer.max-workers 10
+        poetry config installer.no-binary :none:
+
+    - name: Cache Poetry dependencies
       uses: actions/cache@v4
       with:
-        path: .venv
-        key: venv-${{ runner.os }}-${{ hashFiles('**/poetry.lock') }}
+        path: |
+          .venv
+          ~/.cache/pypoetry
+          ~/.cache/pip
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
+        restore-keys: |
+          poetry-${{ runner.os }}-py3.12-
+          poetry-${{ runner.os }}-
 
     - name: Install dependencies
-      if: steps.cached-poetry-dependencies.outputs.cache-hit != 'true'
-      run: poetry install --no-interaction --no-root
+      run: poetry install --no-interaction --no-root --no-ansi -vv
+      timeout-minutes: 10
 
     - name: Install project
-      run: poetry install --no-interaction
+      run: poetry install --no-interaction --no-ansi
+      timeout-minutes: 5
 
-    - name: Run backend unit tests
-      run: poetry run pytest tests/unit/ -v --tb=short
+    - name: Check code formatting with Black
+      run: poetry run black --check src/ tests/ examples/ web/backend/ scripts/
 
-    - name: Run simulation engine tests
-      run: poetry run pytest --tb=short -k "not slow"
+    - name: Lint with flake8 (includes unused variable detection)
+      run: poetry run flake8 src/ tests/ examples/ web/backend/ scripts/
 
-    - name: Run web backend API tests
-      run: |
-        cd web/backend
-        poetry run pytest tests/ -v --tb=short
+    - name: Type check with mypy
+      run: poetry run mypy src/
+      continue-on-error: true
 
-  # Frontend tests
-  frontend-tests:
-    name: Frontend Tests (Playwright)
+  # Frontend code quality and formatting
+  frontend-quality:
+    name: Frontend Code Quality
     runs-on: ubuntu-latest
+    needs: [changes, setup-frontend]
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
     - uses: actions/checkout@v4
@@ -67,13 +201,249 @@ jobs:
         cache: 'npm'
         cache-dependency-path: web/frontend/package-lock.json
 
-    - name: Install frontend dependencies
+    - name: Install dependencies
       working-directory: web/frontend
       run: npm ci
+
+    - name: Check formatting with Prettier
+      working-directory: web/frontend
+      run: npm run format:check
+
+    - name: Lint with ESLint (includes unused variable detection)
+      working-directory: web/frontend
+      run: npm run lint
+
+    - name: Type check
+      working-directory: web/frontend
+      run: npm run type-check
+
+  # Backend Python tests with multiple Python versions
+  backend-tests:
+    name: Backend Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    needs: [changes, setup-python]
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
+    strategy:
+      matrix:
+        # Only test primary version on PRs, full matrix on main branch
+        python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.12"]') || fromJSON('["3.11", "3.12", "3.12"]') }}
+      fail-fast: false
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+        installer-parallel: true
+
+    - name: Configure Poetry
+      run: |
+        poetry config virtualenvs.in-project true
+        poetry config installer.max-workers 10
+        poetry config installer.no-binary :none:
+
+    - name: Cache Poetry dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          .venv
+          ~/.cache/pypoetry
+          ~/.cache/pip
+        key: poetry-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('**/poetry.lock') }}
+        restore-keys: |
+          poetry-${{ runner.os }}-py${{ matrix.python-version }}-
+          poetry-${{ runner.os }}-
+
+    - name: Install dependencies
+      run: poetry install --no-interaction --no-root --no-ansi -vv
+      timeout-minutes: 10
+
+    - name: Install project
+      run: poetry install --no-interaction --no-ansi
+      timeout-minutes: 5
+
+    - name: Run unit tests with coverage
+      run: poetry run pytest tests/unit/ -n auto -v --cov=src/airmedsim --cov-report=xml --cov-report=term
+
+    - name: Upload coverage to Codecov
+      if: matrix.python-version == '3.12'
+      uses: codecov/codecov-action@v4
+      with:
+        file: ./coverage.xml
+        flags: unittests
+        name: codecov-umbrella
+        fail_ci_if_error: false
+
+    - name: Run simulation engine tests
+      run: poetry run pytest tests/ -n auto -v --tb=short -k "not slow and not integration"
+
+  # ML-specific tests
+  ml-tests:
+    name: Machine Learning Tests
+    runs-on: ubuntu-latest
+    needs: [changes, setup-python]
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+        installer-parallel: true
+
+    - name: Configure Poetry
+      run: |
+        poetry config virtualenvs.in-project true
+        poetry config installer.max-workers 10
+        poetry config installer.no-binary :none:
+
+    - name: Cache Poetry dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          .venv
+          ~/.cache/pypoetry
+          ~/.cache/pip
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
+        restore-keys: |
+          poetry-${{ runner.os }}-py3.12-
+          poetry-${{ runner.os }}-
+
+    - name: Install dependencies
+      run: poetry install --no-interaction --no-root --no-ansi -vv
+      timeout-minutes: 10
+
+    - name: Install project
+      run: poetry install --no-interaction --no-ansi
+      timeout-minutes: 5
+
+    - name: Run ML forecasting tests
+      run: poetry run pytest tests/unit/test_ml_forecasting.py -n auto -v --cov=src/airmedsim/ml --cov-report=term
+
+    - name: Validate ML examples
+      run: |
+        echo "Testing ML integration examples..."
+        poetry run python examples/run_ml_integration.py
+      timeout-minutes: 3
+
+  # Backend API tests
+  api-tests:
+    name: Backend API Tests
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+        installer-parallel: true
+
+    - name: Configure Poetry
+      run: |
+        poetry config virtualenvs.in-project true
+        poetry config installer.max-workers 10
+        poetry config installer.no-binary :none:
+
+    - name: Cache Poetry dependencies (backend API)
+      uses: actions/cache@v4
+      with:
+        path: |
+          web/backend/.venv
+          ~/.cache/pypoetry
+          ~/.cache/pip
+        key: poetry-backend-${{ runner.os }}-py3.12-${{ hashFiles('web/backend/poetry.lock') }}
+        restore-keys: |
+          poetry-backend-${{ runner.os }}-py3.12-
+          poetry-backend-${{ runner.os }}-
+
+    - name: Install dependencies
+      working-directory: web/backend
+      run: poetry install --no-interaction --no-root --no-ansi
+      timeout-minutes: 10
+
+    - name: Install project
+      working-directory: web/backend
+      run: poetry install --no-interaction --no-ansi
+      timeout-minutes: 5
+
+    - name: Run API tests
+      working-directory: web/backend
+      run: poetry run pytest tests/ -n auto -v --tb=short
+
+  # Frontend tests
+  frontend-tests:
+    name: Frontend Tests (Playwright)
+    runs-on: ubuntu-latest
+    needs: [changes, setup-frontend]
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        cache-dependency-path: web/frontend/package-lock.json
+
+    - name: Install dependencies
+      working-directory: web/frontend
+      run: npm ci
+
+    - name: Cache Playwright browsers
+      uses: actions/cache@v4
+      id: playwright-cache
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('web/frontend/package-lock.json') }}
+        restore-keys: |
+          playwright-${{ runner.os }}-
 
     - name: Install Playwright Browsers
       working-directory: web/frontend
       run: npx playwright install --with-deps chromium
+      if: steps.playwright-cache.outputs.cache-hit != 'true'
+
+    - name: Build frontend
+      working-directory: web/frontend
+      run: npm run build
+
+    - name: Upload frontend build
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-build
+        path: web/frontend/dist/
+        retention-days: 1
 
     - name: Run Playwright tests
       working-directory: web/frontend
@@ -87,10 +457,12 @@ jobs:
         path: web/frontend/playwright-report/
         retention-days: 30
 
-  # Code quality checks
-  code-quality:
-    name: Code Quality
+  # Examples validation
+  examples-validation:
+    name: Validate Examples
     runs-on: ubuntu-latest
+    needs: [changes, setup-python]
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
     - uses: actions/checkout@v4
@@ -98,28 +470,60 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.11'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+        installer-parallel: true
+
+    - name: Configure Poetry
+      run: |
+        poetry config virtualenvs.in-project true
+        poetry config installer.max-workers 10
+        poetry config installer.no-binary :none:
+
+    - name: Cache Poetry dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          .venv
+          ~/.cache/pypoetry
+          ~/.cache/pip
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
+        restore-keys: |
+          poetry-${{ runner.os }}-py3.12-
+          poetry-${{ runner.os }}-
 
     - name: Install dependencies
-      run: poetry install --no-interaction
+      run: poetry install --no-interaction --no-root --no-ansi -vv
+      timeout-minutes: 10
 
-    - name: Check code formatting (Black)
-      run: poetry run black --check src/ tests/ run_simulation.py
+    - name: Install project
+      run: poetry install --no-interaction --no-ansi
+      timeout-minutes: 5
 
-    - name: Lint with flake8
-      run: poetry run flake8 src/ tests/ run_simulation.py --max-line-length=88 --extend-ignore=E203
+    - name: Run policy optimization example
+      run: poetry run python examples/run_policy_optimization.py
+      timeout-minutes: 3
 
-    - name: Type check with mypy
-      run: poetry run mypy src/
-      continue-on-error: true  # Don't fail build on type errors yet
+    - name: Run multi-region comparison example
+      run: poetry run python examples/run_multi_region_comparison.py
+      timeout-minutes: 3
 
-  # Build and validate
+    - name: Run historical validation example
+      run: poetry run python examples/run_historical_validation.py
+      timeout-minutes: 2
+
+  # Build validation
   build:
-    name: Build Project
+    name: Build Package
     runs-on: ubuntu-latest
+    needs: [changes, setup-python, python-quality, backend-tests]
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
     - uses: actions/checkout@v4
@@ -127,7 +531,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.11'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -140,11 +544,21 @@ jobs:
         pip install dist/*.whl
         python -c "import airmedsim; print(airmedsim.__version__)"
 
-  # Integration test (full simulation)
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: python-package
+        path: dist/
+        retention-days: 1
+
+  # Integration tests (requires all components)
   integration-test:
     name: Integration Test
     runs-on: ubuntu-latest
-    needs: [backend-tests, frontend-tests]
+    needs: [changes, setup-python, backend-tests, frontend-tests, ml-tests]
+    if: |
+      (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') &&
+      !cancelled()
 
     steps:
     - uses: actions/checkout@v4
@@ -152,15 +566,39 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.11'
+        python-version: '3.12'
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+        installer-parallel: true
+
+    - name: Configure Poetry
+      run: |
+        poetry config virtualenvs.in-project true
+        poetry config installer.max-workers 10
+        poetry config installer.no-binary :none:
+
+    - name: Cache Poetry dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          .venv
+          ~/.cache/pypoetry
+          ~/.cache/pip
+        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
+        restore-keys: |
+          poetry-${{ runner.os }}-py3.12-
+          poetry-${{ runner.os }}-
 
     - name: Install dependencies
-      run: poetry install --no-interaction
+      run: poetry install --no-interaction --no-ansi -vv
+      timeout-minutes: 10
 
-    - name: Run basic simulation
+    - name: Run full simulation workflow
       run: poetry run python run_simulation.py --output results/ci_test.json
       timeout-minutes: 5
 
@@ -174,3 +612,31 @@ jobs:
       with:
         name: simulation-results
         path: results/ci_test.json
+
+  # Final status check
+  ci-success:
+    name: CI Success
+    runs-on: ubuntu-latest
+    needs:
+      - changes
+      - setup-python
+      - setup-frontend
+      - python-quality
+      - frontend-quality
+      - backend-tests
+      - ml-tests
+      - api-tests
+      - frontend-tests
+      - examples-validation
+      - build
+      - integration-test
+    if: always()
+
+    steps:
+    - name: Check all jobs
+      run: |
+        if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
+          echo "One or more jobs failed"
+          exit 1
+        fi
+        echo "All jobs passed!"

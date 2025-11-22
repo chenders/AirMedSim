@@ -55,6 +55,38 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - **Data validation** ensuring quality and completeness
 - **Caching layer** for optimal performance
 
+### Historical Data Validation
+- **Statistical validation** comparing simulation results to real EMS data
+- **Flexible data import** from CSV/Excel with custom column mapping
+- **NEMSIS-compliant schema** for standardized transfer records
+- **Multiple statistical tests** including Kolmogorov-Smirnov and t-tests
+- **Comprehensive reporting** with validation summaries and detailed metrics
+- **Sample data generation** for testing and demonstration
+
+### Multi-Region Support
+- **Region-specific configurations** with unique characteristics and constraints
+- **Comparative analysis** across different geographic areas
+- **Customizable templates** for rural, urban, and hybrid healthcare networks
+- **Demand profiling** with seasonal and time-of-day variations
+- **Operational profiles** capturing terrain, weather, and infrastructure differences
+- **Best practices identification** from top-performing regions
+
+### Policy Optimization
+- **Multi-objective optimization** balancing wait times, utilization, and completion rates
+- **Policy comparison** using designed experiments with statistical rigor
+- **Cost-benefit analysis** with detailed economic breakdowns and ROI calculations
+- **Pareto frontier identification** for trade-off analysis
+- **Automated recommendations** based on performance metrics and objectives
+- **Incremental cost-effectiveness** comparing policies against baselines
+
+### Machine Learning Integration
+- **Demand forecasting** using time-series models (SMA, ETS, ARIMA, LSTM)
+- **Utilization prediction** for ambulances and hospital beds
+- **Optimal resource positioning** with demand-weighted and coverage-optimized strategies
+- **Proactive capacity management** identifying bottlenecks before they occur
+- **Anomaly detection** for unusual demand patterns
+- **Dynamic reallocation** recommendations based on predicted demand
+
 ## Quick Start
 
 ### Prerequisites
@@ -155,6 +187,41 @@ npm run dev
 - Backend API: http://localhost:8000
 - API Docs: http://localhost:8000/docs
 
+### Running Examples
+
+Validate simulation results and compare regions:
+
+```bash
+# Run comprehensive validation examples
+poetry run python examples/run_historical_validation.py
+
+# Run sensitivity analysis examples
+poetry run python examples/run_sensitivity_analysis.py
+
+# Run multi-region comparison examples
+poetry run python examples/run_multi_region_comparison.py
+
+# Run policy optimization examples
+poetry run python examples/run_policy_optimization.py
+
+# Run machine learning integration examples
+poetry run python examples/run_ml_integration.py
+```
+
+These examples demonstrate:
+- Importing historical transfer data from CSV/Excel
+- Statistical comparison using K-S tests and t-tests
+- Generating validation reports
+- Sensitivity analysis with confidence intervals
+- Comparing performance across different regions
+- Identifying best practices from top performers
+- Optimizing coordination policies with multi-objective analysis
+- Economic evaluation with cost-benefit analysis
+- Forecasting patient transfer demand with time-series models
+- Predicting resource utilization to prevent bottlenecks
+- Optimizing ambulance positioning based on predicted demand
+- Proactive vs reactive coordination strategies
+
 ## Project Structure
 
 ```
@@ -162,7 +229,17 @@ AirMedSim/
 ├── src/airmedsim/           # Core simulation engine
 │   ├── simulation/          # Discrete-event simulation logic
 │   ├── data/                # Data loading and processing
-│   └── config/              # Configuration management
+│   ├── validation/          # Historical data validation
+│   ├── analysis/            # Sensitivity analysis and regional comparison
+│   ├── ml/                  # Machine learning for forecasting and optimization
+│   └── utils/               # Configuration and utilities (including region_config)
+├── config/                  # Configuration files
+│   ├── regions/            # Region-specific configurations
+│   │   ├── montana_rural.yaml      # Montana rural network
+│   │   ├── arizona_urban.yaml      # Phoenix metro area
+│   │   ├── template_rural.yaml     # Template for rural regions
+│   │   └── template_urban.yaml     # Template for urban regions
+│   └── montana_simulation.yaml     # Main simulation config
 ├── web/                     # Web application
 │   ├── backend/             # FastAPI backend
 │   │   ├── api.py          # API endpoints
@@ -173,6 +250,7 @@ AirMedSim/
 │       │   ├── hooks/      # Custom React hooks
 │       │   └── services/   # API client
 │       └── tests/e2e/      # Playwright E2E tests
+├── examples/                # Example scripts and usage
 ├── data/                    # Data files and cache
 ├── docs/                    # Documentation
 └── outputs/                 # Simulation results
@@ -248,18 +326,30 @@ poetry run pytest tests/integration/ -v
 - Tailwind CSS custom theme
 - E2E test suite with Playwright
 - Comprehensive unit and integration tests
+- Historical data validation with statistical tests
+- Sensitivity analysis framework with confidence intervals
+- Database persistence for simulation results
+- Multi-region support with comparative analysis
+- Region templates for rural and urban networks
+- Policy optimization with multi-objective analysis
+- Cost-benefit analysis with economic evaluation
+- Machine learning demand forecasting (SMA, ETS, ARIMA)
+- Resource utilization prediction with queueing theory
+- Optimal ambulance positioning with hybrid strategies
+- Proactive capacity management and bottleneck detection
 
 ### In Progress 🚧
-- Additional coordination strategies
+- Advanced LSTM models for complex seasonal patterns
+- Real-time data feeds for live forecasting
+- Anomaly detection for unusual demand patterns
 - Advanced analytics and reporting
 - Performance optimization
-- Comprehensive test coverage
 
 ### Planned 📋
-- Multi-region simulation support
 - What-if scenario analysis
-- Cost-benefit modeling
-- Policy recommendation engine
+- Automated parameter calibration
+- Integration with real-time EMS data feeds
+- ML-enhanced operational dashboard
 
 ## Contributing
 

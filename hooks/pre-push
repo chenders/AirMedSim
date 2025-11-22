@@ -1,0 +1,113 @@
+#!/bin/bash
+# Pre-push hook for AirMedSim
+# Runs flake8 to check code quality before pushing
+# This catches unused variables, style issues, and other code quality problems
+
+set -e
+
+echo "Running pre-push checks..."
+echo ""
+
+# Check if poetry is available
+if ! command -v poetry &> /dev/null; then
+    echo "❌ Poetry not found. Please install Poetry to run pre-push checks."
+    exit 1
+fi
+
+# Run black formatting check
+echo "🔍 Running black formatter check..."
+if poetry run black --check src/ tests/ examples/ web/backend/ scripts/; then
+    echo "✅ Black formatting passed"
+else
+    echo ""
+    echo "❌ Black formatting check failed!"
+    echo ""
+    echo "Files need to be reformatted. Run this command to fix:"
+    echo "  poetry run black src/ tests/ examples/ web/backend/ scripts/"
+    echo ""
+    echo "To bypass this check (not recommended):"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+fi
+
+# Run flake8
+echo "🔍 Running flake8..."
+if poetry run flake8 src/ tests/ examples/ web/backend/ scripts/; then
+    echo "✅ Flake8 passed"
+else
+    echo ""
+    echo "❌ Flake8 failed!"
+    echo ""
+    echo "Please fix the issues above before pushing."
+    echo "Common issues:"
+    echo "  - F841: Unused variable (remove it or prefix with _ to indicate intentionally unused)"
+    echo "  - F401: Unused import (remove it)"
+    echo "  - E501: Line too long (keep lines under 88 characters)"
+    echo ""
+    echo "To bypass this check (not recommended):"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+fi
+
+# Check for unused variables without _ prefix (pyflakes catches what flake8 misses in test files)
+echo "🔍 Checking for unprefixed unused variables..."
+UNUSED_VARS=$(poetry run python -m pyflakes src/ tests/ examples/ scripts/ 2>&1 | grep "assigned to but never used" | grep -v "local variable '_" || true)
+
+if [ -n "$UNUSED_VARS" ]; then
+    echo "⚠️  Found unused variables without underscore prefix:"
+    echo ""
+    echo "$UNUSED_VARS"
+    echo ""
+    echo "❌ Unused variables must be prefixed with _ to indicate they're intentionally unused."
+    echo "Example: Change 'metrics = foo()' to '_metrics = foo()'"
+    echo ""
+    echo "Why: This signals to both tools and reviewers that the variable is intentionally unused."
+    echo ""
+    exit 1
+fi
+echo "✅ No unprefixed unused variables"
+
+# Check for unused imports in test files (pyflakes catches what flake8 allows)
+echo "🔍 Checking for unused imports in test files..."
+UNUSED_IMPORTS=$(poetry run python -m pyflakes tests/ 2>&1 | grep "imported but unused" || true)
+
+if [ -n "$UNUSED_IMPORTS" ]; then
+    echo "⚠️  Found unused imports in test files:"
+    echo ""
+    echo "$UNUSED_IMPORTS"
+    echo ""
+    echo "❌ Unused imports must be removed, even in test files."
+    echo "Example: Remove 'import numpy as np' if numpy is not used"
+    echo ""
+    echo "Note: If an import appears unused but is needed for pytest fixtures,"
+    echo "      add a comment: # noqa: F401 - pytest fixture via dependency injection"
+    echo ""
+    exit 1
+fi
+echo "✅ No unused imports in test files"
+
+# Run mypy for type checking
+echo "🔍 Running mypy type checker..."
+# Focus on critical files first - web/backend (user-facing API)
+if poetry run mypy web/backend/ --no-error-summary 2>&1 | grep -E "error:|Found [1-9]"; then
+    echo ""
+    echo "❌ Mypy type checking failed!"
+    echo ""
+    echo "Please fix the type errors above before pushing."
+    echo "Common issues:"
+    echo "  - Incompatible types in assignment (e.g., 'db: MyClass = None' should be 'db: MyClass | None = None')"
+    echo "  - Missing return type annotations"
+    echo "  - Item 'None' of 'X | None' has no attribute 'Y' (add None check)"
+    echo ""
+    echo "To bypass this check (not recommended):"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+fi
+echo "✅ Mypy type checking passed"
+
+echo ""
+echo "✅ All pre-push checks passed!"
+echo ""

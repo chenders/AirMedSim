@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from "react";
 
 interface ResizablePanelProps {
   children: [React.ReactNode, React.ReactNode];
@@ -8,7 +8,7 @@ interface ResizablePanelProps {
   storageKey?: string;
 }
 
-const STORAGE_KEY_PREFIX = 'resizable-panel-width-';
+const STORAGE_KEY_PREFIX = "resizable-panel-width-";
 
 /**
  * ResizablePanel creates a two-column layout with a draggable divider
@@ -20,7 +20,7 @@ export function ResizablePanel({
   defaultRightWidth = 400,
   minRightWidth = 300,
   maxRightWidth = 800,
-  storageKey = 'default'
+  storageKey = "default",
 }: ResizablePanelProps) {
   // Try to load saved width from localStorage
   const getInitialWidth = () => {
@@ -28,13 +28,17 @@ export function ResizablePanel({
       const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}${storageKey}`);
       if (saved) {
         const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= minRightWidth && parsed <= maxRightWidth) {
+        if (
+          !isNaN(parsed) &&
+          parsed >= minRightWidth &&
+          parsed <= maxRightWidth
+        ) {
           return parsed;
         }
       }
     } catch (e) {
       // localStorage might not be available
-      console.warn('Failed to load panel width from localStorage:', e);
+      console.warn("Failed to load panel width from localStorage:", e);
     }
     return defaultRightWidth;
   };
@@ -46,10 +50,13 @@ export function ResizablePanel({
   // Save width to localStorage whenever it changes
   useEffect(() => {
     try {
-      localStorage.setItem(`${STORAGE_KEY_PREFIX}${storageKey}`, rightWidth.toString());
+      localStorage.setItem(
+        `${STORAGE_KEY_PREFIX}${storageKey}`,
+        rightWidth.toString(),
+      );
     } catch (e) {
       // localStorage might not be available
-      console.warn('Failed to save panel width to localStorage:', e);
+      console.warn("Failed to save panel width to localStorage:", e);
     }
   }, [rightWidth, storageKey]);
 
@@ -65,7 +72,7 @@ export function ResizablePanel({
       // Clamp width between min and max
       const clampedWidth = Math.max(
         minRightWidth,
-        Math.min(maxRightWidth, newRightWidth)
+        Math.min(maxRightWidth, newRightWidth),
       );
 
       setRightWidth(clampedWidth);
@@ -75,12 +82,12 @@ export function ResizablePanel({
       setIsDragging(false);
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
 
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
     };
   }, [isDragging, minRightWidth, maxRightWidth]);
 
@@ -89,16 +96,17 @@ export function ResizablePanel({
   };
 
   return (
-    <div ref={containerRef} className="flex flex-1 gap-0 overflow-hidden h-full">
+    <div
+      ref={containerRef}
+      className="flex flex-1 gap-0 overflow-hidden h-full"
+    >
       {/* Left panel (map) - fills remaining space */}
-      <div className="flex-1 min-w-0 h-full">
-        {children[0]}
-      </div>
+      <div className="flex-1 min-w-0 h-full">{children[0]}</div>
 
       {/* Resize handle */}
       <div
         className={`w-1 h-full cursor-col-resize hover:bg-primary-500 transition-colors relative ${
-          isDragging ? 'bg-primary-500' : 'bg-gray-300'
+          isDragging ? "bg-primary-500" : "bg-gray-300"
         }`}
         onMouseDown={handleMouseDown}
       >

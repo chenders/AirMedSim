@@ -135,13 +135,105 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - Follow PEP 8 conventions
 - Use type hints for function signatures
 - Docstrings for all public functions and classes
-- Maximum line length: 88 characters (Black formatter standard)
+- Maximum line length: 120 characters (flake8 standard, 88 for black)
+
+### Code Quality & Linting
+
+**Python (Flake8)**:
+- Configuration: `.flake8` at project root
+- Enforced checks:
+  - F841: Unused variables (catches `x = foo()` never used)
+  - F401: Unused imports (strict in `src/`, lenient in `tests/`, `examples/`)
+  - E722: Bare except clauses (must specify exception types)
+  - E501: Line too long (120 char limit)
+- Per-file exceptions:
+  - `__init__.py`: Allow F401 (re-exports)
+  - `tests/**/*.py`: Allow F401, F841 (test fixtures, pytest imports)
+  - `examples/*.py`: E501 only (long lines for readability)
+  - `scripts/*.py`: E501 only (long lines for readability)
+- **IMPORTANT - Test file imports**: While F401 is ignored by flake8 in test files for pytest fixtures, **you must still remove genuinely unused imports**. The pre-push hook enforces this with pyflakes. Use `# noqa: F401` only for imports that appear unused but are needed:
+  ```python
+  import pytest  # noqa: F401 - needed for fixture discovery
+  from conftest import some_fixture  # noqa: F401 - pytest fixture via dependency injection
+  ```
+- **IMPORTANT - Unused variables**: Use `_` prefix for intentionally unused variables everywhere (including tests). The pre-push hook enforces this.
+  ```python
+  _metrics = sim.run()  # Only care about side effects, not return value
+  ```
+- Pre-push hook: Automatically runs before `git push` (installed via `scripts/install_git_hooks.sh`)
+  - Runs flake8 (respects config)
+  - Checks for unprefixed unused variables with pyflakes (catches test files)
+  - Checks for unused imports in test files with pyflakes (catches what flake8 allows)
+  - **Runs mypy type checker** (currently checks web/backend/ only)
+- Manual checks:
+  - `poetry run flake8 src/ tests/ examples/ scripts/`
+  - `poetry run mypy web/backend/`
+- CI/CD enforcement: Fails build on critical errors
+
+**Python (Black)**:
+- Auto-formatter for consistent code style
+- Run before committing: `poetry run black src/ tests/ examples/ scripts/`
+- Line length: 88 characters
+- CI/CD check: `poetry run black --check src/ tests/ examples/ scripts/`
+
+**Frontend (Prettier)**:
+- Configuration: Uses project defaults
+- Formats: TypeScript, TSX, JavaScript, JSX, JSON, CSS, Markdown
+- Check formatting: `npm run format:check` (in `web/frontend/`)
+- Auto-fix: `npm run format` (in `web/frontend/`)
+- CI/CD enforcement: Fails build if code not formatted
+
+**Frontend (ESLint)**:
+- Configuration: `web/frontend/eslint.config.js`
+- TypeScript-specific checks via `@typescript-eslint` plugin
+- Enforced rules:
+  - `@typescript-eslint/no-unused-vars`: Catches unused variables and imports (error)
+  - Exception: Variables/parameters prefixed with `_` are allowed
+  - `no-console`: Warns on console.log (allow console.warn, console.error)
+- Per-file exceptions:
+  - Test files (`*.spec.ts`, `*.test.ts`): Allow unused vars, explicit any
+- Manual check: `npm run lint` (in `web/frontend/`)
+- CI/CD enforcement: Fails build on errors
+
+**Frontend (TypeScript)**:
+- Configuration: `tsconfig.app.json`, `tsconfig.node.json`
+- Strict mode enabled: `strict: true`
+- Additional checks:
+  - `noUnusedLocals: true` (catches unused variables)
+  - `noUnusedParameters: true` (catches unused function params)
+  - `noFallthroughCasesInSwitch: true`
+- Type check: `npm run type-check` (in `web/frontend/`)
+- CI/CD enforcement: `tsc -b --noEmit` must pass
+
+**Git Hooks**:
+- Pre-push hook location: `.git/hooks/pre-push`
+- Installation: `bash scripts/install_git_hooks.sh`
+- Runs before allowing push:
+  1. Flake8 (code quality and style)
+  2. Pyflakes (unprefixed unused variables, unused imports in tests)
+  3. **Mypy (type checking on web/backend/)**
+- Override: Not recommended, fix issues instead
+
+**Best Practices**:
+- Run formatters before committing: `poetry run black .` and `npm run format`
+- Fix linting errors immediately: Don't accumulate technical debt
+- Use `_` prefix for intentionally unused variables to signal intent to both tools and reviewers:
+  ```python
+  _result = call_with_side_effects()  # Return value not needed
+  _n, _bins, _patches = ax.hist(data)  # Only care about side effect (plotting)
+  for _i in range(10):  # Loop variable not used
+  ```
+  Note: Flake8's F841 check doesn't always catch tuple unpacking, so this convention is critical
+- Remove imports when removing code: Automated via autoflake for Python
+- Test files can be more lenient, but production code must be strict
 
 ### Testing
 
 - Write unit tests for new functionality
 - Maintain test coverage for critical paths
 - Use pytest as the testing framework
+- Python tests: `poetry run pytest tests/ -v`
+- Frontend E2E tests: `npm test` (requires backend API running)
 
 ### Code Organization
 
@@ -163,9 +255,18 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 
 ## Notes
 
-- This is a Python 3.14 project
+- This is a Python 3.12 project
 - Virtual environment is located in .venv/
 - Whenever you add a new feature, add tests for it
-- Make sure all python code is formatted with `black` as the github ci/cd tests will fail otherwise
 - Use session fixtures in pytests for anything that would slow down tests to use every time, as long as it doesn't compromise the test quality
-- Make sure that all frontend code is passing the linter `prettier` since otherwise they will fail github ci/cd tests
+- After completing a feature request, please list the next steps automatically after committing to git
+- Before commits, please make sure documents and tests are up to date
+
+**Pre-Commit Checklist**:
+1. Run formatters: `poetry run black .` and `cd web/frontend && npm run format`
+2. Run linters: `poetry run flake8 src/` and `npm run lint`
+3. **IMPORTANT - Run type checks**: `poetry run mypy web/backend/` (Python) and `npm run type-check` (frontend)
+4. Run tests: `poetry run pytest tests/` and verify key tests pass
+5. Update documentation if adding new features or changing APIs
+6. Git hooks will automatically run flake8, pyflakes, and mypy on push
+- Whenever you install a new package or modify `pyproject.toml`, make sure to update the `poetry.lock` file by running `poetry lock`

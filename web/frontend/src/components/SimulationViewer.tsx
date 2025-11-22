@@ -1,11 +1,17 @@
-import { Map, AdvancedMarker, InfoWindow, APIProvider } from '@vis.gl/react-google-maps';
-import { useState } from 'react';
-import { PlaybackControls } from './PlaybackControls';
-import { MetricsDashboard } from './MetricsDashboard';
-import { AnimatedAmbulance } from './AnimatedAmbulance';
-import { ResizablePanel } from './ResizablePanel';
-import { useSimulationPlayer } from '../hooks/useSimulationPlayer';
-import type { Hospital, SimulationResults, Ambulance } from '../types';
+import {
+  Map,
+  AdvancedMarker,
+  InfoWindow,
+  APIProvider,
+} from "@vis.gl/react-google-maps";
+import { useState } from "react";
+import { PlaybackControls } from "./PlaybackControls";
+import { MetricsDashboard } from "./MetricsDashboard";
+import { AnimatedAmbulance } from "./AnimatedAmbulance";
+import { EventsPanel } from "./EventsPanel";
+import { ResizablePanel } from "./ResizablePanel";
+import { useSimulationPlayer } from "../hooks/useSimulationPlayer";
+import type { Hospital, SimulationResults, Ambulance } from "../types";
 
 interface SimulationViewerProps {
   results: SimulationResults;
@@ -21,14 +27,14 @@ const DEFAULT_ZOOM = 7;
  * Determine marker color based on hospital type
  */
 function getHospitalColor(hospital: Hospital): string {
-  if (hospital.type === 'Acute Care Hospitals') {
-    return '#ef4444'; // Red for major hospitals
-  } else if (hospital.type === 'Critical Access Hospitals') {
-    return '#3b82f6'; // Blue for rural hospitals
-  } else if (hospital.type.includes('Veterans')) {
-    return '#10b981'; // Green for VA
+  if (hospital.type === "Acute Care Hospitals") {
+    return "#ef4444"; // Red for major hospitals
+  } else if (hospital.type === "Critical Access Hospitals") {
+    return "#3b82f6"; // Blue for rural hospitals
+  } else if (hospital.type.includes("Veterans")) {
+    return "#10b981"; // Green for VA
   } else {
-    return '#8b5cf6'; // Purple for other
+    return "#8b5cf6"; // Purple for other
   }
 }
 
@@ -40,9 +46,11 @@ export function SimulationViewer({
   results,
   hospitals,
   ambulances,
-  onClose
+  onClose,
 }: SimulationViewerProps) {
-  const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(null);
+  const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
+    null,
+  );
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
   const {
@@ -52,25 +60,33 @@ export function SimulationViewer({
     speed,
     ambulances: ambulanceStates,
     metrics,
+    events,
     play,
     pause,
     reset,
     setSpeed,
-    seek
+    seek,
   } = useSimulationPlayer(results, ambulances);
 
   if (!apiKey) {
     return (
       <div className="p-8 text-center bg-yellow-50 border border-yellow-400 rounded-lg m-8">
-        <p className="my-2 text-yellow-800">Error: Google Maps API key not configured.</p>
-        <p className="my-2 text-yellow-800">Please add VITE_GOOGLE_MAPS_API_KEY to your .env.local file.</p>
+        <p className="my-2 text-yellow-800">
+          Error: Google Maps API key not configured.
+        </p>
+        <p className="my-2 text-yellow-800">
+          Please add VITE_GOOGLE_MAPS_API_KEY to your .env.local file.
+        </p>
       </div>
     );
   }
 
   return (
     <APIProvider apiKey={apiKey}>
-      <div className="relative w-full h-screen flex flex-col bg-gray-100" data-testid="simulation-viewer">
+      <div
+        className="relative w-full h-screen flex flex-col bg-gray-100"
+        data-testid="simulation-viewer"
+      >
         {onClose && (
           <button
             className="absolute top-4 right-4 z-[1000] w-10 h-10 rounded-full border-none bg-black/60 text-white text-2xl cursor-pointer flex items-center justify-center transition-all duration-200 ease-in-out shadow-soft hover:bg-black/80 hover:scale-110 md:w-9 md:h-9 md:text-xl md:top-3 md:right-3"
@@ -82,10 +98,19 @@ export function SimulationViewer({
           </button>
         )}
 
-        <div className="bg-gradient-primary text-white px-8 py-6 shadow-soft md:px-4 md:py-4" data-testid="simulation-header">
-          <h2 className="m-0 mb-2 text-[1.75rem] md:text-2xl">Simulation Playback</h2>
-          <p className="m-0 text-[0.95rem] opacity-90 md:text-sm" data-testid="simulation-summary">
-            {results.summary.total_requests} requests | {results.summary.completed} completed
+        <div
+          className="bg-gradient-primary text-white px-8 py-6 shadow-soft md:px-4 md:py-4"
+          data-testid="simulation-header"
+        >
+          <h2 className="m-0 mb-2 text-[1.75rem] md:text-2xl">
+            Simulation Playback
+          </h2>
+          <p
+            className="m-0 text-[0.95rem] opacity-90 md:text-sm"
+            data-testid="simulation-summary"
+          >
+            {results.summary.total_requests} requests |{" "}
+            {results.summary.completed} completed
           </p>
         </div>
 
@@ -98,91 +123,115 @@ export function SimulationViewer({
           >
             <div className="overflow-hidden bg-white h-full">
               <Map
-              defaultCenter={MONTANA_CENTER}
-              defaultZoom={DEFAULT_ZOOM}
-              mapId="montana-simulation-map"
-              disableDefaultUI={false}
-              zoomControl={true}
-              streetViewControl={false}
-              mapTypeControl={false}
-              fullscreenControl={true}
-              style={{ width: '100%', height: '100%' }}
-            >
-            {/* Hospital markers */}
-            {hospitals.map((hospital) => {
-              const color = getHospitalColor(hospital);
-              return (
-                <AdvancedMarker
-                  key={hospital.id}
-                  position={{ lat: hospital.latitude, lng: hospital.longitude }}
-                  onClick={() => setSelectedHospital(hospital)}
-                  title={hospital.name}
-                >
-                  <div
-                    style={{
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      backgroundColor: color,
-                      border: '2px solid white',
-                      cursor: 'pointer',
-                    }}
-                  />
-                </AdvancedMarker>
-              );
-            })}
-
-            {/* Animated ambulance markers */}
-            {Array.from(ambulanceStates.values()).map((ambulanceState) => (
-              <AnimatedAmbulance
-                key={ambulanceState.id}
-                ambulanceState={ambulanceState}
-              />
-            ))}
-
-            {/* Hospital info window */}
-            {selectedHospital && (
-              <InfoWindow
-                position={{
-                  lat: selectedHospital.latitude,
-                  lng: selectedHospital.longitude
-                }}
-                onCloseClick={() => setSelectedHospital(null)}
+                defaultCenter={MONTANA_CENTER}
+                defaultZoom={DEFAULT_ZOOM}
+                mapId="montana-simulation-map"
+                disableDefaultUI={false}
+                zoomControl={true}
+                streetViewControl={false}
+                mapTypeControl={false}
+                fullscreenControl={true}
+                style={{ width: "100%", height: "100%" }}
               >
-                <div className="p-2 max-w-[300px]">
-                  <h3 className="m-0 mb-3 text-gray-800 text-lg">{selectedHospital.name}</h3>
-                  <p className="my-2 text-gray-600 text-sm leading-relaxed"><strong className="text-gray-800">City:</strong> {selectedHospital.city || 'Unknown'}</p>
-                  <p className="my-2 text-gray-600 text-sm leading-relaxed"><strong className="text-gray-800">Type:</strong> {selectedHospital.type}</p>
-                  <p className="my-2 text-gray-600 text-sm leading-relaxed"><strong className="text-gray-800">Beds:</strong> {selectedHospital.total_beds}</p>
-                  <p className="my-2 text-gray-600 text-sm leading-relaxed">
-                    <strong className="text-gray-800">Emergency Services:</strong>{' '}
-                    {selectedHospital.has_emergency ? 'Yes' : 'No'}
-                  </p>
-                  {selectedHospital.rating && (
-                    <p className="my-2 text-gray-600 text-sm leading-relaxed"><strong className="text-gray-800">Rating:</strong> {selectedHospital.rating} / 5</p>
-                  )}
-                </div>
-              </InfoWindow>
-            )}
-          </Map>
+                {/* Hospital markers */}
+                {hospitals.map((hospital) => {
+                  const color = getHospitalColor(hospital);
+                  return (
+                    <AdvancedMarker
+                      key={hospital.id}
+                      position={{
+                        lat: hospital.latitude,
+                        lng: hospital.longitude,
+                      }}
+                      onClick={() => setSelectedHospital(hospital)}
+                      title={hospital.name}
+                    >
+                      <div
+                        style={{
+                          width: "16px",
+                          height: "16px",
+                          borderRadius: "50%",
+                          backgroundColor: color,
+                          border: "2px solid white",
+                          cursor: "pointer",
+                        }}
+                      />
+                    </AdvancedMarker>
+                  );
+                })}
+
+                {/* Animated ambulance markers */}
+                {Array.from(ambulanceStates.values()).map((ambulanceState) => (
+                  <AnimatedAmbulance
+                    key={ambulanceState.id}
+                    ambulanceState={ambulanceState}
+                  />
+                ))}
+
+                {/* Hospital info window */}
+                {selectedHospital && (
+                  <InfoWindow
+                    position={{
+                      lat: selectedHospital.latitude,
+                      lng: selectedHospital.longitude,
+                    }}
+                    onCloseClick={() => setSelectedHospital(null)}
+                  >
+                    <div className="p-2 max-w-[300px]">
+                      <h3 className="m-0 mb-3 text-gray-800 text-lg">
+                        {selectedHospital.name}
+                      </h3>
+                      <p className="my-2 text-gray-600 text-sm leading-relaxed">
+                        <strong className="text-gray-800">City:</strong>{" "}
+                        {selectedHospital.city || "Unknown"}
+                      </p>
+                      <p className="my-2 text-gray-600 text-sm leading-relaxed">
+                        <strong className="text-gray-800">Type:</strong>{" "}
+                        {selectedHospital.type}
+                      </p>
+                      <p className="my-2 text-gray-600 text-sm leading-relaxed">
+                        <strong className="text-gray-800">Beds:</strong>{" "}
+                        {selectedHospital.total_beds}
+                      </p>
+                      <p className="my-2 text-gray-600 text-sm leading-relaxed">
+                        <strong className="text-gray-800">
+                          Emergency Services:
+                        </strong>{" "}
+                        {selectedHospital.has_emergency ? "Yes" : "No"}
+                      </p>
+                      {selectedHospital.rating && (
+                        <p className="my-2 text-gray-600 text-sm leading-relaxed">
+                          <strong className="text-gray-800">Rating:</strong>{" "}
+                          {selectedHospital.rating} / 5
+                        </p>
+                      )}
+                    </div>
+                  </InfoWindow>
+                )}
+              </Map>
             </div>
 
             <div className="flex flex-col h-full overflow-hidden">
               <div className="flex-1 overflow-y-auto p-6 md:p-3 bg-gray-100 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
                 <div className="flex flex-col gap-6">
                   <PlaybackControls
-                isPlaying={isPlaying}
-                currentTime={currentTime}
-                totalDuration={totalDuration}
-                speed={speed}
-                onPlay={play}
-                onPause={pause}
-                onReset={reset}
-                onSpeedChange={setSpeed}
-                onSeek={seek}
-              />
+                    isPlaying={isPlaying}
+                    currentTime={currentTime}
+                    totalDuration={totalDuration}
+                    speed={speed}
+                    onPlay={play}
+                    onPause={pause}
+                    onReset={reset}
+                    onSpeedChange={setSpeed}
+                    onSeek={seek}
+                  />
 
-                  <MetricsDashboard metrics={metrics} currentTime={currentTime} />
+                  <MetricsDashboard
+                    metrics={metrics}
+                    currentTime={currentTime}
+                  />
+
+                  <EventsPanel events={events} currentTime={currentTime} />
                 </div>
               </div>
             </div>

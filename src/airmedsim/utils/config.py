@@ -55,6 +55,9 @@ class Config:
     Main configuration class that loads and provides access to all config sections.
     """
 
+    config_path: Path | None
+    _raw_config: Dict[str, Any]
+
     def __init__(self, config_path: Path | str):
         """
         Load configuration from YAML file.
@@ -70,6 +73,27 @@ class Config:
             self._raw_config: Dict[str, Any] = yaml.safe_load(f)
 
         self._validate_and_parse()
+
+    @classmethod
+    def from_dict(cls, config_dict: Dict[str, Any]):
+        """
+        Create Config from dictionary (for testing).
+
+        Args:
+            config_dict: Configuration dictionary
+
+        Returns:
+            Config object
+        """
+        config = cls.__new__(cls)
+        config.config_path = None
+        config._raw_config = config_dict
+        config._validate_and_parse()
+        return config
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Return raw configuration dictionary."""
+        return self._raw_config
 
     def _validate_and_parse(self):
         """Validate and parse configuration into typed objects."""
@@ -110,8 +134,14 @@ class Config:
         )
 
         # Store raw resources for simulation initialization
-        self.ambulances = self._raw_config.get("resources", {}).get("ambulances", [])
-        self.hospitals = self._raw_config.get("resources", {}).get("hospitals", [])
+        # Support both nested (resources.ambulances) and root level (ambulances)
+        resources = self._raw_config.get("resources", {})
+        self.ambulances = resources.get("ambulances") or self._raw_config.get(
+            "ambulances", []
+        )
+        self.hospitals = resources.get("hospitals") or self._raw_config.get(
+            "hospitals", []
+        )
         self.transfer_origins = self._raw_config.get("transfer_origins", [])
 
     def __repr__(self) -> str:

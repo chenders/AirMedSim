@@ -16,7 +16,7 @@ from airmedsim.core.entities import (
     Patient,
     Location,
 )
-from airmedsim.utils.routing import RoutingService, RouteInfo
+from airmedsim.utils.routing import RoutingService
 
 logger = logging.getLogger(__name__)
 
@@ -124,9 +124,7 @@ class ClosestAvailableDispatch:
 
         return can_reach
 
-    def _is_ambulance_suitable(
-        self, ambulance: Ambulance, patient: Patient
-    ) -> bool:
+    def _is_ambulance_suitable(self, ambulance: Ambulance, patient: Patient) -> bool:
         """
         Check if ambulance type is suitable for patient's condition and priority.
 
@@ -216,7 +214,9 @@ class ClosestAvailableDispatch:
 
         # If no perfectly suitable ambulances, fall back to any reachable
         # (e.g., BLS might transport urgent if no ALS available)
-        candidates = suitable_ambulances if suitable_ambulances else reachable_ambulances
+        candidates = (
+            suitable_ambulances if suitable_ambulances else reachable_ambulances
+        )
 
         # Calculate distance from each candidate ambulance to origin
         best_ambulance = None
@@ -322,13 +322,17 @@ class ClosestAvailableDispatch:
             if hospital.trauma_level and hospital.trauma_level <= 3:
                 return True
             # Or large acute care facilities
-            if hospital.total_beds >= 50 and hospital.type == "Acute Care Hospitals":
+            if (
+                hospital.total_beds >= 50
+                and hasattr(hospital, "type")
+                and hospital.type == "Acute Care Hospitals"
+            ):
                 return True
             # Critical access hospitals as last resort
-            return hospital.has_emergency
+            return bool(getattr(hospital, "has_emergency", True))
 
         # Urgent and stable patients can go anywhere with emergency services
-        return hospital.has_emergency if hasattr(hospital, "has_emergency") else True
+        return bool(getattr(hospital, "has_emergency", True))
 
 
 class PriorityWeightedDispatch(ClosestAvailableDispatch):

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import logging
 import json
 from pathlib import Path
+import polyline as polyline_decoder
 
 from airmedsim.core.entities import Location
 
@@ -25,7 +26,7 @@ class RouteInfo:
 
     distance_km: float
     duration_minutes: float
-    geometry: Optional[str] = None  # Encoded polyline for visualization
+    geometry: Optional[Dict] = None  # GeoJSON LineString with decoded coordinates
 
 
 class RoutingService:
@@ -63,7 +64,11 @@ class RoutingService:
             self._load_distance_matrix(distance_matrix_path)
         else:
             # Try to load from default location
-            default_path = Path(__file__).parent.parent.parent.parent / "data" / "distance_matrix.json"
+            default_path = (
+                Path(__file__).parent.parent.parent.parent
+                / "data"
+                / "distance_matrix.json"
+            )
             if default_path.exists():
                 self._load_distance_matrix(str(default_path))
 
@@ -78,7 +83,7 @@ class RoutingService:
             # Using Helena, MT coordinates as a test
             response = requests.get(
                 f"{self.osrm_host}/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721",
-                timeout=5
+                timeout=5,
             )
             response.raise_for_status()
             data = response.json()
@@ -96,7 +101,7 @@ class RoutingService:
     def _load_distance_matrix(self, path: str):
         """Load precomputed distance matrix from JSON file."""
         try:
-            with open(path, 'r') as f:
+            with open(path, "r") as f:
                 self.distance_matrix = json.load(f)
             logger.info(f"Loaded precomputed distance matrix from {path}")
             logger.info(f"Matrix contains {len(self.distance_matrix)} origin locations")
@@ -104,7 +109,9 @@ class RoutingService:
             logger.warning(f"Failed to load distance matrix from {path}: {e}")
             self.distance_matrix = None
 
-    def _find_hospital_id_by_coords(self, lat: float, lon: float, tolerance: float = 0.001) -> Optional[str]:
+    def _find_hospital_id_by_coords(
+        self, lat: float, lon: float, tolerance: float = 0.001
+    ) -> Optional[str]:
         """
         Find hospital ID in distance matrix by matching coordinates.
 
@@ -124,7 +131,9 @@ class RoutingService:
         # The Location object should have an id attribute if it's a hospital
         return None
 
-    def _lookup_cached_route(self, origin: Location, dest: Location) -> Optional[RouteInfo]:
+    def _lookup_cached_route(
+        self, origin: Location, dest: Location
+    ) -> Optional[RouteInfo]:
         """
         Look up a route from the precomputed distance matrix using location IDs.
 
@@ -140,17 +149,17 @@ class RoutingService:
 
         # Try to get IDs from location name or attributes
         # Locations created from hospital objects should have ID in the name
-        origin_id = getattr(origin, 'id', None) or str(origin.name).split()[0]
-        dest_id = getattr(dest, 'id', None) or str(dest.name).split()[0]
+        origin_id = getattr(origin, "id", None) or str(origin.name).split()[0]
+        dest_id = getattr(dest, "id", None) or str(dest.name).split()[0]
 
         try:
             route_data = self.distance_matrix.get(origin_id, {}).get(dest_id)
             if route_data:
                 logger.debug(f"Cache hit: {origin_id} -> {dest_id}")
                 return RouteInfo(
-                    distance_km=route_data['distance_km'],
-                    duration_minutes=route_data['duration_minutes'],
-                    geometry=route_data.get('geometry')
+                    distance_km=route_data["distance_km"],
+                    duration_minutes=route_data["duration_minutes"],
+                    geometry=route_data.get("geometry"),
                 )
         except (KeyError, TypeError, AttributeError) as e:
             logger.debug(f"Cache lookup failed for {origin_id} -> {dest_id}: {e}")
@@ -278,12 +287,26 @@ class RoutingService:
             route = data["routes"][0]
             distance_m = route["distance"]  # meters
             duration_s = route["duration"]  # seconds
-            geometry = route.get("geometry")
+            encoded_geometry = route.get("geometry")
+
+            # Decode polyline geometry to coordinates
+            geometry_dict = None
+            if encoded_geometry:
+                try:
+                    # Decode polyline to list of (lat, lng) tuples
+                    decoded_coords = polyline_decoder.decode(encoded_geometry)
+                    # Convert to GeoJSON format: [[lng, lat], ...]
+                    geometry_dict = {
+                        "type": "LineString",
+                        "coordinates": [[lng, lat] for lat, lng in decoded_coords],
+                    }
+                except Exception as e:
+                    logger.warning(f"Failed to decode polyline geometry: {e}")
 
             return RouteInfo(
                 distance_km=distance_m / 1000.0,
                 duration_minutes=duration_s / 60.0,
-                geometry=geometry,
+                geometry=geometry_dict,
             )
 
         except requests.RequestException as e:

@@ -1,0 +1,100 @@
+# syntax=docker/dockerfile:1.4
+# Multi-stage production Dockerfile for AirMedSim Backend
+# Optimized for layer caching and build performance
+
+# Stage 1: Builder
+FROM python:3.14-slim as builder
+
+WORKDIR /app
+
+# Install build dependencies (cached layer - rarely changes)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
+    curl \
+    build-essential \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Poetry (cached layer - version pinned)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir poetry==1.8.0
+
+# Configure poetry (cached layer)
+RUN poetry config virtualenvs.create false && \
+    poetry config cache-dir /tmp/poetry-cache
+
+# Copy ONLY dependency files first (best cache utilization)
+# This layer only rebuilds when dependencies change
+COPY pyproject.toml poetry.lock ./
+
+# Install dependencies with cache mount
+# This is the most expensive operation - cache it well!
+RUN --mount=type=cache,target=/tmp/poetry-cache \
+    --mount=type=cache,target=/root/.cache/pip \
+    poetry install --no-interaction --no-dev --no-root --no-directory
+
+# Copy source code (changes frequently - put last)
+COPY src/ ./src/
+COPY config/ ./config/
+COPY web/backend/ ./web/backend/
+COPY README.md ./
+
+# Install the package itself (quick, no dependencies to download)
+RUN poetry install --no-interaction --no-dev
+
+# Stage 2: Production Runtime
+FROM python:3.14-slim as production
+
+WORKDIR /app
+
+# Install runtime dependencies with cache (cached layer)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user (cached layer - rarely changes)
+RUN groupadd -r airmedsim && useradd -r -g airmedsim airmedsim
+
+# Copy Python packages from builder
+# This layer rebuilds when dependencies change
+COPY --from=builder /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Copy application code (changes frequently)
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/config ./config
+COPY --from=builder /app/web/backend ./web/backend
+
+# Create necessary directories and set permissions
+RUN mkdir -p /app/logs /app/data /app/results && \
+    chown -R airmedsim:airmedsim /app
+
+# Switch to non-root user
+USER airmedsim
+
+# Expose API port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Environment variables
+ENV PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1 \
+    LOG_LEVEL=info \
+    WORKERS=4
+
+# Run FastAPI with uvicorn (production)
+WORKDIR /app/web/backend
+CMD ["uvicorn", "api:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8000", \
+     "--workers", "4", \
+     "--log-level", "info", \
+     "--access-log", \
+     "--proxy-headers", \
+     "--forwarded-allow-ips", "*"]

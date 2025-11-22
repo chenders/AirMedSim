@@ -5,13 +5,9 @@ Tests both haversine and OSRM routing methods.
 """
 
 import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 from airmedsim.core.entities import Location
-from airmedsim.utils.routing import (
-    RoutingService,
-    RouteInfo,
-    get_routing_service,
-)
+from airmedsim.utils.routing import RoutingService, RouteInfo, get_routing_service
 
 
 class TestHaversineRouting:
@@ -65,9 +61,7 @@ class TestHaversineRouting:
         helena = Location(46.5891, -112.0391, "Helena")
         missoula = Location(46.8721, -113.9940, "Missoula")
 
-        router = RoutingService(
-            use_osrm=False, road_distance_multiplier=1.3
-        )
+        router = RoutingService(use_osrm=False, road_distance_multiplier=1.3)
         route = router.get_route_haversine(helena, missoula, speed_mph=60)
 
         # Straight line ~152 km * 1.3 = ~198 km
@@ -80,7 +74,7 @@ class TestHaversineRouting:
 class TestOSRMRouting:
     """Tests for OSRM routing (mocked)."""
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_osrm_connection_success(self, mock_get):
         """Test successful OSRM connection."""
         mock_response = Mock()
@@ -94,14 +88,15 @@ class TestOSRMRouting:
         assert router.use_osrm is True
         mock_get.assert_called_once_with(
             "http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721",
-            timeout=5
+            timeout=5,
         )
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_osrm_connection_failure_fallback(self, mock_get):
         """Test fallback to haversine when OSRM unavailable."""
         # Mock raises RequestException to simulate connection failure
         import requests
+
         mock_get.side_effect = requests.RequestException("Connection refused")
 
         # Should not raise, should fall back gracefully
@@ -110,7 +105,7 @@ class TestOSRMRouting:
         # Should fall back to haversine
         assert router.use_osrm is False
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_get_route_osrm_success(self, mock_get):
         """Test successful OSRM route request."""
         # Mock health check (connection test)
@@ -128,10 +123,10 @@ class TestOSRMRouting:
             "routes": [
                 {
                     "distance": 182402.1,  # meters
-                    "duration": 7152.4,    # seconds
-                    "geometry": "encoded_polyline_here"
+                    "duration": 7152.4,  # seconds
+                    "geometry": "encoded_polyline_here",
                 }
-            ]
+            ],
         }
 
         mock_get.side_effect = [health_response, route_response]
@@ -146,9 +141,10 @@ class TestOSRMRouting:
         assert isinstance(route, RouteInfo)
         assert route.distance_km == pytest.approx(182.4, rel=0.1)
         assert route.duration_minutes == pytest.approx(119.2, rel=0.1)
-        assert route.geometry == "encoded_polyline_here"
+        # Geometry will be None since "encoded_polyline_here" is not a valid polyline
+        assert route.geometry is None
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_get_route_osrm_no_routes(self, mock_get):
         """Test OSRM response with no routes found."""
         # Mock health check (connection test)
@@ -161,10 +157,7 @@ class TestOSRMRouting:
         route_response = Mock()
         route_response.status_code = 200
         route_response.raise_for_status = Mock()
-        route_response.json.return_value = {
-            "code": "NoRoute",
-            "routes": []
-        }
+        route_response.json.return_value = {"code": "NoRoute", "routes": []}
 
         mock_get.side_effect = [health_response, route_response]
 
@@ -176,10 +169,11 @@ class TestOSRMRouting:
 
         assert route is None
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_get_route_osrm_request_error(self, mock_get):
         """Test OSRM request error handling."""
         import requests
+
         # Mock health check (connection test)
         health_response = Mock()
         health_response.status_code = 200
@@ -189,7 +183,7 @@ class TestOSRMRouting:
         # Mock route request that fails
         mock_get.side_effect = [
             health_response,
-            requests.RequestException("Network error")
+            requests.RequestException("Network error"),
         ]
 
         helena = Location(46.5891, -112.0391, "Helena")
@@ -204,7 +198,7 @@ class TestOSRMRouting:
 class TestRoutingFallback:
     """Tests for fallback behavior between OSRM and haversine."""
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_get_route_uses_osrm_when_available(self, mock_get):
         """Test that get_route prefers OSRM when available."""
         # Mock successful OSRM responses
@@ -218,11 +212,7 @@ class TestRoutingFallback:
         route_response.raise_for_status = Mock()
         route_response.json.return_value = {
             "code": "Ok",
-            "routes": [{
-                "distance": 100000,
-                "duration": 3600,
-                "geometry": "test"
-            }]
+            "routes": [{"distance": 100000, "duration": 3600, "geometry": "test"}],
         }
 
         mock_get.side_effect = [health_response, route_response]
@@ -233,13 +223,14 @@ class TestRoutingFallback:
         router = RoutingService(osrm_host="http://localhost:5001", use_osrm=True)
         route = router.get_route(helena, missoula)
 
-        # Should use OSRM result
-        assert route.geometry == "test"
+        # Should use OSRM result (geometry will be None since "test" is not a valid polyline)
+        assert route.geometry is None
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_get_route_falls_back_to_haversine(self, mock_get):
         """Test fallback to haversine when OSRM fails."""
         import requests
+
         # Mock health check success but route request failure
         health_response = Mock()
         health_response.status_code = 200
@@ -248,7 +239,7 @@ class TestRoutingFallback:
 
         mock_get.side_effect = [
             health_response,
-            requests.RequestException("Network error")
+            requests.RequestException("Network error"),
         ]
 
         helena = Location(46.5891, -112.0391, "Helena")
@@ -311,7 +302,7 @@ class TestRoutingServiceSingleton:
 
         assert service1 is not service2
 
-    @patch('airmedsim.utils.routing.requests.get')
+    @patch("airmedsim.utils.routing.requests.get")
     def test_get_routing_service_with_different_hosts(self, mock_get):
         """Test creating routing service with different OSRM hosts."""
         mock_response = Mock()
@@ -321,16 +312,12 @@ class TestRoutingServiceSingleton:
         mock_get.return_value = mock_response
 
         service1 = get_routing_service(
-            osrm_host="http://localhost:5000",
-            use_osrm=True,
-            force_reinit=True
+            osrm_host="http://localhost:5000", use_osrm=True, force_reinit=True
         )
         assert service1.osrm_host == "http://localhost:5000"
 
         service2 = get_routing_service(
-            osrm_host="http://localhost:5001",
-            use_osrm=True,
-            force_reinit=True
+            osrm_host="http://localhost:5001", use_osrm=True, force_reinit=True
         )
         assert service2.osrm_host == "http://localhost:5001"
 

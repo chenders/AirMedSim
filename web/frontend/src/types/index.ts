@@ -16,16 +16,29 @@ export interface Hospital {
 
 export interface SimulationEvent {
   timestamp: number;
-  event_type: 'patient_arrival' | 'ambulance_dispatched' | 'transfer_completed' | 'admission_refused';
+  event_type:
+    | "patient_arrival"
+    | "transfer_requested"
+    | "ambulance_dispatched"
+    | "ambulance_arrived_at_scene"
+    | "patient_loaded"
+    | "ambulance_departed_scene"
+    | "ambulance_arrived_at_hospital"
+    | "transfer_completed"
+    | "ambulance_returned"
+    | "admission_refused";
   transfer_id?: string;
   patient_id?: string;
   ambulance_id?: string;
   origin?: string;
   destination?: string;
+  origin_hospital?: string;
+  destination_hospital?: string;
   origin_lat?: number;
   origin_lng?: number;
   destination_lat?: number;
   destination_lng?: number;
+  route_geometry?: string | { coordinates: [number, number][] }; // Polyline string or decoded coordinates
   priority?: string;
   condition?: string;
   wait_time?: number;
@@ -96,8 +109,15 @@ export interface Position {
 export interface AmbulanceState {
   id: string;
   position: Position;
-  status: 'idle' | 'dispatched' | 'en_route_to_scene' | 'at_scene' | 'en_route_to_hospital' | 'at_hospital' | 'returning';
-  vehicle_type?: 'ground_bls' | 'ground_als' | 'ground_cct' | 'air';
+  status:
+    | "idle"
+    | "dispatched"
+    | "en_route_to_scene"
+    | "at_scene"
+    | "en_route_to_hospital"
+    | "at_hospital"
+    | "returning";
+  vehicle_type?: "ground_bls" | "ground_als" | "ground_cct" | "air";
   currentTransferId?: string;
   path?: Position[];
   progress: number; // 0-1 for current segment

@@ -1,0 +1,292 @@
+name: Security & Dependencies
+
+on:
+  schedule:
+    # Run every Monday at 9 AM UTC
+    - cron: '0 9 * * 1'
+  pull_request:
+    branches: [ main ]
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      version:
+        description: 'Version to deploy (leave empty for latest)'
+        required: false
+        type: string
+
+# Cancel in-progress security scans when a new one starts
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Python security scanning
+  python-security:
+    name: Python Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+
+    - name: Install dependencies
+      run: poetry install --no-interaction
+
+    - name: Run Safety check for known vulnerabilities
+      run: |
+        poetry add --group dev safety
+        poetry run safety check --json || true
+      continue-on-error: true
+
+    - name: Run Bandit security linter
+      run: |
+        poetry add --group dev bandit
+        poetry run bandit -r src/ -f json -o bandit-report.json || true
+      continue-on-error: true
+
+    - name: Upload Bandit report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: bandit-security-report
+        path: bandit-report.json
+
+  # Dependency scanning
+#  dependency-review:
+#    name: Dependency Review
+#    runs-on: ubuntu-latest
+#    if: github.event_name == 'pull_request'
+#
+#    steps:
+#    - uses: actions/checkout@v4
+#
+#    - name: Dependency Review
+#      uses: actions/dependency-review-action@v4
+#      with:
+#        fail-on-severity: moderate
+
+  # Frontend security scanning
+  frontend-security:
+    name: Frontend Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Install dependencies
+      working-directory: web/frontend
+      run: npm ci
+
+    - name: Run npm audit
+      working-directory: web/frontend
+      run: npm audit --audit-level=moderate
+      continue-on-error: true
+
+    - name: Check for outdated packages
+      working-directory: web/frontend
+      run: npm outdated || true
+
+  # Docker image scanning
+#  docker-security:
+#    name: Docker Image Security Scan
+#    runs-on: ubuntu-latest
+#    if: github.event_name != 'pull_request'
+#
+#    steps:
+#    - uses: actions/checkout@v4
+#
+#    - name: Set up Docker Buildx
+#      uses: docker/setup-buildx-action@v3
+#
+#    - name: Build backend image for scanning
+#      uses: docker/build-push-action@v5
+#      with:
+#        context: .
+#        file: ./Dockerfile.backend
+#        push: false
+#        load: true
+#        tags: airmedsim-backend:scan
+#        cache-from: type=gha
+#      continue-on-error: true
+#
+#    - name: Run Trivy vulnerability scanner on backend
+#      if: success()
+#      uses: aquasecurity/trivy-action@master
+#      with:
+#        image-ref: airmedsim-backend:scan
+#        format: 'sarif'
+#        output: 'trivy-backend-results.sarif'
+#        severity: 'CRITICAL,HIGH'
+#      continue-on-error: true
+#
+#    - name: Upload Trivy backend results to GitHub Security
+#      # Only upload if code scanning is available (private repo or public with Advanced Security)
+#      if: always() && (github.repository_visibility == 'private' || github.repository_owner == github.actor)
+#      uses: github/codeql-action/upload-sarif@v3
+#      with:
+#        sarif_file: 'trivy-backend-results.sarif'
+#        category: 'docker-backend'
+#      continue-on-error: true
+#
+#    - name: Upload Trivy backend results as artifact (if code scanning unavailable)
+#      if: always() && github.repository_visibility != 'private' && github.repository_owner != github.actor
+#      uses: actions/upload-artifact@v4
+#      with:
+#        name: trivy-backend-results
+#        path: 'trivy-backend-results.sarif'
+#      continue-on-error: true
+#
+#    - name: Build frontend image for scanning
+#      uses: docker/build-push-action@v5
+#      with:
+#        context: .
+#        file: ./Dockerfile.frontend
+#        push: false
+#        load: true
+#        tags: airmedsim-frontend:scan
+#        cache-from: type=gha
+#      continue-on-error: true
+#
+#    - name: Run Trivy vulnerability scanner on frontend
+#      if: success()
+#      uses: aquasecurity/trivy-action@master
+#      with:
+#        image-ref: airmedsim-frontend:scan
+#        format: 'sarif'
+#        output: 'trivy-frontend-results.sarif'
+#        severity: 'CRITICAL,HIGH'
+#      continue-on-error: true
+#
+#    - name: Upload Trivy frontend results to GitHub Security
+#      # Only upload if code scanning is available (private repo or public with Advanced Security)
+#      if: always() && (github.repository_visibility == 'private' || github.repository_owner == github.actor)
+#      uses: github/codeql-action/upload-sarif@v3
+#      with:
+#        sarif_file: 'trivy-frontend-results.sarif'
+#        category: 'docker-frontend'
+#      continue-on-error: true
+#
+#    - name: Upload Trivy frontend results as artifact (if code scanning unavailable)
+#      if: always() && github.repository_visibility != 'private' && github.repository_owner != github.actor
+#      uses: actions/upload-artifact@v4
+#      with:
+#        name: trivy-frontend-results
+#        path: 'trivy-frontend-results.sarif'
+#      continue-on-error: true
+
+  # CodeQL analysis
+#  codeql-analysis:
+#    name: CodeQL Security Analysis
+#    runs-on: ubuntu-latest
+#    permissions:
+#      security-events: write
+#      actions: read
+#      contents: read
+#
+#    strategy:
+#      fail-fast: false
+#      matrix:
+#        language: [ 'python', 'javascript' ]
+#
+#    steps:
+#    - uses: actions/checkout@v4
+#
+#    - name: Initialize CodeQL
+#      uses: github/codeql-action/init@v3
+#      with:
+#        languages: ${{ matrix.language }}
+#        queries: security-extended
+#
+#    - name: Autobuild
+#      uses: github/codeql-action/autobuild@v3
+#
+#    - name: Perform CodeQL Analysis
+#      uses: github/codeql-action/analyze@v3
+#      with:
+#        category: "/language:${{ matrix.language }}"
+#        # Only upload to code scanning if:
+#        # 1. Repository is private (has Advanced Security), OR
+#        # 2. Repository is public with code scanning enabled, OR
+#        # 3. This is a pull request from the same repository
+#        upload: ${{ github.repository_owner == github.actor || github.event_name == 'pull_request' || github.repository_visibility == 'private' }}
+#        # If upload is disabled, still generate SARIF for artifact upload
+#        output: ${{ github.repository_owner != github.actor && github.event_name != 'pull_request' && github.repository_visibility != 'private' && 'codeql-results' || '' }}
+#      continue-on-error: true
+#
+#    - name: Upload CodeQL results as artifact (if code scanning unavailable)
+#      if: ${{ github.repository_owner != github.actor && github.event_name != 'pull_request' && github.repository_visibility != 'private' }}
+#      uses: actions/upload-artifact@v4
+#      with:
+#        name: codeql-results-${{ matrix.language }}
+#        path: codeql-results
+#      continue-on-error: true
+
+  # License compliance check
+#  license-check:
+#    name: License Compliance
+#    runs-on: ubuntu-latest
+#
+#    steps:
+#    - uses: actions/checkout@v4
+#
+#    - name: Set up Python
+#      uses: actions/setup-python@v5
+#      with:
+#        python-version: '3.12'
+#
+#    - name: Install Poetry
+#      uses: snok/install-poetry@v1
+#
+#    - name: Install dependencies
+#      run: poetry install --no-interaction
+#
+#    - name: Check licenses
+#      run: |
+#        poetry add --group dev pip-licenses
+#        poetry run pip-licenses --format=json --output-file=licenses.json
+#        poetry run pip-licenses --format=markdown --output-file=licenses.md
+#
+#    - name: Upload license report
+#      uses: actions/upload-artifact@v4
+#      with:
+#        name: license-report
+#        path: |
+#          licenses.json
+#          licenses.md
+
+  # Generate security summary
+#  security-summary:
+#    name: Security Summary
+#    runs-on: ubuntu-latest
+#    needs: [python-security, frontend-security, codeql-analysis, license-check]
+#    if: always()
+#
+#    steps:
+#    - name: Generate summary
+#      run: |
+#        echo "# Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+#        echo "" >> $GITHUB_STEP_SUMMARY
+#        echo "## Job Status" >> $GITHUB_STEP_SUMMARY
+#        echo "- Python Security: ${{ needs.python-security.result }}" >> $GITHUB_STEP_SUMMARY
+#        echo "- Frontend Security: ${{ needs.frontend-security.result }}" >> $GITHUB_STEP_SUMMARY
+#        echo "- CodeQL Analysis: ${{ needs.codeql-analysis.result }}" >> $GITHUB_STEP_SUMMARY
+#        echo "- License Check: ${{ needs.license-check.result }}" >> $GITHUB_STEP_SUMMARY
+#        echo "" >> $GITHUB_STEP_SUMMARY
+#        echo "Review the individual job outputs for detailed findings." >> $GITHUB_STEP_SUMMARY

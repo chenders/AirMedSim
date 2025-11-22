@@ -9,18 +9,36 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pathlib import Path
 import json
+import os
 import sys
 
 # Add parent directory to path to import airmedsim
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 from airmedsim.data.cms_hospitals import load_montana_hospitals
+from airmedsim.data.database import AirMedSimDatabase
+from airmedsim.data.persistence import (
+    save_simulation_to_database,
+    metrics_to_results_dict,
+)
 from airmedsim.utils.config import load_config
+from airmedsim.utils.logging_config import configure_logging_from_env
 from airmedsim.core.entities import Hospital, Location
 from airmedsim.simulation.dispatch import DispatchStrategy
 from airmedsim.simulation.multi_hospital_engine import run_multi_hospital_simulation
+from middleware import RequestIDMiddleware, RequestLoggingMiddleware
+
+# Configure structured logging before app initialization
+configure_logging_from_env()
 
 app = FastAPI(title="AirMedSim API", version="1.0.0")
+
+# Add middleware (order matters - RequestIDMiddleware must be first)
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(RequestIDMiddleware)
+
+# Global database instance
+db: AirMedSimDatabase | None = None
 
 # Enable CORS for frontend
 app.add_middleware(
@@ -28,14 +46,59 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://localhost:3000",
-    ],  # Vite default ports
+        "http://localhost:9000",
+        "http://localhost:9003",
+        "https://airmed.maxandbramble.org",
+        "http://airmed.maxandbramble.org",
+        "https://airmed.maxandbramble.org:9000",
+        "https://airmed.maxandbramble.org:9003",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Cache for hospital data to avoid repeated geocoding
-_hospital_cache = None
+
+@app.on_event("startup")
+async def startup_event():
+    """Initialize database connection and sync hospital data on startup."""
+    global db
+    import logging
+
+    logger = logging.getLogger(__name__)
+
+    try:
+        # Initialize database
+        db = AirMedSimDatabase()
+        logger.info("Database connection established")
+
+        # Check if hospitals need to be synced
+        count = await db.get_hospital_count()
+        logger.info(f"Database currently has {count} hospitals")
+
+        if count == 0:
+            logger.info("No hospitals in database, loading from CMS...")
+            # Load hospital data from CMS and geocode
+            df = load_montana_hospitals()
+            logger.info(f"Loaded {len(df)} hospitals from CMS")
+
+            # Upsert to database
+            await db.upsert_hospitals(df)
+            logger.info("Hospital data synced to database")
+        else:
+            logger.info("Hospital data already in database, skipping sync")
+
+    except Exception as e:
+        logger.error(f"Startup error: {e}")
+        raise
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Clean up database connections on shutdown."""
+    global db
+    if db:
+        await db.close()
 
 
 @app.get("/")
@@ -44,64 +107,111 @@ async def root():
     return {
         "name": "AirMedSim API",
         "version": "1.0.0",
+        "status": "healthy",
         "endpoints": {
+            "health": "/health",
             "hospitals": "/api/hospitals",
             "simulation": "/api/simulation",
-            "results": "/api/results/{filename}",
+            "results": "/api/results",
         },
     }
+
+
+@app.get("/health")
+async def health_check():
+    """
+    Health check endpoint for monitoring and load balancers.
+
+    Returns service health status including database connectivity.
+    """
+    import time
+    from datetime import datetime
+
+    health_status = {
+        "status": "healthy",
+        "timestamp": datetime.utcnow().isoformat(),
+        "version": "1.0.0",
+        "checks": {},
+    }
+
+    # Check database connection
+    try:
+        start = time.time()
+        count = await db.get_hospital_count()
+        db_latency = (time.time() - start) * 1000  # ms
+
+        health_status["checks"]["database"] = {
+            "status": "healthy",
+            "latency_ms": round(db_latency, 2),
+            "hospital_count": count,
+        }
+    except Exception as e:
+        health_status["status"] = "unhealthy"
+        health_status["checks"]["database"] = {"status": "unhealthy", "error": str(e)}
+
+    # Check OSRM service (optional)
+    osrm_url = os.environ.get("OSRM_URL")
+    if osrm_url:
+        try:
+            import httpx
+
+            start = time.time()
+            async with httpx.AsyncClient() as client:
+                response = await client.get(
+                    f"{osrm_url}/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721",
+                    timeout=5.0,
+                )
+                osrm_latency = (time.time() - start) * 1000
+
+                health_status["checks"]["osrm"] = {
+                    "status": "healthy" if response.status_code == 200 else "degraded",
+                    "latency_ms": round(osrm_latency, 2),
+                }
+        except Exception as e:
+            health_status["checks"]["osrm"] = {"status": "unavailable", "error": str(e)}
+
+    # Return appropriate status code
+    status_code = 200 if health_status["status"] == "healthy" else 503
+    return JSONResponse(content=health_status, status_code=status_code)
+
+
+@app.get("/health/live")
+async def liveness_check():
+    """
+    Kubernetes liveness probe endpoint.
+
+    Simple check that the application is running.
+    """
+    return {"status": "alive"}
+
+
+@app.get("/health/ready")
+async def readiness_check():
+    """
+    Kubernetes readiness probe endpoint.
+
+    Checks if the application is ready to serve traffic.
+    """
+    try:
+        # Quick database check
+        await db.get_hospital_count()
+        return {"status": "ready"}
+    except Exception as e:
+        return JSONResponse(
+            content={"status": "not ready", "error": str(e)}, status_code=503
+        )
 
 
 @app.get("/api/hospitals")
 async def get_hospitals():
     """
-    Get Montana hospital network data.
+    Get Montana hospital network data from database.
 
     Returns list of hospitals with coordinates, capacity, and metadata.
-    Caches results to avoid repeated geocoding on every request.
     """
-    global _hospital_cache
-
     try:
-        # Return cached data if available
-        if _hospital_cache is not None:
-            return JSONResponse(content=_hospital_cache)
-
-        # Load and process hospital data
-        df = load_montana_hospitals()
-
-        hospitals = []
-        for _, row in df.iterrows():
-            # Ensure proper type conversion from pandas/numpy types to Python types
-            try:
-                rating_val = row.get("rating")
-                if rating_val is not None and not (
-                    isinstance(rating_val, float) and str(rating_val) == "nan"
-                ):
-                    rating = float(rating_val)
-                else:
-                    rating = None
-            except (ValueError, TypeError):
-                rating = None
-
-            hospital = {
-                "id": str(row["cms_id"]),
-                "name": str(row["name"]),
-                "latitude": float(row["latitude"]),
-                "longitude": float(row["longitude"]),
-                "city": str(row.get("city", "Unknown")),
-                "type": str(row.get("type", "Unknown")),
-                "total_beds": int(row["total_beds"]),
-                "has_emergency": bool(row.get("has_emergency", True)),
-                "rating": rating,
-            }
-            hospitals.append(hospital)
-
-        # Cache the result
-        _hospital_cache = {"hospitals": hospitals, "count": len(hospitals)}
-
-        return JSONResponse(content=_hospital_cache)
-
+        hospitals = await db.get_hospitals(state="MT")
+        return JSONResponse(content={"hospitals": hospitals, "count": len(hospitals)})
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -151,8 +261,87 @@ async def get_config(config_name: str = "montana_simulation"):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/results/{filename}")
-async def get_results(filename: str):
+@app.get("/api/results")
+async def list_results(limit: int = 10):
+    """
+    List recent simulation results from database.
+
+    Args:
+        limit: Maximum number of results to return (default 10)
+    """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        results = await db.get_simulation_results(limit=limit)
+        return JSONResponse(content={"results": results, "count": len(results)})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/results/{run_id}")
+async def get_result(run_id: int, include_events: bool = False):
+    """
+    Get specific simulation result by run ID.
+
+    Args:
+        run_id: Simulation run ID
+        include_events: Whether to include full event list (default: False)
+    """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        results = await db.get_simulation_results(run_id=run_id)
+        if not results:
+            raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
+
+        result = results[0]
+
+        # Optionally include events
+        if include_events:
+            events = await db.get_transfer_events(run_id)
+            result["events"] = events
+
+        return JSONResponse(content=result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/results/{run_id}/events")
+async def get_result_events(run_id: int, event_type: str | None = None):
+    """
+    Get events for a specific simulation run.
+
+    Args:
+        run_id: Simulation run ID
+        event_type: Optional filter by event type (e.g., 'patient_arrival', 'ambulance_dispatched')
+    """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        # Verify run exists
+        results = await db.get_simulation_results(run_id=run_id)
+        if not results:
+            raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
+
+        # Get events
+        events = await db.get_transfer_events(run_id, event_type=event_type)
+
+        return JSONResponse(
+            content={"run_id": run_id, "events": events, "count": len(events)}
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/results/file/{filename}")
+async def get_results_file(filename: str):
     """
     Get simulation results from file.
 
@@ -182,17 +371,23 @@ async def get_results(filename: str):
 async def run_simulation(
     config_name: str = "montana_simulation",
     dispatch_strategy: str = "closest_available",
+    save_to_db: bool = True,
 ):
     """
-    Run a new simulation.
+    Run a new simulation and optionally save results to database.
 
     Args:
         config_name: Configuration to use
         dispatch_strategy: Dispatch algorithm (closest_available, priority_weighted, load_balancing)
+        save_to_db: Whether to persist results to database (default: True)
 
     Returns:
-        Simulation results including all events and metrics
+        Simulation results including all events, metrics, and run ID if saved
     """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
     try:
         # Load config
         config_path = (
@@ -221,35 +416,50 @@ async def run_simulation(
             hospital.has_emergency = hosp_config.get("has_emergency", True)
             hospitals.append(hospital)
 
+        logger.info(
+            f"Starting simulation: config={config_name}, strategy={dispatch_strategy}"
+        )
+
         # Run simulation
         strategy = DispatchStrategy(dispatch_strategy)
         metrics = run_multi_hospital_simulation(config, hospitals, strategy)
 
-        # Format results
-        results = {
-            "summary": {
-                "total_requests": len(metrics.transfer_requests),
-                "completed": metrics.completed_transfers,
-                "avg_wait_time": metrics.get_average_wait_time(),
-                "avg_transport_time": metrics.get_average_transport_time(),
-            },
-            "events": metrics.events,
-            "transfers": [
-                {
-                    "id": t.id,
-                    "patient_priority": t.patient.priority.name,
-                    "requested_time": t.requested_time,
-                    "completion_time": t.completion_time,
-                    "total_time": t.get_total_time(),
-                    "state": t.state.name,
-                }
-                for t in metrics.transfer_requests
-            ],
+        logger.info(
+            f"Simulation completed: {metrics.completed_transfers} transfers, "
+            f"{len(metrics.events)} events"
+        )
+
+        # Convert metrics to results dict
+        results = metrics_to_results_dict(metrics)
+
+        # Save to database if requested
+        run_id = None
+        if save_to_db and db:
+            try:
+                run_id = await save_simulation_to_database(
+                    db,
+                    config_name,
+                    dispatch_strategy,
+                    config._raw_config if hasattr(config, "_raw_config") else {},
+                    metrics,
+                )
+                logger.info(f"Saved simulation results to database: run_id={run_id}")
+            except Exception as e:
+                logger.error(f"Failed to save results to database: {e}")
+                # Continue even if database save fails
+
+        # Return results with run_id
+        response = {
+            "run_id": run_id,
+            "config_name": config_name,
+            "dispatch_strategy": dispatch_strategy,
+            **results,
         }
 
-        return JSONResponse(content=results)
+        return JSONResponse(content=response)
 
     except Exception as e:
+        logger.error(f"Simulation failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 

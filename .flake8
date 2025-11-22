@@ -1,0 +1,55 @@
+[flake8]
+# Flake8 configuration for AirMedSim
+# Focus: Critical issues (unused variables, unused imports, bare excepts)
+# Pragmatic: Lenient on formatting issues in legacy code
+
+max-line-length = 120
+# Ignore codes:
+# E203: Whitespace before ':' (conflicts with black)
+# W503: Line break before binary operator (conflicts with black)
+# E402: Module level import not at top (common in scripts/examples)
+# E501: Line too long (using 120 char limit instead of strict 88)
+# E226: Missing whitespace around arithmetic operator (legacy code)
+# E228: Missing whitespace around modulo operator (legacy code)
+# F541: f-string without placeholders (sometimes used for consistency)
+extend-ignore = E203, W503, E402, E226, E228, F541
+
+# Exclude directories from linting
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    .eggs,
+    *.egg,
+    build,
+    dist,
+    .mypy_cache,
+    .pytest_cache,
+    node_modules,
+    alembic/versions
+
+# Per-file ignores
+per-file-ignores =
+    # Allow unused imports in __init__.py (re-exports)
+    __init__.py:F401
+    # Allow unused imports in alembic
+    alembic/env.py:F401
+    # Allow unused imports and variables in test files (test fixtures, etc.)
+    tests/**/test_*.py:F401,F841
+    web/backend/tests/*.py:F401,F841
+    # Allow long lines in example/script files for readability (demonstration code)
+    # Note: Unused imports/variables must follow same standards as production code
+    examples/*.py:E501
+    scripts/*.py:E501
+
+# Enable error count and statistics
+count = True
+statistics = True
+show-source = True
+
+# CRITICAL ERROR CODES (always checked):
+# F841: Local variable assigned but never used - CATCHES UNUSED VARIABLES!
+# F401: Module imported but unused (except where allowed above)
+# E722: Do not use bare 'except'
+# These will fail the build if found
