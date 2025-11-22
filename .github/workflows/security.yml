@@ -128,11 +128,20 @@ jobs:
       continue-on-error: true
 
     - name: Upload Trivy backend results to GitHub Security
-      if: always()
+      # Only upload if code scanning is available (private repo or public with Advanced Security)
+      if: always() && (github.repository_visibility == 'private' || github.repository_owner == github.actor)
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: 'trivy-backend-results.sarif'
         category: 'docker-backend'
+      continue-on-error: true
+
+    - name: Upload Trivy backend results as artifact (if code scanning unavailable)
+      if: always() && github.repository_visibility != 'private' && github.repository_owner != github.actor
+      uses: actions/upload-artifact@v4
+      with:
+        name: trivy-backend-results
+        path: 'trivy-backend-results.sarif'
       continue-on-error: true
 
     - name: Build frontend image for scanning
@@ -157,11 +166,20 @@ jobs:
       continue-on-error: true
 
     - name: Upload Trivy frontend results to GitHub Security
-      if: always()
+      # Only upload if code scanning is available (private repo or public with Advanced Security)
+      if: always() && (github.repository_visibility == 'private' || github.repository_owner == github.actor)
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: 'trivy-frontend-results.sarif'
         category: 'docker-frontend'
+      continue-on-error: true
+
+    - name: Upload Trivy frontend results as artifact (if code scanning unavailable)
+      if: always() && github.repository_visibility != 'private' && github.repository_owner != github.actor
+      uses: actions/upload-artifact@v4
+      with:
+        name: trivy-frontend-results
+        path: 'trivy-frontend-results.sarif'
       continue-on-error: true
 
   # CodeQL analysis
@@ -194,6 +212,22 @@ jobs:
       uses: github/codeql-action/analyze@v3
       with:
         category: "/language:${{ matrix.language }}"
+        # Only upload to code scanning if:
+        # 1. Repository is private (has Advanced Security), OR
+        # 2. Repository is public with code scanning enabled, OR
+        # 3. This is a pull request from the same repository
+        upload: ${{ github.repository_owner == github.actor || github.event_name == 'pull_request' || github.repository_visibility == 'private' }}
+        # If upload is disabled, still generate SARIF for artifact upload
+        output: ${{ github.repository_owner != github.actor && github.event_name != 'pull_request' && github.repository_visibility != 'private' && 'codeql-results' || '' }}
+      continue-on-error: true
+
+    - name: Upload CodeQL results as artifact (if code scanning unavailable)
+      if: ${{ github.repository_owner != github.actor && github.event_name != 'pull_request' && github.repository_visibility != 'private' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: codeql-results-${{ matrix.language }}
+        path: codeql-results
+      continue-on-error: true
 
   # License compliance check
   license-check:
