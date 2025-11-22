@@ -5,7 +5,7 @@ FastAPI middleware for request tracking and logging.
 import logging
 import time
 import uuid
-from typing import Callable
+from typing import Callable, Awaitable
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -25,7 +25,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     - Available for logging context
     """
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         # Get request ID from header or generate new one
         request_id = request.headers.get("X-Request-ID")
         if not request_id:
@@ -53,7 +55,9 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
     - Client IP address
     """
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         # Get logger
         logger = logging.getLogger(__name__)
 

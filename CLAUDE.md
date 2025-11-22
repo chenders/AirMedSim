@@ -164,7 +164,10 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
   - Runs flake8 (respects config)
   - Checks for unprefixed unused variables with pyflakes (catches test files)
   - Checks for unused imports in test files with pyflakes (catches what flake8 allows)
-- Manual check: `poetry run flake8 src/ tests/ examples/ scripts/`
+  - **Runs mypy type checker** (currently checks web/backend/ only)
+- Manual checks:
+  - `poetry run flake8 src/ tests/ examples/ scripts/`
+  - `poetry run mypy web/backend/`
 - CI/CD enforcement: Fails build on critical errors
 
 **Python (Black)**:
@@ -205,7 +208,10 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 **Git Hooks**:
 - Pre-push hook location: `.git/hooks/pre-push`
 - Installation: `bash scripts/install_git_hooks.sh`
-- Runs: Flake8 on Python code before allowing push
+- Runs before allowing push:
+  1. Flake8 (code quality and style)
+  2. Pyflakes (unprefixed unused variables, unused imports in tests)
+  3. **Mypy (type checking on web/backend/)**
 - Override: Not recommended, fix issues instead
 
 **Best Practices**:
@@ -259,7 +265,7 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 **Pre-Commit Checklist**:
 1. Run formatters: `poetry run black .` and `cd web/frontend && npm run format`
 2. Run linters: `poetry run flake8 src/` and `npm run lint`
-3. Run type checks: `npm run type-check` (frontend)
+3. **IMPORTANT - Run type checks**: `poetry run mypy web/backend/` (Python) and `npm run type-check` (frontend)
 4. Run tests: `poetry run pytest tests/` and verify key tests pass
 5. Update documentation if adding new features or changing APIs
-6. Git hooks will automatically run flake8 on push
+6. Git hooks will automatically run flake8, pyflakes, and mypy on push

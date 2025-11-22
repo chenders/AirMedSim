@@ -14,7 +14,7 @@ import os
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from api import app, _hospital_cache
+from api import app
 
 # Create test client
 client = TestClient(app)
@@ -278,17 +278,14 @@ class TestHospitalsEndpoint:
         """Test that hospital data is cached on subsequent requests"""
         import api
 
-        # Clear cache
-        api._hospital_cache = None
+        # NOTE: Hospital caching was removed - data is now loaded from database
+        # This test is kept for API response consistency validation
 
-        # First request should load data
+        # First request
         response1 = client.get("/api/hospitals")
         assert response1.status_code == 200
 
-        # Cache should now be populated
-        assert api._hospital_cache is not None
-
-        # Second request should use cache
+        # Second request
         response2 = client.get("/api/hospitals")
         assert response2.status_code == 200
 
@@ -816,8 +813,8 @@ class TestConcurrency:
         import api
         import concurrent.futures
 
-        # Clear cache
-        api._hospital_cache = None
+        # NOTE: Hospital caching was removed - data is now loaded from database
+        # This test validates concurrent request handling
 
         def get_hospitals():
             response = client.get("/api/hospitals")

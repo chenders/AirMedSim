@@ -71,6 +71,26 @@ if [ -n "$UNUSED_IMPORTS" ]; then
 fi
 echo "✅ No unused imports in test files"
 
+# Run mypy for type checking
+echo "🔍 Running mypy type checker..."
+# Focus on critical files first - web/backend (user-facing API)
+if poetry run mypy web/backend/ --no-error-summary 2>&1 | grep -E "error:|Found [1-9]"; then
+    echo ""
+    echo "❌ Mypy type checking failed!"
+    echo ""
+    echo "Please fix the type errors above before pushing."
+    echo "Common issues:"
+    echo "  - Incompatible types in assignment (e.g., 'db: MyClass = None' should be 'db: MyClass | None = None')"
+    echo "  - Missing return type annotations"
+    echo "  - Item 'None' of 'X | None' has no attribute 'Y' (add None check)"
+    echo ""
+    echo "To bypass this check (not recommended):"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+fi
+echo "✅ Mypy type checking passed"
+
 echo ""
 echo "✅ All pre-push checks passed!"
 echo ""

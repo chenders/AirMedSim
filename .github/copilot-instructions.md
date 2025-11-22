@@ -35,11 +35,25 @@ This is an **EMS/healthcare simulation** focused on:
 
 ### Type Safety
 
-- Always use type hints: `def func(param: Type) -> ReturnType:`
-- Use `Optional[Type]` or `Type | None` for nullable values
+- **CRITICAL**: Always use type hints: `def func(param: Type) -> ReturnType:`
+- **CRITICAL**: Use `Type | None` for nullable values, NOT bare types assigned to None:
+  ```python
+  # Correct
+  db: MyClass | None = None
+
+  # Incorrect - mypy error
+  db: MyClass = None
+  ```
+- **CRITICAL**: Check for None before accessing attributes on Optional types:
+  ```python
+  if db is None:
+      raise HTTPException(status_code=503, detail="Database not initialized")
+  result = await db.get_data()  # Safe after None check
+  ```
 - For nullable lists: `variable: list[float] = [x for x in raw if x is not None]`
 - SQL results: `int(value) if value is not None else 0`
 - Safe attribute access: `getattr(obj, 'attr', default_value)`
+- **Type checking**: Pre-push hook runs `mypy web/backend/` to catch type errors
 
 ### SimPy Patterns
 

@@ -269,6 +269,9 @@ async def list_results(limit: int = 10):
     Args:
         limit: Maximum number of results to return (default 10)
     """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
     try:
         results = await db.get_simulation_results(limit=limit)
         return JSONResponse(content={"results": results, "count": len(results)})
@@ -285,6 +288,9 @@ async def get_result(run_id: int, include_events: bool = False):
         run_id: Simulation run ID
         include_events: Whether to include full event list (default: False)
     """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
     try:
         results = await db.get_simulation_results(run_id=run_id)
         if not results:
@@ -305,7 +311,7 @@ async def get_result(run_id: int, include_events: bool = False):
 
 
 @app.get("/api/results/{run_id}/events")
-async def get_result_events(run_id: int, event_type: str = None):
+async def get_result_events(run_id: int, event_type: str | None = None):
     """
     Get events for a specific simulation run.
 
@@ -313,6 +319,9 @@ async def get_result_events(run_id: int, event_type: str = None):
         run_id: Simulation run ID
         event_type: Optional filter by event type (e.g., 'patient_arrival', 'ambulance_dispatched')
     """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
     try:
         # Verify run exists
         results = await db.get_simulation_results(run_id=run_id)
