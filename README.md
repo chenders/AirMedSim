@@ -79,6 +79,14 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - **Automated recommendations** based on performance metrics and objectives
 - **Incremental cost-effectiveness** comparing policies against baselines
 
+### Machine Learning Integration
+- **Demand forecasting** using time-series models (SMA, ETS, ARIMA, LSTM)
+- **Utilization prediction** for ambulances and hospital beds
+- **Optimal resource positioning** with demand-weighted and coverage-optimized strategies
+- **Proactive capacity management** identifying bottlenecks before they occur
+- **Anomaly detection** for unusual demand patterns
+- **Dynamic reallocation** recommendations based on predicted demand
+
 ## Quick Start
 
 ### Prerequisites
@@ -195,6 +203,9 @@ poetry run python examples/run_multi_region_comparison.py
 
 # Run policy optimization examples
 poetry run python examples/run_policy_optimization.py
+
+# Run machine learning integration examples
+poetry run python examples/run_ml_integration.py
 ```
 
 These examples demonstrate:
@@ -206,6 +217,10 @@ These examples demonstrate:
 - Identifying best practices from top performers
 - Optimizing coordination policies with multi-objective analysis
 - Economic evaluation with cost-benefit analysis
+- Forecasting patient transfer demand with time-series models
+- Predicting resource utilization to prevent bottlenecks
+- Optimizing ambulance positioning based on predicted demand
+- Proactive vs reactive coordination strategies
 
 ## Project Structure
 
@@ -216,6 +231,7 @@ AirMedSim/
 │   ├── data/                # Data loading and processing
 │   ├── validation/          # Historical data validation
 │   ├── analysis/            # Sensitivity analysis and regional comparison
+│   ├── ml/                  # Machine learning for forecasting and optimization
 │   └── utils/               # Configuration and utilities (including region_config)
 ├── config/                  # Configuration files
 │   ├── regions/            # Region-specific configurations
@@ -317,17 +333,23 @@ poetry run pytest tests/integration/ -v
 - Region templates for rural and urban networks
 - Policy optimization with multi-objective analysis
 - Cost-benefit analysis with economic evaluation
+- Machine learning demand forecasting (SMA, ETS, ARIMA)
+- Resource utilization prediction with queueing theory
+- Optimal ambulance positioning with hybrid strategies
+- Proactive capacity management and bottleneck detection
 
 ### In Progress 🚧
+- Advanced LSTM models for complex seasonal patterns
+- Real-time data feeds for live forecasting
+- Anomaly detection for unusual demand patterns
 - Advanced analytics and reporting
 - Performance optimization
-- Real-time operational decision support
 
 ### Planned 📋
 - What-if scenario analysis
-- Machine learning for demand forecasting
 - Automated parameter calibration
 - Integration with real-time EMS data feeds
+- ML-enhanced operational dashboard
 
 ## Contributing
 
