@@ -556,7 +556,7 @@ class OptimalPositioner:
             Estimated coverage percentage (0-1)
         """
         total_pop = sum(area.population for area in service_areas if area.population)
-        covered_pop = 0
+        covered_pop = 0.0
 
         for area in service_areas:
             if area.population and area.ambulances_assigned > 0:

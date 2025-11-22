@@ -198,19 +198,19 @@ def extract_metrics_from_simulation(
         Dictionary of performance metrics
     """
     # Extract time metrics
-    wait_times = [
+    wait_times: list[float] = [
         t.get_wait_time()
         for t in simulation_metrics.transfer_requests
         if t.get_wait_time() is not None
     ]
 
-    transport_times = [
+    transport_times: list[float] = [
         t.get_transport_time()
         for t in simulation_metrics.transfer_requests
         if t.get_transport_time() is not None
     ]
 
-    total_times = [
+    total_times: list[float] = [
         t.get_total_time()
         for t in simulation_metrics.transfer_requests
         if t.get_total_time() is not None
@@ -455,7 +455,7 @@ def run_policy_experiment(
         "Rankings:",
     ]
 
-    for perf in sorted(results.policy_performances, key=lambda p: p.rank):
+    for perf in sorted(results.policy_performances, key=lambda p: p.rank if p.rank is not None else float('inf')):
         summary_lines.append(
             f"  {perf.rank}. {perf.policy_name} (score: {perf.total_score:.2f})"
         )

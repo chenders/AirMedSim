@@ -177,25 +177,25 @@ def calculate_region_metrics(
         RegionPerformanceMetrics with calculated statistics
     """
     # Extract time metrics
-    wait_times = [
+    wait_times: list[float] = [
         t.get_wait_time()
         for t in simulation_metrics.transfer_requests
         if t.get_wait_time() is not None
     ]
 
-    transport_times = [
+    transport_times: list[float] = [
         t.get_transport_time()
         for t in simulation_metrics.transfer_requests
         if t.get_transport_time() is not None
     ]
 
-    total_times = [
+    total_times: list[float] = [
         t.get_total_time()
         for t in simulation_metrics.transfer_requests
         if t.get_total_time() is not None
     ]
 
-    distances = [
+    distances: list[float] = [
         t.distance_miles
         for t in simulation_metrics.transfer_requests
         if hasattr(t, "distance_miles") and t.distance_miles is not None
@@ -316,7 +316,7 @@ def identify_best_practices(
     Returns:
         Dictionary with identified best practices
     """
-    best_practices = {
+    best_practices: Dict[str, Any] = {
         "wait_time_leaders": [],
         "completion_rate_leaders": [],
         "common_characteristics": [],

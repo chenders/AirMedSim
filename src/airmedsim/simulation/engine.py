@@ -43,10 +43,12 @@ class SimulationMetrics:
         self.transfer_requests.append(transfer)
         if transfer.state == TransferState.COMPLETED:
             self.completed_transfers += 1
-            if transfer.get_wait_time():
-                self.total_wait_time += transfer.get_wait_time()
-            if transfer.get_transport_time():
-                self.total_transport_time += transfer.get_transport_time()
+            wait_time = transfer.get_wait_time()
+            if wait_time is not None:
+                self.total_wait_time += wait_time
+            transport_time = transfer.get_transport_time()
+            if transport_time is not None:
+                self.total_transport_time += transport_time
 
     def get_average_wait_time(self) -> float:
         """Calculate average wait time."""
@@ -79,8 +81,8 @@ class TransferSimulation:
             config: Configuration object with simulation parameters
         """
         self.config = config
-        self.env: simpy.Environment = None
-        self.metrics: SimulationMetrics = None
+        self.env: simpy.Environment | None = None
+        self.metrics: SimulationMetrics | None = None
 
         # Resources
         self.ambulances: List[Ambulance] = []
