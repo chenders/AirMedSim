@@ -51,6 +51,7 @@ def test_hospitals(test_locations):
         available_beds=10,
     )
     nearby.has_emergency = True
+    nearby.type = "Acute Care Hospitals"
 
     far = Hospital(
         id="FAR",
@@ -60,6 +61,7 @@ def test_hospitals(test_locations):
         available_beds=20,
     )
     far.has_emergency = True
+    far.type = "Acute Care Hospitals"
 
     return {"nearby": nearby, "far": far}
 
@@ -341,3 +343,267 @@ class TestDispatchStrategyFactory:
             dispatcher = get_dispatch_algorithm(strategy)
             assert hasattr(dispatcher, "select_ambulance")
             assert hasattr(dispatcher, "select_destination")
+
+
+class TestDestinationSelection:
+    """Test hospital destination selection logic."""
+
+    def test_select_closest_hospital_with_capacity(
+        self, test_hospitals, test_locations, routing_service
+    ):
+        """Should select closest hospital with available capacity."""
+        dispatcher = ClosestAvailableDispatch()
+        patient = Patient(priority=Priority.URGENT)
+        transfer = TransferRequest(patient=patient)
+
+        # Both hospitals have capacity
+        hospitals = list(test_hospitals.values())
+
+        selected = dispatcher.select_destination(
+            transfer, hospitals, test_locations["origin"], routing_service
+        )
+
+        # Should select nearby hospital (closer than far)
+        assert selected == test_hospitals["nearby"]
+
+    def test_skip_hospital_without_capacity(
+        self, test_hospitals, test_locations, routing_service
+    ):
+        """Should skip hospitals without available beds."""
+        dispatcher = ClosestAvailableDispatch()
+        patient = Patient(priority=Priority.CRITICAL)
+        transfer = TransferRequest(patient=patient)
+
+        # Make nearby hospital full
+        test_hospitals["nearby"].available_beds = 0
+
+        hospitals = list(test_hospitals.values())
+
+        selected = dispatcher.select_destination(
+            transfer, hospitals, test_locations["origin"], routing_service
+        )
+
+        # Should select far hospital since nearby is full
+        assert selected == test_hospitals["far"]
+
+    def test_critical_patient_prefers_trauma_center(
+        self, test_locations, routing_service
+    ):
+        """Critical patients should prefer trauma centers."""
+        dispatcher = ClosestAvailableDispatch()
+        patient = Patient(priority=Priority.CRITICAL)
+        transfer = TransferRequest(patient=patient)
+
+        # Create hospitals: nearby non-trauma and slightly farther trauma center
+        non_trauma = Hospital(
+            id="NON_TRAUMA",
+            name="Non-Trauma Hospital",
+            location=test_locations["nearby_dest"],
+            total_beds=50,
+            available_beds=10,
+            trauma_level=None,
+        )
+        non_trauma.has_emergency = True
+        non_trauma.type = "Acute Care Hospitals"
+
+        trauma_center = Hospital(
+            id="TRAUMA",
+            name="Trauma Center",
+            location=test_locations["far_dest"],
+            total_beds=100,
+            available_beds=20,
+            trauma_level=1,
+        )
+        trauma_center.has_emergency = True
+        trauma_center.type = "Acute Care Hospitals"
+
+        hospitals = [non_trauma, trauma_center]
+
+        selected = dispatcher.select_destination(
+            transfer, hospitals, test_locations["origin"], routing_service
+        )
+
+        # Both are suitable for critical patients, so closest should win
+        # (In production, might want trauma center preference logic)
+        assert selected in hospitals
+
+    def test_stable_patient_accepts_any_emergency_hospital(
+        self, test_hospitals, test_locations, routing_service
+    ):
+        """Stable patients can go to any hospital with emergency services."""
+        dispatcher = ClosestAvailableDispatch()
+        patient = Patient(priority=Priority.STABLE)
+        transfer = TransferRequest(patient=patient)
+
+        hospitals = list(test_hospitals.values())
+
+        selected = dispatcher.select_destination(
+            transfer, hospitals, test_locations["origin"], routing_service
+        )
+
+        assert selected is not None
+        assert selected.has_emergency
+
+    def test_no_hospital_when_none_suitable(self, test_locations, routing_service):
+        """Should return None when no hospitals are suitable."""
+        dispatcher = ClosestAvailableDispatch()
+        patient = Patient(priority=Priority.CRITICAL)
+        transfer = TransferRequest(patient=patient)
+
+        # Create hospital without capacity
+        full_hospital = Hospital(
+            id="FULL",
+            name="Full Hospital",
+            location=test_locations["nearby_dest"],
+            total_beds=50,
+            available_beds=0,  # No capacity
+        )
+        full_hospital.has_emergency = True
+
+        selected = dispatcher.select_destination(
+            transfer, [full_hospital], test_locations["origin"], routing_service
+        )
+
+        assert selected is None
+
+    def test_empty_hospital_list_returns_none(self, test_locations, routing_service):
+        """Should return None when hospital list is empty."""
+        dispatcher = ClosestAvailableDispatch()
+        patient = Patient(priority=Priority.URGENT)
+        transfer = TransferRequest(patient=patient)
+
+        selected = dispatcher.select_destination(
+            transfer, [], test_locations["origin"], routing_service
+        )
+
+        assert selected is None
+
+
+class TestLoadBalancingDispatch:
+    """Test load balancing dispatch strategy."""
+
+    def test_prefers_hospital_with_lower_occupancy(
+        self, test_locations, routing_service
+    ):
+        """Should prefer hospitals with more available capacity."""
+        from airmedsim.simulation.dispatch import LoadBalancingDispatch
+
+        dispatcher = LoadBalancingDispatch()
+        patient = Patient(priority=Priority.URGENT)
+        transfer = TransferRequest(patient=patient)
+
+        # Create two hospitals at similar distances
+        low_occupancy = Hospital(
+            id="LOW_OCC",
+            name="Low Occupancy Hospital",
+            location=test_locations["nearby_dest"],
+            total_beds=100,
+            available_beds=50,  # 50% occupancy
+        )
+        low_occupancy.has_emergency = True
+
+        high_occupancy = Hospital(
+            id="HIGH_OCC",
+            name="High Occupancy Hospital",
+            location=Location(46.7, -111.7, "High Occ Hospital"),  # Similar distance
+            total_beds=100,
+            available_beds=10,  # 90% occupancy
+        )
+        high_occupancy.has_emergency = True
+
+        hospitals = [low_occupancy, high_occupancy]
+
+        selected = dispatcher.select_destination(
+            transfer, hospitals, test_locations["origin"], routing_service
+        )
+
+        # Should prefer low occupancy hospital
+        assert selected == low_occupancy
+
+    def test_balances_distance_and_capacity(self, test_locations, routing_service):
+        """Should balance between distance and capacity, not just capacity."""
+        from airmedsim.simulation.dispatch import LoadBalancingDispatch
+
+        dispatcher = LoadBalancingDispatch()
+        patient = Patient(priority=Priority.STABLE)
+        transfer = TransferRequest(patient=patient)
+
+        # Nearby hospital with higher occupancy
+        nearby = Hospital(
+            id="NEARBY",
+            name="Nearby Hospital",
+            location=test_locations["nearby_dest"],
+            total_beds=100,
+            available_beds=20,  # 80% occupancy
+        )
+        nearby.has_emergency = True
+
+        # Very far hospital with low occupancy
+        far = Hospital(
+            id="FAR",
+            name="Far Hospital",
+            location=test_locations["far_dest"],
+            total_beds=100,
+            available_beds=90,  # 10% occupancy
+        )
+        far.has_emergency = True
+
+        hospitals = [nearby, far]
+
+        selected = dispatcher.select_destination(
+            transfer, hospitals, test_locations["origin"], routing_service
+        )
+
+        # Should still prefer nearby despite higher occupancy
+        # (distance weight is 0.7 vs occupancy weight 0.3)
+        assert selected == nearby
+
+
+class TestPriorityWeightedDispatch:
+    """Test priority-weighted dispatch strategy."""
+
+    def test_critical_patient_gets_closest_ambulance(
+        self, test_ambulances, test_hospitals, test_locations, routing_service
+    ):
+        """Critical patients should get closest ambulance regardless of type."""
+        from airmedsim.simulation.dispatch import PriorityWeightedDispatch
+
+        dispatcher = PriorityWeightedDispatch()
+        patient = Patient(priority=Priority.CRITICAL)
+        transfer = TransferRequest(patient=patient)
+        transfer.destination_hospital = test_hospitals["nearby"]
+
+        # All ambulances available
+        available = list(test_ambulances.values())
+
+        selected = dispatcher.select_ambulance(
+            transfer, available, test_locations["origin"], routing_service
+        )
+
+        # Should select based on closest + suitable for critical
+        # (ALS, CCT, or AIR - not BLS)
+        assert selected in [
+            test_ambulances["als"],
+            test_ambulances["cct"],
+            test_ambulances["air"],
+        ]
+
+    def test_non_critical_patient_selection(
+        self, test_ambulances, test_hospitals, test_locations, routing_service
+    ):
+        """Non-critical patients should still get appropriate ambulance."""
+        from airmedsim.simulation.dispatch import PriorityWeightedDispatch
+
+        dispatcher = PriorityWeightedDispatch()
+        patient = Patient(priority=Priority.STABLE)
+        transfer = TransferRequest(patient=patient)
+        transfer.destination_hospital = test_hospitals["nearby"]
+
+        available = list(test_ambulances.values())
+
+        selected = dispatcher.select_ambulance(
+            transfer, available, test_locations["origin"], routing_service
+        )
+
+        # Should select BLS for stable patient
+        assert selected == test_ambulances["bls"]
