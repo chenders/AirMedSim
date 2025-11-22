@@ -325,7 +325,7 @@ class ClosestAvailableDispatch:
             if (
                 hospital.total_beds >= 50
                 and hasattr(hospital, "type")
-                and getattr(hospital, "type") == "Acute Care Hospitals"
+                and hospital.type == "Acute Care Hospitals"
             ):
                 return True
             # Critical access hospitals as last resort
