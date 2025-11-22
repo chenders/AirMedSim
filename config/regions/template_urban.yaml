@@ -1,0 +1,138 @@
+# Generic Urban Region Template
+# Customize this template for any urban/metropolitan healthcare network
+
+metadata:
+  region_id: CUSTOM-URBAN-01  # REQUIRED: Change to unique ID
+  name: Urban Region Template  # REQUIRED: Change to region name
+  state: State Name  # REQUIRED: Change to state
+  population: null  # OPTIONAL: Add population
+  area_sq_miles: null  # OPTIONAL: Add area
+  rural_percentage: 0.20  # OPTIONAL: Adjust rural percentage (low for urban)
+  description: "Template for urban healthcare networks with dense hospital coverage and traffic constraints"
+  timezone: America/New_York  # REQUIRED: Set appropriate timezone
+
+demand_profile:
+  base_arrival_rate: 10.0  # Higher for urban areas
+  seasonal_variation:
+    winter: 1.0
+    spring: 1.0
+    summer: 1.1  # Slight increase (heat, activities)
+    fall: 1.0
+  time_of_day_multipliers:
+    "0-6": 0.7
+    "6-12": 1.3  # Higher peak (morning commute, traffic)
+    "12-18": 1.1
+    "18-24": 0.9
+  acuity_mix:
+    CRITICAL: 0.20  # Higher critical (trauma centers)
+    URGENT: 0.55
+    STABLE: 0.25
+  condition_prevalence:
+    sepsis: 0.12
+    trauma: 0.25  # Higher trauma (traffic, density)
+    stroke: 0.12
+    cardiac: 0.18
+    general: 0.33
+
+operational_profile:
+  average_response_time: 20.0  # Minutes (shorter distances, traffic)
+  average_transport_speed: 35.0  # MPH (urban traffic)
+  weather_impact_factor: 1.05  # Minimal impact
+  terrain_difficulty: flat  # Usually flat in urban areas
+  road_network_quality: excellent  # Well-maintained urban roads
+
+simulation:
+  duration_hours: 168  # 1 week
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  arrival_rate_per_hour: 10.0
+  priority_distribution:
+    CRITICAL: 0.20
+    URGENT: 0.55
+    STABLE: 0.25
+  condition_distribution:
+    sepsis: 0.12
+    trauma: 0.25
+    stroke: 0.12
+    cardiac: 0.18
+    general: 0.33
+
+resources:
+  ambulances:
+    # Add ambulances here - typically 5-15 for urban coverage
+    # Example:
+    # - id: URB-AMB001
+    #   transport_mode: GROUND_ALS
+    #   base_lat: 40.7128
+    #   base_lon: -74.0060
+    #   speed_mph: 35.0  # Lower due to traffic
+
+    # - id: URB-AMB002
+    #   transport_mode: GROUND_CCT
+    #   base_lat: 40.7580
+    #   base_lon: -73.9855
+    #   speed_mph: 30.0
+
+    # - id: URB-AIR001  # Optional for metro area
+    #   transport_mode: AIR
+    #   base_lat: 40.7128
+    #   base_lon: -74.0060
+    #   speed_mph: 150.0
+    #   max_range_miles: 150.0
+
+  hospitals:
+    # Add receiving hospitals here - typically 8-20 in urban regions
+    # Example:
+    # - id: URB-HOSP001
+    #   name: CITY GENERAL HOSPITAL
+    #   lat: 40.7128
+    #   lon: -74.0060
+    #   total_beds: 500
+    #   available_beds: 100
+    #   trauma_level: 1  # Level 1 trauma center
+    #   type: Acute Care Hospitals
+    #   has_emergency: true
+
+    # - id: URB-HOSP002
+    #   name: METROPOLITAN MEDICAL CENTER
+    #   lat: 40.7580
+    #   lon: -73.9855
+    #   total_beds: 350
+    #   available_beds: 70
+    #   trauma_level: 2
+    #   type: Acute Care Hospitals
+    #   has_emergency: true
+
+transfer_origins:
+  # Add origin facilities (community hospitals, urgent care) here
+  # Example:
+  # - id: URB-UC001
+  #   name: DOWNTOWN URGENT CARE
+  #   lat: 40.7300
+  #   lon: -74.0000
+  #   arrival_rate: 1.5
+
+  # - id: URB-UC002
+  #   name: COMMUNITY HEALTH CENTER
+  #   lat: 40.7400
+  #   lon: -73.9900
+  #   arrival_rate: 1.2
+
+operations:
+  scene_time_mean: 12.0  # Faster in urban setting
+  scene_time_std: 2.5
+  handoff_time_mean: 8.0  # More efficient
+  handoff_time_std: 1.5
+  dispatch_time_mean: 3.0  # Quicker dispatch
+  dispatch_time_std: 0.8
+
+routing:
+  method: straight_line  # Change to 'osrm' if OSRM is available
+  osrm_host: "http://localhost:5000"
+  distance_multiplier: 1.2  # Lower for grid-like urban streets
+
+dispatch:
+  strategy: load_balancing  # Better for dense networks

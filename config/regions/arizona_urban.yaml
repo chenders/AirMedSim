@@ -1,0 +1,246 @@
+# Arizona Urban Region Configuration
+# Phoenix metro area - dense urban network with shorter distances
+
+metadata:
+  region_id: AZ-URBAN-01
+  name: Phoenix Metro Healthcare Network
+  state: Arizona
+  population: 4900000
+  area_sq_miles: 14600
+  rural_percentage: 0.15
+  description: "Phoenix metropolitan area with dense hospital network and shorter transport times"
+  timezone: America/Phoenix
+
+demand_profile:
+  base_arrival_rate: 12.0  # Higher volume in urban area
+  seasonal_variation:
+    winter: 0.9   # Lower demand (mild weather, fewer snowbirds)
+    spring: 1.1   # Higher (snowbird season)
+    summer: 1.2   # Highest (heat-related emergencies)
+    fall: 1.0
+  time_of_day_multipliers:
+    "0-6": 0.7
+    "6-12": 1.3   # Higher morning peak (traffic, commute)
+    "12-18": 1.1
+    "18-24": 0.9
+  acuity_mix:
+    CRITICAL: 0.20  # Higher critical proportion (trauma centers)
+    URGENT: 0.55
+    STABLE: 0.25
+  condition_prevalence:
+    sepsis: 0.12
+    trauma: 0.25   # Higher trauma (traffic, density)
+    stroke: 0.12
+    cardiac: 0.18  # Higher cardiac (heat, population)
+    general: 0.33
+
+operational_profile:
+  average_response_time: 18.0  # Minutes (shorter urban distances)
+  average_transport_speed: 35.0  # MPH (urban traffic)
+  weather_impact_factor: 1.05  # Minimal weather impact
+  terrain_difficulty: flat
+  road_network_quality: excellent
+
+simulation:
+  duration_hours: 168
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  arrival_rate_per_hour: 12.0
+  priority_distribution:
+    CRITICAL: 0.20
+    URGENT: 0.55
+    STABLE: 0.25
+  condition_distribution:
+    sepsis: 0.12
+    trauma: 0.25
+    stroke: 0.12
+    cardiac: 0.18
+    general: 0.33
+
+resources:
+  ambulances:
+    # Multiple ground units for urban coverage
+    - id: PHX-AMB001
+      transport_mode: GROUND_ALS
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 40.0
+    - id: PHX-AMB002
+      transport_mode: GROUND_ALS
+      base_lat: 33.5387
+      base_lon: -112.1859
+      speed_mph: 40.0
+    - id: PHX-AMB003
+      transport_mode: GROUND_CCT
+      base_lat: 33.4152
+      base_lon: -111.9093
+      speed_mph: 35.0
+    - id: PHX-AMB004
+      transport_mode: GROUND_CCT
+      base_lat: 33.5079
+      base_lon: -112.0439
+      speed_mph: 35.0
+    - id: PHX-AMB005
+      transport_mode: GROUND_ALS
+      base_lat: 33.3062
+      base_lon: -111.8413
+      speed_mph: 40.0
+    - id: PHX-AMB006
+      transport_mode: GROUND_BLS
+      base_lat: 33.6119
+      base_lon: -112.1133
+      speed_mph: 35.0
+    - id: PHX-AMB007
+      transport_mode: GROUND_BLS
+      base_lat: 33.3872
+      base_lon: -112.0364
+      speed_mph: 35.0
+    # Air ambulance for remote areas
+    - id: PHX-AIR001
+      transport_mode: AIR
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 150.0
+      max_range_miles: 200.0
+
+  hospitals:
+    # Major trauma centers
+    - id: AZ-001
+      name: BANNER UNIVERSITY MEDICAL CENTER PHOENIX
+      lat: 33.4484
+      lon: -112.0740
+      total_beds: 600
+      available_beds: 120
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+    - id: AZ-002
+      name: MAYO CLINIC HOSPITAL
+      lat: 33.5387
+      lon: -112.1859
+      total_beds: 244
+      available_beds: 48
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+    # Level 2 trauma and specialty hospitals
+    - id: AZ-003
+      name: ST JOSEPH'S HOSPITAL AND MEDICAL CENTER
+      lat: 33.4947
+      lon: -112.0958
+      total_beds: 571
+      available_beds: 114
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+    - id: AZ-004
+      name: BANNER GOOD SAMARITAN MEDICAL CENTER
+      lat: 33.4546
+      lon: -112.0625
+      total_beds: 662
+      available_beds: 132
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+    - id: AZ-005
+      name: HONOR HEALTH SCOTTSDALE OSBORN MEDICAL CENTER
+      lat: 33.4982
+      lon: -111.9243
+      total_beds: 347
+      available_beds: 69
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+    # Community hospitals
+    - id: AZ-006
+      name: BANNER THUNDERBIRD MEDICAL CENTER
+      lat: 33.6119
+      lon: -112.1133
+      total_beds: 402
+      available_beds: 80
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+    - id: AZ-007
+      name: BANNER ESTRELLA MEDICAL CENTER
+      lat: 33.3872
+      lon: -112.3364
+      total_beds: 316
+      available_beds: 63
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+    - id: AZ-008
+      name: CHANDLER REGIONAL MEDICAL CENTER
+      lat: 33.3062
+      lon: -111.8413
+      total_beds: 338
+      available_beds: 67
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+    - id: AZ-009
+      name: BANNER GATEWAY MEDICAL CENTER
+      lat: 33.3106
+      lon: -111.7158
+      total_beds: 177
+      available_beds: 35
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+    - id: AZ-010
+      name: BANNER BOSWELL MEDICAL CENTER
+      lat: 33.5326
+      lon: -112.3615
+      total_beds: 401
+      available_beds: 80
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+
+transfer_origins:
+  # Smaller community hospitals and urgent cares
+  - id: AZ-UC-001
+    name: BANNER URGENT CARE - CENTRAL
+    lat: 33.4719
+    lon: -112.0563
+    arrival_rate: 1.2
+  - id: AZ-UC-002
+    name: HONOR HEALTH URGENT CARE - SCOTTSDALE
+    lat: 33.4952
+    lon: -111.9253
+    arrival_rate: 1.5
+  - id: AZ-UC-003
+    name: NEXTCARE URGENT CARE - TEMPE
+    lat: 33.4152
+    lon: -111.9093
+    arrival_rate: 1.0
+  - id: AZ-UC-004
+    name: BANNER URGENT CARE - WEST
+    lat: 33.4568
+    lon: -112.3156
+    arrival_rate: 0.8
+  - id: AZ-UC-005
+    name: FASTMED URGENT CARE - MESA
+    lat: 33.4152
+    lon: -111.8315
+    arrival_rate: 1.1
+
+operations:
+  scene_time_mean: 12.0  # Faster in urban setting
+  scene_time_std: 2.5
+  handoff_time_mean: 8.0  # More efficient
+  handoff_time_std: 1.5
+  dispatch_time_mean: 3.0  # Quicker dispatch
+  dispatch_time_std: 0.8
+
+routing:
+  method: osrm
+  osrm_host: "http://localhost:5001"
+  distance_multiplier: 1.2  # Less winding roads than rural
+
+dispatch:
+  strategy: load_balancing  # Better for dense network

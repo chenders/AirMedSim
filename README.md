@@ -63,6 +63,14 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - **Comprehensive reporting** with validation summaries and detailed metrics
 - **Sample data generation** for testing and demonstration
 
+### Multi-Region Support
+- **Region-specific configurations** with unique characteristics and constraints
+- **Comparative analysis** across different geographic areas
+- **Customizable templates** for rural, urban, and hybrid healthcare networks
+- **Demand profiling** with seasonal and time-of-day variations
+- **Operational profiles** capturing terrain, weather, and infrastructure differences
+- **Best practices identification** from top-performing regions
+
 ## Quick Start
 
 ### Prerequisites
@@ -163,9 +171,9 @@ npm run dev
 - Backend API: http://localhost:8000
 - API Docs: http://localhost:8000/docs
 
-### Running Validation Examples
+### Running Examples
 
-Validate simulation results against historical EMS data:
+Validate simulation results and compare regions:
 
 ```bash
 # Run comprehensive validation examples
@@ -173,6 +181,9 @@ poetry run python examples/run_historical_validation.py
 
 # Run sensitivity analysis examples
 poetry run python examples/run_sensitivity_analysis.py
+
+# Run multi-region comparison examples
+poetry run python examples/run_multi_region_comparison.py
 ```
 
 These examples demonstrate:
@@ -180,6 +191,8 @@ These examples demonstrate:
 - Statistical comparison using K-S tests and t-tests
 - Generating validation reports
 - Sensitivity analysis with confidence intervals
+- Comparing performance across different regions
+- Identifying best practices from top performers
 
 ## Project Structure
 
@@ -189,8 +202,15 @@ AirMedSim/
 │   ├── simulation/          # Discrete-event simulation logic
 │   ├── data/                # Data loading and processing
 │   ├── validation/          # Historical data validation
-│   ├── analysis/            # Sensitivity analysis and reporting
-│   └── utils/               # Configuration and utilities
+│   ├── analysis/            # Sensitivity analysis and regional comparison
+│   └── utils/               # Configuration and utilities (including region_config)
+├── config/                  # Configuration files
+│   ├── regions/            # Region-specific configurations
+│   │   ├── montana_rural.yaml      # Montana rural network
+│   │   ├── arizona_urban.yaml      # Phoenix metro area
+│   │   ├── template_rural.yaml     # Template for rural regions
+│   │   └── template_urban.yaml     # Template for urban regions
+│   └── montana_simulation.yaml     # Main simulation config
 ├── web/                     # Web application
 │   ├── backend/             # FastAPI backend
 │   │   ├── api.py          # API endpoints
@@ -280,17 +300,20 @@ poetry run pytest tests/integration/ -v
 - Historical data validation with statistical tests
 - Sensitivity analysis framework with confidence intervals
 - Database persistence for simulation results
+- Multi-region support with comparative analysis
+- Region templates for rural and urban networks
 
 ### In Progress 🚧
 - Additional coordination strategies
 - Advanced analytics and reporting
 - Performance optimization
+- Cost-benefit modeling
 
 ### Planned 📋
-- Multi-region simulation support
 - What-if scenario analysis
-- Cost-benefit modeling
+- Advanced cost-benefit modeling
 - Policy recommendation engine
+- Real-time operational decision support
 
 ## Contributing
 

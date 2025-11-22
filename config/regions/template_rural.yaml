@@ -1,0 +1,110 @@
+# Generic Rural Region Template
+# Customize this template for any rural healthcare network
+
+metadata:
+  region_id: CUSTOM-RURAL-01  # REQUIRED: Change to unique ID
+  name: Rural Region Template  # REQUIRED: Change to region name
+  state: State Name  # REQUIRED: Change to state
+  population: null  # OPTIONAL: Add population
+  area_sq_miles: null  # OPTIONAL: Add area
+  rural_percentage: 0.75  # OPTIONAL: Adjust rural percentage
+  description: "Template for rural healthcare networks with dispersed hospitals and long transport distances"
+  timezone: America/Denver  # REQUIRED: Set appropriate timezone
+
+demand_profile:
+  base_arrival_rate: 3.0  # Adjust based on region size and population
+  seasonal_variation:
+    winter: 1.1
+    spring: 1.0
+    summer: 0.9
+    fall: 1.0
+  time_of_day_multipliers:
+    "0-6": 0.6
+    "6-12": 1.2
+    "12-18": 1.0
+    "18-24": 0.8
+  acuity_mix:
+    CRITICAL: 0.15
+    URGENT: 0.50
+    STABLE: 0.35
+  condition_prevalence:
+    sepsis: 0.15
+    trauma: 0.20
+    stroke: 0.10
+    cardiac: 0.15
+    general: 0.40
+
+operational_profile:
+  average_response_time: 40.0  # Minutes
+  average_transport_speed: 50.0  # MPH
+  weather_impact_factor: 1.2
+  terrain_difficulty: hilly  # Options: flat, hilly, mountainous
+  road_network_quality: fair  # Options: poor, fair, good, excellent
+
+simulation:
+  duration_hours: 168  # 1 week
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  arrival_rate_per_hour: 3.0
+  priority_distribution:
+    CRITICAL: 0.15
+    URGENT: 0.50
+    STABLE: 0.35
+  condition_distribution:
+    sepsis: 0.15
+    trauma: 0.20
+    stroke: 0.10
+    cardiac: 0.15
+    general: 0.40
+
+resources:
+  ambulances:
+    # Add ambulances here - minimum 3-5 for rural coverage
+    # Example:
+    # - id: AMB001
+    #   transport_mode: GROUND_ALS  # Options: GROUND_BLS, GROUND_ALS, GROUND_CCT, AIR
+    #   base_lat: 40.0000
+    #   base_lon: -100.0000
+    #   speed_mph: 50.0
+    #   max_range_miles: 200.0  # Only for AIR
+
+  hospitals:
+    # Add receiving hospitals here - typically 2-5 in rural regions
+    # Example:
+    # - id: HOSP001
+    #   name: REGIONAL MEDICAL CENTER
+    #   lat: 40.0000
+    #   lon: -100.0000
+    #   total_beds: 100
+    #   available_beds: 20
+    #   trauma_level: 3  # null, 1, 2, 3, 4, or 5
+    #   type: Acute Care Hospitals
+    #   has_emergency: true
+
+transfer_origins:
+  # Add origin facilities (critical access hospitals, clinics) here
+  # Example:
+  # - id: CAH001
+  #   name: COMMUNITY HOSPITAL
+  #   lat: 40.5000
+  #   lon: -100.5000
+  #   arrival_rate: 0.5
+
+operations:
+  scene_time_mean: 15.0
+  scene_time_std: 3.0
+  handoff_time_mean: 10.0
+  handoff_time_std: 2.0
+  dispatch_time_mean: 5.0
+  dispatch_time_std: 1.0
+
+routing:
+  method: straight_line  # Change to 'osrm' if OSRM is available
+  osrm_host: "http://localhost:5000"
+  distance_multiplier: 1.4  # Higher for rural winding roads
+
+dispatch:
+  strategy: closest_available  # Good default for rural
