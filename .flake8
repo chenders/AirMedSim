@@ -35,10 +35,12 @@ per-file-ignores =
     __init__.py:F401
     # Allow unused imports in alembic
     alembic/env.py:F401
-    # Allow unused imports in test files (test fixtures, etc.)
+    # Allow unused imports and variables in test files (test fixtures, etc.)
     tests/**/test_*.py:F401,F841
-    # Allow unused imports and variables in example scripts (demonstration code)
-    examples/*.py:F401,F841
+    web/backend/tests/*.py:F401,F841
+    # Allow unused imports, variables, and long lines in example/script files (demonstration code)
+    examples/*.py:F401,F841,E501
+    scripts/*.py:F401,F841,E501
 
 # Enable error count and statistics
 count = True
