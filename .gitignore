@@ -54,6 +54,7 @@ htmlcov/
 .nox/
 .backend.pid
 .nginx.pid
+web/frontend/test-results
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -88,3 +89,5 @@ compass_artifact_*.md
 
 # Backup files
 *.bak
+
+web/frontend/test-results
