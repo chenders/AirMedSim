@@ -455,7 +455,10 @@ def run_policy_experiment(
         "Rankings:",
     ]
 
-    for perf in sorted(results.policy_performances, key=lambda p: p.rank if p.rank is not None else float('inf')):
+    for perf in sorted(
+        results.policy_performances,
+        key=lambda p: p.rank if p.rank is not None else float("inf"),
+    ):
         summary_lines.append(
             f"  {perf.rank}. {perf.policy_name} (score: {perf.total_score:.2f})"
         )
