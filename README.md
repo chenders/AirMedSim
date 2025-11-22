@@ -71,6 +71,14 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - **Operational profiles** capturing terrain, weather, and infrastructure differences
 - **Best practices identification** from top-performing regions
 
+### Policy Optimization
+- **Multi-objective optimization** balancing wait times, utilization, and completion rates
+- **Policy comparison** using designed experiments with statistical rigor
+- **Cost-benefit analysis** with detailed economic breakdowns and ROI calculations
+- **Pareto frontier identification** for trade-off analysis
+- **Automated recommendations** based on performance metrics and objectives
+- **Incremental cost-effectiveness** comparing policies against baselines
+
 ## Quick Start
 
 ### Prerequisites
@@ -184,6 +192,9 @@ poetry run python examples/run_sensitivity_analysis.py
 
 # Run multi-region comparison examples
 poetry run python examples/run_multi_region_comparison.py
+
+# Run policy optimization examples
+poetry run python examples/run_policy_optimization.py
 ```
 
 These examples demonstrate:
@@ -193,6 +204,8 @@ These examples demonstrate:
 - Sensitivity analysis with confidence intervals
 - Comparing performance across different regions
 - Identifying best practices from top performers
+- Optimizing coordination policies with multi-objective analysis
+- Economic evaluation with cost-benefit analysis
 
 ## Project Structure
 
@@ -302,18 +315,19 @@ poetry run pytest tests/integration/ -v
 - Database persistence for simulation results
 - Multi-region support with comparative analysis
 - Region templates for rural and urban networks
+- Policy optimization with multi-objective analysis
+- Cost-benefit analysis with economic evaluation
 
 ### In Progress 🚧
-- Additional coordination strategies
 - Advanced analytics and reporting
 - Performance optimization
-- Cost-benefit modeling
+- Real-time operational decision support
 
 ### Planned 📋
 - What-if scenario analysis
-- Advanced cost-benefit modeling
-- Policy recommendation engine
-- Real-time operational decision support
+- Machine learning for demand forecasting
+- Automated parameter calibration
+- Integration with real-time EMS data feeds
 
 ## Contributing
 
