@@ -269,3 +269,4 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 4. Run tests: `poetry run pytest tests/` and verify key tests pass
 5. Update documentation if adding new features or changing APIs
 6. Git hooks will automatically run flake8, pyflakes, and mypy on push
+- Whenever you install a new package or modify `pyproject.toml`, make sure to update the `poetry.lock` file by running `poetry lock`

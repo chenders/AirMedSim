@@ -4,6 +4,7 @@ pytest tests for AirMedSim FastAPI backend
 
 import pytest
 from fastapi.testclient import TestClient
+from unittest.mock import AsyncMock, patch
 import sys
 from pathlib import Path
 import json
@@ -16,8 +17,62 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from api import app
 
-# Create test client
-client = TestClient(app)
+
+@pytest.fixture
+def mock_database():
+    """Mock the database with test data."""
+    mock_db = AsyncMock()
+
+    # Mock hospital data
+    mock_hospitals = [
+        {
+            "id": "270001",
+            "name": "Test Hospital 1",
+            "city": "Helena",
+            "state": "MT",
+            "latitude": 46.5891,
+            "longitude": -112.0391,
+            "total_beds": 100,
+            "type": "Acute Care Hospitals",
+            "has_emergency": True,
+            "rating": 4,
+        },
+        {
+            "id": "270002",
+            "name": "Test Hospital 2",
+            "city": "Missoula",
+            "state": "MT",
+            "latitude": 46.8721,
+            "longitude": -113.9940,
+            "total_beds": 150,
+            "type": "Acute Care Hospitals",
+            "has_emergency": True,
+            "rating": 5,
+        },
+    ]
+
+    mock_db.get_hospitals = AsyncMock(return_value=mock_hospitals)
+    mock_db.get_hospital_count = AsyncMock(return_value=len(mock_hospitals))
+    mock_db.get_simulation_results = AsyncMock(return_value=[])
+    mock_db.get_transfer_events = AsyncMock(return_value=[])
+
+    return mock_db
+
+
+@pytest.fixture
+def client(mock_database, monkeypatch):
+    """Create test client with mocked database."""
+    # Set a dummy DATABASE_URL to prevent startup errors
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test:test@localhost:5432/test")
+
+    # Patch the AirMedSimDatabase constructor to return our mock
+    with patch('api.AirMedSimDatabase') as mock_db_class:
+        mock_db_class.return_value = mock_database
+
+        # Also patch the global db variable directly
+        with patch('api.db', mock_database):
+            with TestClient(app) as test_client:
+                yield test_client
 
 
 @pytest.fixture
@@ -128,7 +183,7 @@ routing:
 class TestRootEndpoint:
     """Tests for root endpoint"""
 
-    def test_root_returns_api_info(self):
+    def test_root_returns_api_info(self, client):
         """Test that root endpoint returns API information"""
         response = client.get("/")
         assert response.status_code == 200
@@ -139,7 +194,7 @@ class TestRootEndpoint:
         assert "endpoints" in data
         assert data["name"] == "AirMedSim API"
 
-    def test_root_has_correct_endpoints(self):
+    def test_root_has_correct_endpoints(self, client):
         """Test that root endpoint lists available endpoints"""
         response = client.get("/")
         data = response.json()
@@ -153,7 +208,7 @@ class TestRootEndpoint:
 class TestHospitalsEndpoint:
     """Tests for /api/hospitals endpoint"""
 
-    def test_get_hospitals_returns_list(self):
+    def test_get_hospitals_returns_list(self, client):
         """Test that hospitals endpoint returns a list"""
         response = client.get("/api/hospitals")
         assert response.status_code == 200
@@ -164,14 +219,14 @@ class TestHospitalsEndpoint:
         assert isinstance(data["hospitals"], list)
         assert isinstance(data["count"], int)
 
-    def test_hospitals_count_matches_list_length(self):
+    def test_hospitals_count_matches_list_length(self, client):
         """Test that count field matches actual list length"""
         response = client.get("/api/hospitals")
         data = response.json()
 
         assert data["count"] == len(data["hospitals"])
 
-    def test_hospitals_have_required_fields(self):
+    def test_hospitals_have_required_fields(self, client):
         """Test that hospital objects have all required fields"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -193,7 +248,7 @@ class TestHospitalsEndpoint:
             for field in required_fields:
                 assert field in hospital, f"Missing field: {field}"
 
-    def test_hospitals_optional_fields(self):
+    def test_hospitals_optional_fields(self, client):
         """Test handling of optional fields"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -206,7 +261,7 @@ class TestHospitalsEndpoint:
                 assert isinstance(hospital["rating"], (int, float))
                 assert 1 <= hospital["rating"] <= 5
 
-    def test_hospitals_coordinates_valid(self):
+    def test_hospitals_coordinates_valid(self, client):
         """Test that hospital coordinates are valid lat/lon"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -222,7 +277,7 @@ class TestHospitalsEndpoint:
                 -116 <= lon <= -104
             ), f"Invalid longitude: {lon} for {hospital['name']}"
 
-    def test_hospitals_coordinates_are_floats(self):
+    def test_hospitals_coordinates_are_floats(self, client):
         """Test that coordinates are proper float types"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -231,7 +286,7 @@ class TestHospitalsEndpoint:
             assert isinstance(hospital["latitude"], float)
             assert isinstance(hospital["longitude"], float)
 
-    def test_hospitals_beds_positive(self):
+    def test_hospitals_beds_positive(self, client):
         """Test that bed counts are positive integers"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -240,7 +295,7 @@ class TestHospitalsEndpoint:
             assert hospital["total_beds"] > 0
             assert isinstance(hospital["total_beds"], int)
 
-    def test_hospitals_beds_reasonable_range(self):
+    def test_hospitals_beds_reasonable_range(self, client):
         """Test that bed counts are in reasonable range"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -249,7 +304,7 @@ class TestHospitalsEndpoint:
             # Hospitals typically have 1-1000 beds
             assert 1 <= hospital["total_beds"] <= 1000
 
-    def test_hospitals_have_unique_ids(self):
+    def test_hospitals_have_unique_ids(self, client):
         """Test that all hospital IDs are unique"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -257,7 +312,7 @@ class TestHospitalsEndpoint:
         ids = [h["id"] for h in data["hospitals"]]
         assert len(ids) == len(set(ids)), "Duplicate hospital IDs found"
 
-    def test_hospitals_have_valid_types(self):
+    def test_hospitals_have_valid_types(self, client):
         """Test that hospital types are non-empty strings"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -266,7 +321,7 @@ class TestHospitalsEndpoint:
             assert isinstance(hospital["type"], str)
             assert len(hospital["type"]) > 0
 
-    def test_hospitals_emergency_flag_is_boolean(self):
+    def test_hospitals_emergency_flag_is_boolean(self, client):
         """Test that has_emergency is a boolean"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -274,7 +329,7 @@ class TestHospitalsEndpoint:
         for hospital in data["hospitals"]:
             assert isinstance(hospital["has_emergency"], bool)
 
-    def test_hospitals_caching_works(self):
+    def test_hospitals_caching_works(self, client):
         """Test that hospital data is cached on subsequent requests"""
         import api
 
@@ -292,7 +347,7 @@ class TestHospitalsEndpoint:
         # Results should be identical
         assert response1.json() == response2.json()
 
-    def test_hospitals_all_have_city(self):
+    def test_hospitals_all_have_city(self, client):
         """Test that all hospitals have a city field"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -307,7 +362,7 @@ class TestHospitalsEndpoint:
 class TestConfigEndpoint:
     """Tests for /api/config endpoint"""
 
-    def test_get_config_montana(self):
+    def test_get_config_montana(self, client):
         """Test getting Montana simulation config"""
         response = client.get("/api/config?config_name=montana_simulation")
 
@@ -320,7 +375,7 @@ class TestConfigEndpoint:
             assert "hospitals" in data
             assert "ambulances" in data
 
-    def test_get_config_with_fixture(self, temp_config_file):
+    def test_get_config_with_fixture(self, client, temp_config_file):
         """Test getting config with temporary test config"""
         response = client.get(f"/api/config?config_name={temp_config_file}")
         assert response.status_code == 200
@@ -331,7 +386,7 @@ class TestConfigEndpoint:
         assert "ambulances" in data
         assert "demand" in data
 
-    def test_config_has_simulation_params(self):
+    def test_config_has_simulation_params(self, client):
         """Test that config includes simulation parameters"""
         response = client.get("/api/config?config_name=montana_simulation")
 
@@ -349,7 +404,7 @@ class TestConfigEndpoint:
             assert sim["warm_up_hours"] >= 0
             assert sim["replications"] >= 1
 
-    def test_config_simulation_params_with_fixture(self, temp_config_file):
+    def test_config_simulation_params_with_fixture(self, client, temp_config_file):
         """Test simulation params with known values"""
         response = client.get(f"/api/config?config_name={temp_config_file}")
         data = response.json()
@@ -360,7 +415,7 @@ class TestConfigEndpoint:
         assert sim["replications"] == 1
         assert sim["random_seed"] == 42
 
-    def test_config_has_hospitals(self, temp_config_file):
+    def test_config_has_hospitals(self, client, temp_config_file):
         """Test that config includes hospital data"""
         response = client.get(f"/api/config?config_name={temp_config_file}")
         data = response.json()
@@ -377,7 +432,7 @@ class TestConfigEndpoint:
         assert "total_beds" in hospital
         assert "available_beds" in hospital
 
-    def test_config_has_ambulances(self, temp_config_file):
+    def test_config_has_ambulances(self, client, temp_config_file):
         """Test that config includes ambulance data"""
         response = client.get(f"/api/config?config_name={temp_config_file}")
         data = response.json()
@@ -393,7 +448,7 @@ class TestConfigEndpoint:
         assert "base_lat" in ambulance
         assert "base_lon" in ambulance
 
-    def test_config_has_demand_params(self, temp_config_file):
+    def test_config_has_demand_params(self, client, temp_config_file):
         """Test that config includes demand parameters"""
         response = client.get(f"/api/config?config_name={temp_config_file}")
         data = response.json()
@@ -413,18 +468,18 @@ class TestConfigEndpoint:
         total = priority["critical"] + priority["urgent"] + priority["stable"]
         assert 0.99 <= total <= 1.01
 
-    def test_config_nonexistent_returns_404(self):
+    def test_config_nonexistent_returns_404(self, client):
         """Test that requesting nonexistent config returns 404"""
         response = client.get("/api/config?config_name=nonexistent_config")
         assert response.status_code == 404
 
-    def test_config_default_parameter(self):
+    def test_config_default_parameter(self, client):
         """Test that default config parameter works"""
         response = client.get("/api/config")
         # Should use default montana_simulation
         assert response.status_code in [200, 404]
 
-    def test_config_path_traversal_protection(self):
+    def test_config_path_traversal_protection(self, client):
         """Test that path traversal attempts are blocked"""
         response = client.get("/api/config?config_name=../../../etc/passwd")
         assert response.status_code in [404, 400, 422]
@@ -433,14 +488,14 @@ class TestConfigEndpoint:
 class TestResultsEndpoint:
     """Tests for /api/results endpoint"""
 
-    def test_get_nonexistent_results_returns_404(self):
+    def test_get_nonexistent_results_returns_404(self, client):
         """Test that requesting nonexistent results returns 404"""
-        response = client.get("/api/results/nonexistent_file.json")
+        response = client.get("/api/results/file/nonexistent_file.json")
         assert response.status_code == 404
 
-    def test_get_results_with_valid_file(self, temp_results_file):
+    def test_get_results_with_valid_file(self, client, temp_results_file):
         """Test getting results file with fixture"""
-        response = client.get(f"/api/results/{temp_results_file}")
+        response = client.get(f"/api/results/file/{temp_results_file}")
         assert response.status_code == 200
 
         data = response.json()
@@ -455,9 +510,9 @@ class TestResultsEndpoint:
         assert summary["total_requests"] == 10
         assert summary["completed"] == 8
 
-    def test_get_baseline_results_if_exists(self):
+    def test_get_baseline_results_if_exists(self, client):
         """Test getting baseline results file if it exists"""
-        response = client.get("/api/results/montana_baseline.json")
+        response = client.get("/api/results/file/montana_baseline.json")
 
         # Should either succeed or fail with 404 if not run yet
         assert response.status_code in [200, 404]
@@ -467,25 +522,25 @@ class TestResultsEndpoint:
             # Results should have certain structure
             assert "summary" in data or "events" in data
 
-    def test_results_path_traversal_protection(self):
+    def test_results_path_traversal_protection(self, client):
         """Test that path traversal attempts are blocked"""
         # Try to access files outside results directory
-        response = client.get("/api/results/../config/montana_simulation.yaml")
+        response = client.get("/api/results/file/../config/montana_simulation.yaml")
         # Should either 404 or handle safely
         assert response.status_code in [404, 400, 422]
 
-    def test_results_json_format_valid(self, temp_results_file):
+    def test_results_json_format_valid(self, client, temp_results_file):
         """Test that results are valid JSON"""
-        response = client.get(f"/api/results/{temp_results_file}")
+        response = client.get(f"/api/results/file/{temp_results_file}")
         assert response.status_code == 200
 
         # Should be valid JSON (already parsed by .json())
         data = response.json()
         assert isinstance(data, dict)
 
-    def test_results_events_structure(self, temp_results_file):
+    def test_results_events_structure(self, client, temp_results_file):
         """Test that events have proper structure"""
-        response = client.get(f"/api/results/{temp_results_file}")
+        response = client.get(f"/api/results/file/{temp_results_file}")
         data = response.json()
 
         events = data["events"]
@@ -502,7 +557,7 @@ class TestSimulationEndpoint:
     """Tests for /api/simulation/run endpoint"""
 
     @pytest.mark.slow
-    def test_run_simulation_basic(self):
+    def test_run_simulation_basic(self, client):
         """Test running a basic simulation (slow test)"""
         # This is a slow test - runs actual simulation
         # Skip in CI unless specifically requested
@@ -526,7 +581,7 @@ class TestSimulationEndpoint:
             assert "total_requests" in summary
             assert "completed" in summary
 
-    def test_run_simulation_with_fixture(self, temp_config_file):
+    def test_run_simulation_with_fixture(self, client, temp_config_file):
         """Test running simulation with test config"""
         # Note: This may fail if simulation engine has issues with test config
         response = client.post(
@@ -545,7 +600,7 @@ class TestSimulationEndpoint:
             assert "summary" in data
             assert "events" in data or "transfers" in data
 
-    def test_run_simulation_invalid_strategy(self):
+    def test_run_simulation_invalid_strategy(self, client):
         """Test that invalid dispatch strategy returns error"""
         response = client.post(
             "/api/simulation/run",
@@ -558,7 +613,7 @@ class TestSimulationEndpoint:
         # Should return error for invalid strategy
         assert response.status_code in [400, 422, 500]
 
-    def test_run_simulation_invalid_config(self):
+    def test_run_simulation_invalid_config(self, client):
         """Test that invalid config returns error"""
         response = client.post(
             "/api/simulation/run",
@@ -571,7 +626,7 @@ class TestSimulationEndpoint:
         # Should return error for missing config
         assert response.status_code in [404, 500]
 
-    def test_run_simulation_uses_default_params(self):
+    def test_run_simulation_uses_default_params(self, client):
         """Test that simulation endpoint uses default parameters"""
         # Don't actually run, just verify endpoint accepts request
         response = client.post("/api/simulation/run")
@@ -579,7 +634,7 @@ class TestSimulationEndpoint:
         # Should either succeed or fail (depending on default config existence)
         assert response.status_code in [200, 404, 500]
 
-    def test_run_simulation_valid_strategies(self):
+    def test_run_simulation_valid_strategies(self, client):
         """Test that all valid dispatch strategies are accepted"""
         valid_strategies = ["closest_available", "priority_weighted", "load_balancing"]
 
@@ -604,7 +659,7 @@ class TestSimulationEndpoint:
 class TestCORS:
     """Tests for CORS configuration"""
 
-    def test_cors_headers_present(self):
+    def test_cors_headers_present(self, client):
         """Test that CORS headers are configured"""
         response = client.options("/api/hospitals")
 
@@ -619,13 +674,13 @@ class TestCORS:
 class TestHealthChecks:
     """Tests for service health and availability"""
 
-    def test_api_is_responsive(self):
+    def test_api_is_responsive(self, client):
         """Test that API responds to requests"""
         response = client.get("/")
         assert response.status_code == 200
         # TestClient doesn't have response_time, just verify it responds
 
-    def test_hospitals_endpoint_performant(self):
+    def test_hospitals_endpoint_performant(self, client):
         """Test that hospitals endpoint responds within reasonable time"""
         import time
 
@@ -637,7 +692,7 @@ class TestHealthChecks:
         # Geocoding takes time on first load, allow up to 30 seconds
         assert duration < 30.0
 
-    def test_all_endpoints_return_json(self):
+    def test_all_endpoints_return_json(self, client):
         """Test that all endpoints return JSON responses"""
         endpoints = [
             ("/", "GET"),
@@ -660,24 +715,24 @@ class TestHealthChecks:
 class TestErrorHandling:
     """Tests for error handling and edge cases"""
 
-    def test_invalid_endpoint_returns_404(self):
+    def test_invalid_endpoint_returns_404(self, client):
         """Test that invalid endpoints return 404"""
         response = client.get("/api/nonexistent")
         assert response.status_code == 404
 
-    def test_method_not_allowed(self):
+    def test_method_not_allowed(self, client):
         """Test that wrong HTTP methods return appropriate error"""
         # Try POST on GET-only endpoint
         response = client.post("/api/hospitals")
         assert response.status_code == 405  # Method Not Allowed
 
-    def test_malformed_query_parameters(self):
+    def test_malformed_query_parameters(self, client):
         """Test handling of malformed query parameters"""
         # Empty config name
         response = client.get("/api/config?config_name=")
         assert response.status_code in [404, 422, 500]
 
-    def test_special_characters_in_parameters(self):
+    def test_special_characters_in_parameters(self, client):
         """Test handling of special characters in parameters"""
         special_chars = ["<script>", "'; DROP TABLE--", "../../../etc/passwd"]
 
@@ -686,7 +741,7 @@ class TestErrorHandling:
             # Should handle gracefully, not crash
             assert response.status_code in [404, 400, 422, 500]
 
-    def test_very_long_parameter_values(self):
+    def test_very_long_parameter_values(self, client):
         """Test handling of very long parameter values"""
         long_string = "a" * 10000
         response = client.get(f"/api/config?config_name={long_string}")
@@ -694,7 +749,7 @@ class TestErrorHandling:
         # Should handle gracefully
         assert response.status_code in [404, 400, 422, 414, 500]
 
-    def test_unicode_in_parameters(self):
+    def test_unicode_in_parameters(self, client):
         """Test handling of unicode characters"""
         unicode_name = "测试配置文件"
         response = client.get(f"/api/config?config_name={unicode_name}")
@@ -702,7 +757,7 @@ class TestErrorHandling:
         # Should handle gracefully
         assert response.status_code in [404, 400, 422, 500]
 
-    def test_null_bytes_in_parameters(self):
+    def test_null_bytes_in_parameters(self, client):
         """Test handling of null bytes in parameters"""
         from urllib.parse import quote
 
@@ -716,7 +771,7 @@ class TestErrorHandling:
 class TestDataValidation:
     """Tests for data validation and consistency"""
 
-    def test_hospital_data_consistency(self):
+    def test_hospital_data_consistency(self, client):
         """Test that hospital data is consistent across endpoints"""
         # Get hospitals from dedicated endpoint
         hospitals_response = client.get("/api/hospitals")
@@ -736,7 +791,7 @@ class TestDataValidation:
             # Beds should be integer
             assert isinstance(hospital["total_beds"], int)
 
-    def test_config_demand_distribution_valid(self, temp_config_file):
+    def test_config_demand_distribution_valid(self, client, temp_config_file):
         """Test that demand distributions sum to 1.0"""
         response = client.get(f"/api/config?config_name={temp_config_file}")
         data = response.json()
@@ -753,7 +808,7 @@ class TestDataValidation:
         condition_sum = sum(condition.values())
         assert 0.99 <= condition_sum <= 1.01, "Condition distribution should sum to 1.0"
 
-    def test_config_positive_values(self, temp_config_file):
+    def test_config_positive_values(self, client, temp_config_file):
         """Test that numeric config values are positive where appropriate"""
         response = client.get(f"/api/config?config_name={temp_config_file}")
         data = response.json()
@@ -770,7 +825,7 @@ class TestDataValidation:
             assert ambulances["ground"]["count"] >= 0
             assert ambulances["ground"]["speed_mph"] > 0
 
-    def test_hospital_ids_are_cms_format(self):
+    def test_hospital_ids_are_cms_format(self, client):
         """Test that hospital IDs follow CMS format (if applicable)"""
         response = client.get("/api/hospitals")
         data = response.json()
@@ -785,7 +840,7 @@ class TestDataValidation:
 class TestConcurrency:
     """Tests for concurrent request handling"""
 
-    def test_concurrent_hospital_requests(self):
+    def test_concurrent_hospital_requests(self, client):
         """Test that concurrent requests to hospitals endpoint work correctly"""
         import concurrent.futures
 
@@ -808,7 +863,7 @@ class TestConcurrency:
         for _, data in results[1:]:
             assert data == first_result
 
-    def test_cache_thread_safety(self):
+    def test_cache_thread_safety(self, client):
         """Test that cache is thread-safe"""
         import api
         import concurrent.futures
