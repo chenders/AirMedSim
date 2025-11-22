@@ -205,7 +205,7 @@ class AirMedSimDatabase:
         async with self.engine.connect() as conn:
             result = await conn.execute(text("SELECT COUNT(*) FROM hospitals"))
             count = result.scalar()
-        return count
+        return int(count) if count is not None else 0
 
     async def create_simulation_run(
         self, config_name: str, dispatch_strategy: str, config: Dict[str, Any]
@@ -253,7 +253,10 @@ class AirMedSimDatabase:
                     "config_json": json.dumps(config),
                 },
             )
-            run_id = result.fetchone()[0]
+            row = result.fetchone()
+            if row is None:
+                raise RuntimeError("Failed to create simulation run")
+            run_id = int(row[0])
             logger.info(f"Created simulation run {run_id}")
             return run_id
 
@@ -470,7 +473,7 @@ class AirMedSimDatabase:
             )
             rows = result.fetchall()
 
-        matrix = {}
+        matrix: Dict[str, Dict[str, Dict[str, float]]] = {}
         for row in rows:
             from_id, to_id, distance_km, duration_minutes = row
             if from_id not in matrix:
@@ -488,7 +491,7 @@ class AirMedSimDatabase:
         async with self.engine.connect() as conn:
             result = await conn.execute(text("SELECT COUNT(*) FROM distance_matrix"))
             count = result.scalar()
-        return count
+        return int(count) if count is not None else 0
 
     async def save_transfer_events(
         self, run_id: int, events: List[Dict[str, Any]]
@@ -659,7 +662,10 @@ class AirMedSimDatabase:
                     "is_active": kwargs.get("is_active", True),
                 },
             )
-            provider_id = result.fetchone()[0]
+            row = result.fetchone()
+            if row is None:
+                raise RuntimeError(f"Failed to upsert ambulance provider: {name}")
+            provider_id = int(row[0])
             logger.info(f"Upserted ambulance provider {provider_id}: {name}")
             return provider_id
 

@@ -44,7 +44,7 @@ class HistoricalTransfer:
     ambulance_id: Optional[str] = None
 
     # Timestamps (all datetime objects)
-    call_received_time: datetime = None  # When transfer request received
+    call_received_time: Optional[datetime] = None  # When transfer request received
     dispatch_time: Optional[datetime] = None  # When ambulance dispatched
     enroute_time: Optional[datetime] = None  # When ambulance departed base
     arrived_at_scene_time: Optional[datetime] = None  # Arrived at origin hospital
@@ -244,11 +244,11 @@ class HistoricalDataset:
         if not completed:
             return {"total_transfers": len(self.transfers), "completed_transfers": 0}
 
-        wait_times = [t.calculate_wait_time_minutes() for t in completed]
-        wait_times = [w for w in wait_times if w is not None]
+        wait_times_raw = [t.calculate_wait_time_minutes() for t in completed]
+        wait_times: list[float] = [w for w in wait_times_raw if w is not None]
 
-        transport_times = [t.calculate_transport_time_minutes() for t in completed]
-        transport_times = [t for t in transport_times if t is not None]
+        transport_times_raw = [t.calculate_transport_time_minutes() for t in completed]
+        transport_times: list[float] = [t for t in transport_times_raw if t is not None]
 
         import numpy as np
 
