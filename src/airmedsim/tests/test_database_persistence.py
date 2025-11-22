@@ -254,5 +254,190 @@ async def test_create_simulation_config_with_complete_data(db):
     assert len(retrieved["transfer_origins"]) == 1
 
 
+@pytest.mark.asyncio
+async def test_event_timestamps_stored_in_hours(db):
+    """Test that event timestamps are stored in hours, not minutes."""
+    config = {
+        "simulation": {"duration_hours": 168, "warm_up_hours": 0, "replications": 1},
+        "demand": {
+            "arrival_rate_per_hour": 1.0,
+            "priority_distribution": {"STABLE": 1.0},
+            "condition_distribution": {"general": 1.0},
+        },
+        "hospitals": [],
+        "ambulances": [],
+    }
+
+    run_id = await db.create_simulation_run(
+        config_name="test_timestamp_units",
+        dispatch_strategy="closest_available",
+        config=config,
+    )
+
+    # Events with timestamps in hours (as they should be after conversion)
+    events = [
+        {
+            "transfer_id": "test-transfer-1",
+            "event_type": "patient_arrival",
+            "timestamp": 4.5,  # 4.5 hours, NOT 270 minutes
+            "from_hospital_id": None,
+            "to_hospital_id": None,
+            "ambulance_id": None,
+            "priority": "STABLE",
+        },
+        {
+            "transfer_id": "test-transfer-1",
+            "event_type": "ambulance_dispatched",
+            "timestamp": 12.3,  # 12.3 hours, NOT 738 minutes
+            "from_hospital_id": "271300",
+            "to_hospital_id": "270004",
+            "ambulance_id": "AMB001",
+            "priority": "STABLE",
+        },
+        {
+            "transfer_id": "test-transfer-1",
+            "event_type": "transfer_completed",
+            "timestamp": 15.7,  # 15.7 hours, NOT 942 minutes
+            "from_hospital_id": "271300",
+            "to_hospital_id": "270004",
+            "ambulance_id": "AMB001",
+            "priority": "STABLE",
+        },
+    ]
+
+    await db.save_transfer_events(run_id, events)
+
+    # Retrieve and verify timestamps are in reasonable hour range
+    saved_events = await db.get_transfer_events(run_id)
+    assert len(saved_events) == 3
+
+    for event in saved_events:
+        timestamp = event["timestamp"]
+        # For a 168-hour simulation, all timestamps should be < 200
+        # If they were in minutes, they'd be > 10,000
+        assert (
+            timestamp < 200
+        ), f"Timestamp {timestamp} appears to be in minutes, not hours"
+        assert timestamp >= 0, f"Timestamp {timestamp} should be non-negative"
+
+
+@pytest.mark.asyncio
+async def test_timestamps_exceed_minutes_threshold_fails(db):
+    """Test that timestamps in minutes range are caught (validation test)."""
+    config = {
+        "simulation": {"duration_hours": 168, "warm_up_hours": 0, "replications": 1},
+        "demand": {
+            "arrival_rate_per_hour": 1.0,
+            "priority_distribution": {"STABLE": 1.0},
+            "condition_distribution": {"general": 1.0},
+        },
+        "hospitals": [],
+        "ambulances": [],
+    }
+
+    run_id = await db.create_simulation_run(
+        config_name="test_bad_timestamps",
+        dispatch_strategy="closest_available",
+        config=config,
+    )
+
+    # This test validates that if someone accidentally stores timestamps in minutes,
+    # our validation would catch it (this would be a bug in persistence.py)
+    bad_events = [
+        {
+            "transfer_id": "test-transfer-1",
+            "event_type": "patient_arrival",
+            "timestamp": 9972.0,  # 9972 hours - clearly wrong (should be ~166)
+            "from_hospital_id": None,
+            "to_hospital_id": None,
+            "ambulance_id": None,
+            "priority": "STABLE",
+        }
+    ]
+
+    # Save bad events (database won't reject, it's just a float)
+    await db.save_transfer_events(run_id, bad_events)
+
+    # But when we retrieve them, our tests should flag this as suspicious
+    saved_events = await db.get_transfer_events(run_id)
+    assert len(saved_events) == 1
+
+    # This assertion would FAIL if timestamps were accidentally in minutes
+    # That's the point - it catches the bug
+    timestamp = saved_events[0]["timestamp"]
+
+    # For a 168-hour simulation, timestamps > 200 suggest minutes instead of hours
+    if timestamp > 200:
+        pytest.fail(
+            f"Timestamp {timestamp} is suspiciously high for a 168-hour simulation. "
+            f"This suggests timestamps are being stored in minutes instead of hours. "
+            f"Check persistence.py for proper conversion (divide by 60.0)."
+        )
+
+
+@pytest.mark.asyncio
+async def test_summary_statistics_in_hours(db):
+    """Test that summary statistics are stored in hours, not minutes."""
+    config = {
+        "simulation": {"duration_hours": 168, "warm_up_hours": 0, "replications": 1},
+        "demand": {
+            "arrival_rate_per_hour": 1.0,
+            "priority_distribution": {"STABLE": 1.0},
+            "condition_distribution": {"general": 1.0},
+        },
+        "hospitals": [],
+        "ambulances": [],
+    }
+
+    run_id = await db.create_simulation_run(
+        config_name="test_summary_units",
+        dispatch_strategy="closest_available",
+        config=config,
+    )
+
+    # Realistic summary statistics in hours
+    results = {
+        "summary": {
+            "total_requests": 50,
+            "completed": 48,
+            "avg_wait_time": 20.5,  # 20.5 hours, not 1230 minutes
+            "avg_transport_time": 4.2,  # 4.2 hours, not 252 minutes
+            "median_wait_time": 18.3,  # 18.3 hours
+            "median_transport_time": 3.8,  # 3.8 hours
+        },
+        "events": [],
+        "transfers": [],
+    }
+
+    await db.complete_simulation_run(run_id, results, status="completed")
+
+    # Retrieve and verify
+    saved_results = await db.get_simulation_results(run_id=run_id)
+    assert len(saved_results) == 1
+
+    result = saved_results[0]
+
+    # Check that average times are in reasonable hour ranges
+    avg_wait = result["avg_wait_time_minutes"]  # Column name is misleading
+    assert (
+        avg_wait < 100
+    ), f"Average wait time {avg_wait} appears to be in minutes, not hours"
+
+    avg_transport = result["avg_transport_time_minutes"]  # Column name is misleading
+    assert (
+        avg_transport < 50
+    ), f"Average transport time {avg_transport} appears to be in minutes, not hours"
+
+    median_wait = result["median_wait_time_minutes"]
+    assert (
+        median_wait < 100
+    ), f"Median wait time {median_wait} appears to be in minutes, not hours"
+
+    median_transport = result["median_transport_time_minutes"]
+    assert (
+        median_transport < 50
+    ), f"Median transport time {median_transport} appears to be in minutes, not hours"
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

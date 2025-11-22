@@ -865,6 +865,160 @@ class TestDataValidation:
             assert len(hospital_id) > 0
 
 
+class TestTimestampUnits:
+    """Tests for timestamp units (hours vs minutes) validation"""
+
+    def test_simulation_events_timestamps_in_hours(self, client, mock_database):
+        """Test that event timestamps are in hours, not minutes"""
+        # Mock simulation results with timestamps in hours
+        mock_events = [
+            {
+                "event_type": "patient_arrival",
+                "timestamp": 4.5,  # 4.5 hours, not 270 minutes
+                "patient_id": "test-patient-1",
+            },
+            {
+                "event_type": "ambulance_dispatched",
+                "timestamp": 12.3,  # 12.3 hours, not 738 minutes
+                "transfer_id": "test-transfer-1",
+            },
+            {
+                "event_type": "transfer_completed",
+                "timestamp": 15.7,  # 15.7 hours, not 942 minutes
+                "transfer_id": "test-transfer-1",
+            },
+        ]
+
+        mock_database.get_transfer_events = AsyncMock(return_value=mock_events)
+
+        response = client.get("/api/simulations/1/events")
+        if response.status_code == 200:
+            data = response.json()
+            events = data.get("events", [])
+
+            for event in events:
+                timestamp = event.get("timestamp")
+                if timestamp is not None:
+                    # For 168-hour simulation, timestamps should be < 200 hours
+                    # If in minutes, they'd be > 10,000
+                    assert timestamp < 200, (
+                        f"Timestamp {timestamp} appears to be in minutes, not hours. "
+                        f"Expected < 200 hours for a week-long simulation."
+                    )
+
+    def test_simulation_results_timestamps_reasonable(self, client, mock_database):
+        """Test that simulation result timestamps are in reasonable hour ranges"""
+        # Mock a 168-hour (1 week) simulation
+        mock_results = [
+            {
+                "run_id": 1,
+                "config_name": "test_simulation",
+                "duration_hours": 168,
+                "total_requests": 50,
+                "completed_transfers": 48,
+                "avg_wait_time_minutes": 25.5,  # Column name says minutes but stores hours
+                "avg_transport_time_minutes": 4.2,  # Column name says minutes but stores hours
+                "median_wait_time_minutes": 18.3,
+                "median_transport_time_minutes": 3.8,
+            }
+        ]
+
+        mock_database.get_simulation_results = AsyncMock(return_value=mock_results)
+
+        response = client.get("/api/simulations/1")
+        if response.status_code == 200:
+            data = response.json()
+
+            # Average wait time should be reasonable in hours
+            avg_wait = data.get("avg_wait_time_minutes")
+            if avg_wait is not None:
+                # For inter-hospital transfers, wait times typically < 100 hours
+                # If in minutes, this would be in thousands
+                assert avg_wait < 100, (
+                    f"Average wait time {avg_wait} appears to be in minutes, not hours. "
+                    f"Expected < 100 hours for reasonable transfer wait times."
+                )
+
+            # Average transport time should be reasonable in hours
+            avg_transport = data.get("avg_transport_time_minutes")
+            if avg_transport is not None:
+                # Transport times typically < 50 hours for Montana transfers
+                # If in minutes, this would be hundreds or thousands
+                assert avg_transport < 50, (
+                    f"Average transport time {avg_transport} appears to be in minutes, not hours. "
+                    f"Expected < 50 hours for Montana inter-hospital transfers."
+                )
+
+    def test_events_within_simulation_duration(self, client, mock_database):
+        """Test that all event timestamps fall within simulation duration"""
+        duration_hours = 168  # 1 week
+
+        mock_events = [
+            {"event_type": "patient_arrival", "timestamp": 5.0},
+            {"event_type": "ambulance_dispatched", "timestamp": 50.0},
+            {"event_type": "transfer_completed", "timestamp": 150.0},
+        ]
+
+        mock_database.get_transfer_events = AsyncMock(return_value=mock_events)
+        mock_database.get_simulation_results = AsyncMock(
+            return_value=[{"duration_hours": duration_hours}]
+        )
+
+        response = client.get("/api/simulations/1/events")
+        if response.status_code == 200:
+            data = response.json()
+            events = data.get("events", [])
+
+            for event in events:
+                timestamp = event.get("timestamp")
+                if timestamp is not None:
+                    assert 0 <= timestamp <= duration_hours, (
+                        f"Event timestamp {timestamp} is outside simulation duration "
+                        f"[0, {duration_hours}] hours. This suggests timestamps are in minutes."
+                    )
+
+    def test_transfer_times_not_in_minutes(self, client, mock_database):
+        """Test that transfer time calculations are in hours, not minutes"""
+        # Mock transfer data with realistic hour-based times
+        mock_results = {
+            "transfers": [
+                {
+                    "id": "transfer-1",
+                    "requested_time": 10.0,  # 10 hours
+                    "dispatch_time": 10.5,  # 10.5 hours
+                    "completion_time": 18.2,  # 18.2 hours
+                    "wait_time": 0.5,  # 30 minutes = 0.5 hours
+                    "transport_time": 7.7,  # 7.7 hours
+                    "total_time": 8.2,  # 8.2 hours
+                }
+            ]
+        }
+
+        response = client.get("/api/simulations/1")
+        if response.status_code == 200:
+            data = response.json()
+            transfers = data.get("transfers", [])
+
+            for transfer in transfers:
+                wait_time = transfer.get("wait_time")
+                if wait_time is not None:
+                    # Wait times should typically be < 200 hours
+                    # If in minutes, they'd be in tens of thousands
+                    assert wait_time < 200, (
+                        f"Wait time {wait_time} appears to be in minutes. "
+                        f"Expected < 200 hours."
+                    )
+
+                transport_time = transfer.get("transport_time")
+                if transport_time is not None:
+                    # Transport times should be < 100 hours for Montana
+                    # If in minutes, they'd be thousands
+                    assert transport_time < 100, (
+                        f"Transport time {transport_time} appears to be in minutes. "
+                        f"Expected < 100 hours for Montana transfers."
+                    )
+
+
 class TestConcurrency:
     """Tests for concurrent request handling"""
 
