@@ -231,7 +231,7 @@ class AirMedSimDatabase:
                     replications, random_seed, config_json, status
                 ) VALUES (
                     :config_name, :dispatch_strategy, :duration_hours, :warm_up_hours,
-                    :replications, :random_seed, :config_json::jsonb, 'running'
+                    :replications, :random_seed, CAST(:config_json AS jsonb), 'running'
                 )
                 RETURNING id
             """
@@ -300,7 +300,7 @@ class AirMedSimDatabase:
                         :run_id, :total_requests, :completed_transfers,
                         :avg_wait_time, :avg_transport_time,
                         :median_wait_time, :median_transport_time,
-                        :results_json::jsonb
+                        CAST(:results_json AS jsonb)
                     )
                 """
                 ),
@@ -523,7 +523,7 @@ class AirMedSimDatabase:
                     ) VALUES (
                         :run_id, :transfer_id, :event_type, :timestamp,
                         :from_hospital_id, :to_hospital_id, :ambulance_id,
-                        :patient_priority, :event_data::jsonb
+                        :patient_priority, CAST(:event_data AS jsonb)
                     )
                 """
                 )
@@ -753,7 +753,7 @@ class AirMedSimDatabase:
                         duration_seconds, timestamp, metadata
                     ) VALUES (
                         :run_id, :transfer_id, :from_state, :to_state,
-                        :duration_seconds, :timestamp, :metadata::jsonb
+                        :duration_seconds, :timestamp, CAST(:metadata AS jsonb)
                     )
                 """
                 ),
