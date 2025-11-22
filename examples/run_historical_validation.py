@@ -119,8 +119,8 @@ def example_import_from_csv():
         "destination_facility_name": "To_Hospital",
     }
 
-    # Create importer
-    importer = DataImporter(column_mapping=column_mapping)
+    # Create importer (prefixed with _ to indicate it's for demonstration only)
+    _importer = DataImporter(column_mapping=column_mapping)
 
     # Note: This example assumes you have a CSV file
     # For demonstration, we'll show the structure

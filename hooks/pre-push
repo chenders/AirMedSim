@@ -1,0 +1,39 @@
+#!/bin/bash
+# Pre-push hook for AirMedSim
+# Runs flake8 to check code quality before pushing
+# This catches unused variables, style issues, and other code quality problems
+
+set -e
+
+echo "Running pre-push checks..."
+echo ""
+
+# Check if poetry is available
+if ! command -v poetry &> /dev/null; then
+    echo "❌ Poetry not found. Please install Poetry to run pre-push checks."
+    exit 1
+fi
+
+# Run flake8
+echo "🔍 Running flake8..."
+if poetry run flake8 src/ tests/ examples/ web/backend/ scripts/; then
+    echo "✅ Flake8 passed"
+else
+    echo ""
+    echo "❌ Flake8 failed!"
+    echo ""
+    echo "Please fix the issues above before pushing."
+    echo "Common issues:"
+    echo "  - F841: Unused variable (remove it or prefix with _ to indicate intentionally unused)"
+    echo "  - F401: Unused import (remove it)"
+    echo "  - E501: Line too long (keep lines under 88 characters)"
+    echo ""
+    echo "To bypass this check (not recommended):"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+fi
+
+echo ""
+echo "✅ All pre-push checks passed!"
+echo ""

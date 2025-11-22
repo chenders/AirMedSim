@@ -263,7 +263,6 @@ def calculate_policy_costs(
 
     # Delay costs (based on mean wait time)
     mean_wait_time = metrics.get("mean_wait_time", 0.0)  # minutes
-    wait_hours = (total_transfers * mean_wait_time) / 60.0
 
     # Penalize delays beyond threshold (e.g., 30 minutes)
     threshold_wait_minutes = 30.0

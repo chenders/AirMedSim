@@ -158,7 +158,7 @@ class DataImporter:
                 if isinstance(value, datetime):
                     return value
                 return datetime.strptime(str(value), fmt)
-            except:
+            except (ValueError, TypeError):
                 return None
 
         def parse_acuity(value: str) -> PatientAcuity:
