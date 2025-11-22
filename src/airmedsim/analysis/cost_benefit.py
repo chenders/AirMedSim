@@ -356,8 +356,10 @@ def generate_cost_benefit_report(
         "=" * 70,
         "COST PARAMETERS",
         "=" * 70,
-        f"Ambulance (ground): ${cost_params.ambulance_per_mile_ground:.2f}/mile, ${cost_params.ambulance_per_hour_ground:.2f}/hr",
-        f"Ambulance (air): ${cost_params.ambulance_per_mile_air:.2f}/mile, ${cost_params.ambulance_per_hour_air:.2f}/hr",
+        f"Ambulance (ground): ${cost_params.ambulance_per_mile_ground:.2f}/mile, "
+        f"${cost_params.ambulance_per_hour_ground:.2f}/hr",
+        f"Ambulance (air): ${cost_params.ambulance_per_mile_air:.2f}/mile, "
+        f"${cost_params.ambulance_per_hour_air:.2f}/hr",
         f"Cost per refused transfer: ${cost_params.cost_per_refused_transfer:,.2f}",
         f"Cost per hour delay: ${cost_params.cost_per_hour_delay:,.2f}",
         f"Value per successful transfer: ${cost_params.value_per_successful_transfer:,.2f}",
