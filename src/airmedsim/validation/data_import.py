@@ -6,9 +6,8 @@ Supports importing from CSV, Excel, and JSON formats with flexible column mappin
 
 import logging
 import pandas as pd
-from pathlib import Path
 from datetime import datetime
-from typing import Dict, Optional, Callable, List
+from typing import Dict, Optional
 
 from airmedsim.validation.data_schema import (
     HistoricalTransfer,

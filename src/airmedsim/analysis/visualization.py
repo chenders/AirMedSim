@@ -5,7 +5,7 @@ Creates plots for tornado diagrams, confidence intervals, and parameter sweeps.
 """
 
 import logging
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import numpy as np

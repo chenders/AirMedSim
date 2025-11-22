@@ -6,7 +6,7 @@ and regions to identify optimal strategies.
 """
 
 import logging
-from typing import Dict, List, Any, Optional, Tuple
+from typing import Dict, List, Any, Optional
 from dataclasses import dataclass, field
 from enum import Enum
 import numpy as np

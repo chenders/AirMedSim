@@ -7,8 +7,8 @@ multiple hospitals with realistic routing and dispatch algorithms.
 
 import simpy
 import numpy as np
-from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, field
+from typing import List, Dict
+from dataclasses import dataclass
 
 from airmedsim.core.entities import (
     Patient,

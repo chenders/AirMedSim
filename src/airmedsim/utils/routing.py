@@ -8,7 +8,7 @@ Provides distance and travel time calculations between locations using:
 
 import math
 import requests
-from typing import Optional, Tuple, Dict, List
+from typing import Optional, Tuple, Dict
 from dataclasses import dataclass
 import logging
 import json

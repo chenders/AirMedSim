@@ -16,7 +16,7 @@ from airmedsim.core.entities import (
     Patient,
     Location,
 )
-from airmedsim.utils.routing import RoutingService, RouteInfo
+from airmedsim.utils.routing import RoutingService
 
 logger = logging.getLogger(__name__)
 

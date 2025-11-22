@@ -8,7 +8,7 @@ and human-readable logging for development.
 import logging
 import sys
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from datetime import datetime
 import os
 

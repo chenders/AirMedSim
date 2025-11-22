@@ -7,7 +7,7 @@ Implements Kolmogorov-Smirnov tests, chi-square tests, and goodness-of-fit measu
 import logging
 import numpy as np
 from scipy import stats
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any
 from dataclasses import dataclass
 
 from airmedsim.validation.data_schema import HistoricalDataset

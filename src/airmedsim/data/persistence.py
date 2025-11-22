@@ -5,7 +5,7 @@ Converts simulation metrics and events into database-compatible format.
 """
 
 import logging
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 import numpy as np
 from airmedsim.simulation.engine import SimulationMetrics
 from airmedsim.data.database import AirMedSimDatabase

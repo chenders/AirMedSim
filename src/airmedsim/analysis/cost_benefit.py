@@ -6,9 +6,8 @@ operational costs, patient outcomes, and resource utilization.
 """
 
 import logging
-from typing import Dict, List, Any, Optional
-from dataclasses import dataclass, field
-import numpy as np
+from typing import Dict, List, Any
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
