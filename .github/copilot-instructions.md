@@ -214,6 +214,28 @@ async with engine.begin() as conn:
 - Don't use `time.sleep()` in simulation (use `yield env.timeout()`)
 - Don't hard-code values that should be in config
 
+## Intentionally Unused Variables
+
+Always use `_` prefix for intentionally unused variables to signal intent to tools and reviewers:
+
+```python
+# Return value not needed (side effect only)
+_result = call_with_side_effects()
+
+# Tuple unpacking - only care about plotting side effect
+_n, _bins, _patches = ax.hist(data)
+
+# Loop variable not used
+for _i in range(10):
+    do_something()
+```
+
+**Why this matters:**
+- Flake8's F841 check doesn't always catch tuple unpacking with unused variables
+- GitHub Copilot and other code review tools will flag unprefixed unused variables
+- The `_` prefix explicitly documents that variables are intentionally unused
+- Prevents confusion during code review
+
 ## Dependencies
 
 - Document new dependencies in requirements.txt or pyproject.toml

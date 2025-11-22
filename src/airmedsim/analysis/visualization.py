@@ -269,7 +269,7 @@ def plot_replication_distribution(
     fig, ax = plt.subplots(figsize=(10, 6))
 
     # Plot histogram
-    n, bins_edges, patches = ax.hist(
+    _n, _bins_edges, _patches = ax.hist(
         values, bins=bins, color="#95E1D3", alpha=0.7, edgecolor="black"
     )
 

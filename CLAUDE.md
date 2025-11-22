@@ -204,7 +204,13 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 **Best Practices**:
 - Run formatters before committing: `poetry run black .` and `npm run format`
 - Fix linting errors immediately: Don't accumulate technical debt
-- Use `_` prefix for intentionally unused variables (e.g., `_result = call_with_side_effects()`)
+- Use `_` prefix for intentionally unused variables to signal intent to both tools and reviewers:
+  ```python
+  _result = call_with_side_effects()  # Return value not needed
+  _n, _bins, _patches = ax.hist(data)  # Only care about side effect (plotting)
+  for _i in range(10):  # Loop variable not used
+  ```
+  Note: Flake8's F841 check doesn't always catch tuple unpacking, so this convention is critical
 - Remove imports when removing code: Automated via autoflake for Python
 - Test files can be more lenient, but production code must be strict
 
