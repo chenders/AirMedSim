@@ -38,9 +38,10 @@ per-file-ignores =
     # Allow unused imports and variables in test files (test fixtures, etc.)
     tests/**/test_*.py:F401,F841
     web/backend/tests/*.py:F401,F841
-    # Allow unused imports, variables, and long lines in example/script files (demonstration code)
-    examples/*.py:F401,F841,E501
-    scripts/*.py:F401,F841,E501
+    # Allow long lines in example/script files for readability (demonstration code)
+    # Note: Unused imports/variables must follow same standards as production code
+    examples/*.py:E501
+    scripts/*.py:E501
 
 # Enable error count and statistics
 count = True

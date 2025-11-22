@@ -120,7 +120,7 @@ def example_import_from_csv():
     }
 
     # Create importer (prefixed with _ to indicate it's for demonstration only)
-    _importer = DataImporter(column_mapping=column_mapping)
+    _importer = DataImporter(column_mapping=column_mapping)  # noqa: F841
 
     # Note: This example assumes you have a CSV file
     # For demonstration, we'll show the structure
