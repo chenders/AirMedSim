@@ -66,11 +66,11 @@ def client(mock_database, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://test:test@localhost:5432/test")
 
     # Patch the AirMedSimDatabase constructor to return our mock
-    with patch('api.AirMedSimDatabase') as mock_db_class:
+    with patch("api.AirMedSimDatabase") as mock_db_class:
         mock_db_class.return_value = mock_database
 
         # Also patch the global db variable directly
-        with patch('api.db', mock_database):
+        with patch("api.db", mock_database):
             with TestClient(app) as test_client:
                 yield test_client
 
