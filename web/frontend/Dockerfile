@@ -1,15 +1,18 @@
+# syntax=docker/dockerfile:1.4
 # Multi-stage build for production frontend
+# Optimized for layer caching and build performance
 
 # Stage 1: Builder
 FROM node:20-slim as builder
 
 WORKDIR /app
 
-# Copy package files
+# Copy package files first (cached layer - rarely changes)
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci
+# Install dependencies with cache mount
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
 
 # Copy application code
 COPY . .
@@ -23,6 +26,10 @@ RUN npm run build
 
 # Stage 2: Production server
 FROM nginx:alpine
+
+# Install wget for health checks (cached layer)
+RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
+    apk add --no-cache wget
 
 # Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf

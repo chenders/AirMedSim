@@ -1,20 +1,29 @@
+# syntax=docker/dockerfile:1.4
+# Development Dockerfile for backend
+# Optimized for layer caching and fast rebuilds
+
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+# Install system dependencies (cached layer - rarely changes)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Poetry
-RUN pip install --no-cache-dir poetry==1.7.1
+# Install Poetry (cached layer - version pinned)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir poetry==1.7.1
 
-# Copy poetry files
+# Copy poetry files first (cached layer - only changes when deps change)
 COPY pyproject.toml poetry.lock ./
 
-# Install dependencies
-RUN poetry config virtualenvs.create false \
+# Install dependencies with cache mount
+RUN --mount=type=cache,target=/root/.cache/pypoetry \
+    --mount=type=cache,target=/root/.cache/pip \
+    poetry config virtualenvs.create false \
     && poetry install --no-interaction --no-ansi
 
 # Copy application code

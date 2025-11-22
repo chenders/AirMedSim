@@ -1,18 +1,23 @@
+# syntax=docker/dockerfile:1.4
 # Multi-stage build for production backend
+# Optimized for layer caching and build performance
 
 # Stage 1: Builder
 FROM python:3.11-slim as builder
 
 WORKDIR /app
 
-# Install system dependencies for building
-RUN apt-get update && apt-get install -y \
+# Install system dependencies for building (cached layer - rarely changes)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
     curl \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Poetry
-RUN pip install --no-cache-dir poetry==1.7.1
+# Install Poetry (cached layer - version pinned)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir poetry==1.7.1
 
 # Copy poetry files
 COPY pyproject.toml poetry.lock ./
@@ -25,8 +30,10 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install runtime system dependencies only
-RUN apt-get update && apt-get install -y \
+# Install runtime system dependencies only (cached layer)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -36,8 +43,9 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 # Copy requirements from builder
 COPY --from=builder /app/requirements.txt .
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt \
+# Install Python dependencies with cache mount
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir -r requirements.txt \
     && pip install --no-cache-dir gunicorn==21.2.0
 
 # Copy application code
