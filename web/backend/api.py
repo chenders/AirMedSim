@@ -216,15 +216,163 @@ async def get_hospitals():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/configs")
+async def create_config(request: dict):
+    """
+    Create a new simulation configuration.
+
+    Args:
+        request: Dict with 'name', 'config', optional 'description'
+    """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
+    try:
+        name = request.get("name")
+        config = request.get("config")
+        description = request.get("description")
+
+        if not name or not config:
+            raise HTTPException(
+                status_code=400, detail="Missing required fields: name, config"
+            )
+
+        config_id = await db.create_simulation_config(
+            name=name, config=config, description=description
+        )
+
+        logger.info(f"Created simulation config: {name} (id={config_id})")
+        return JSONResponse(
+            content={"id": config_id, "name": name, "message": "Config created"},
+            status_code=201,
+        )
+
+    except Exception as e:
+        logger.error(f"Failed to create config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/configs")
+async def list_configs(is_active: bool = True):
+    """
+    List all simulation configurations.
+
+    Args:
+        is_active: Only return active configurations (default: true)
+    """
+    try:
+        configs = await db.list_simulation_configs(is_active=is_active)
+        return JSONResponse(content={"configs": configs, "count": len(configs)})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/configs/{config_name}")
+async def get_config_by_name(config_name: str):
+    """
+    Get a specific simulation configuration by name.
+
+    Args:
+        config_name: Name of the configuration
+    """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
+    try:
+        config = await db.get_simulation_config(config_name)
+
+        if not config:
+            raise HTTPException(
+                status_code=404, detail=f"Config not found: {config_name}"
+            )
+
+        logger.info(f"Retrieved config: {config_name}")
+        return JSONResponse(content=config)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to get config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.put("/api/configs/{config_name}")
+async def update_config(config_name: str, request: dict):
+    """
+    Update an existing simulation configuration.
+
+    Args:
+        config_name: Name of the configuration to update
+        request: Dict with 'config', optional 'description'
+    """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
+    try:
+        config = request.get("config")
+        description = request.get("description")
+
+        if not config:
+            raise HTTPException(status_code=400, detail="Missing required field: config")
+
+        await db.update_simulation_config(
+            name=config_name, config=config, description=description
+        )
+
+        logger.info(f"Updated simulation config: {config_name}")
+        return JSONResponse(content={"message": "Config updated"})
+
+    except Exception as e:
+        logger.error(f"Failed to update config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/api/configs/{config_name}")
+async def delete_config(config_name: str):
+    """
+    Delete (soft delete) a simulation configuration.
+
+    Args:
+        config_name: Name of the configuration to delete
+    """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
+    try:
+        await db.delete_simulation_config(config_name)
+        logger.info(f"Deleted simulation config: {config_name}")
+        return JSONResponse(content={"message": "Config deleted"})
+
+    except Exception as e:
+        logger.error(f"Failed to delete config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/config")
 async def get_config(config_name: str = "montana_simulation"):
     """
-    Get simulation configuration.
+    Get simulation configuration (legacy endpoint, use /api/configs/{name} instead).
 
     Args:
-        config_name: Name of config file (without .yaml extension)
+        config_name: Name of config
     """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
     try:
+        # Try database first
+        config = await db.get_simulation_config(config_name)
+
+        if config:
+            logger.info(f"Retrieved config from database: {config_name}")
+            return JSONResponse(content=config.get("config_json", {}))
+
+        # Fallback to YAML file for backward compatibility
         config_path = (
             Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
         )
@@ -234,23 +382,23 @@ async def get_config(config_name: str = "montana_simulation"):
                 status_code=404, detail=f"Config not found: {config_name}"
             )
 
-        config = load_config(config_path)
+        config_obj = load_config(config_path)
 
         return JSONResponse(
             content={
                 "simulation": {
-                    "duration_hours": config.simulation.duration_hours,
-                    "warm_up_hours": config.simulation.warm_up_hours,
-                    "replications": config.simulation.replications,
-                    "random_seed": config.simulation.random_seed,
+                    "duration_hours": config_obj.simulation.duration_hours,
+                    "warm_up_hours": config_obj.simulation.warm_up_hours,
+                    "replications": config_obj.simulation.replications,
+                    "random_seed": config_obj.simulation.random_seed,
                 },
-                "hospitals": config.hospitals,
-                "ambulances": config.ambulances,
-                "transfer_origins": getattr(config, "transfer_origins", []),
+                "hospitals": config_obj.hospitals,
+                "ambulances": config_obj.ambulances,
+                "transfer_origins": getattr(config_obj, "transfer_origins", []),
                 "demand": {
-                    "arrival_rate_per_hour": config.demand.arrival_rate_per_hour,
-                    "priority_distribution": config.demand.priority_distribution,
-                    "condition_distribution": config.demand.condition_distribution,
+                    "arrival_rate_per_hour": config_obj.demand.arrival_rate_per_hour,
+                    "priority_distribution": config_obj.demand.priority_distribution,
+                    "condition_distribution": config_obj.demand.condition_distribution,
                 },
             }
         )
@@ -389,11 +537,46 @@ async def run_simulation(
     logger = logging.getLogger(__name__)
 
     try:
-        # Load config
-        config_path = (
-            Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
-        )
-        config = load_config(config_path)
+        # Load config from database first
+        db_config = await db.get_simulation_config(config_name)
+
+        if db_config:
+            logger.info(f"Loaded config from database: {config_name}")
+            # Use the config_json field which contains the full config structure
+            config_dict = db_config["config_json"]
+
+            # Create a simple config object with the necessary attributes
+            class SimpleConfig:
+                def __init__(self, config_dict):
+                    self._raw_config = config_dict
+                    self.hospitals = config_dict.get("hospitals", [])
+                    self.ambulances = config_dict.get("ambulances", [])
+
+                    # Simulation settings
+                    sim = config_dict.get("simulation", {})
+                    self.simulation = type('obj', (object,), {
+                        'duration_hours': sim.get("duration_hours", 168),
+                        'warm_up_hours': sim.get("warm_up_hours", 24),
+                        'replications': sim.get("replications", 1),
+                        'random_seed': sim.get("random_seed")
+                    })()
+
+                    # Demand settings
+                    demand = config_dict.get("demand", {})
+                    self.demand = type('obj', (object,), {
+                        'arrival_rate_per_hour': demand.get("arrival_rate_per_hour", 0.5),
+                        'priority_distribution': demand.get("priority_distribution", {}),
+                        'condition_distribution': demand.get("condition_distribution", {})
+                    })()
+
+            config = SimpleConfig(config_dict)
+        else:
+            # Fallback to YAML file for backward compatibility
+            logger.info(f"Config not in database, loading from YAML: {config_name}")
+            config_path = (
+                Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+            )
+            config = load_config(config_path)
 
         # Load hospitals
         hospitals = []
