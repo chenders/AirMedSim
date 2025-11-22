@@ -34,6 +34,24 @@ else
     exit 1
 fi
 
+# Check for unused variables without _ prefix (pyflakes catches what flake8 misses in test files)
+echo "🔍 Checking for unprefixed unused variables..."
+UNUSED_VARS=$(poetry run python -m pyflakes src/ tests/ examples/ scripts/ 2>&1 | grep "assigned to but never used" | grep -v "local variable '_" || true)
+
+if [ -n "$UNUSED_VARS" ]; then
+    echo "⚠️  Found unused variables without underscore prefix:"
+    echo ""
+    echo "$UNUSED_VARS"
+    echo ""
+    echo "❌ Unused variables must be prefixed with _ to indicate they're intentionally unused."
+    echo "Example: Change 'metrics = foo()' to '_metrics = foo()'"
+    echo ""
+    echo "Why: This signals to both tools and reviewers that the variable is intentionally unused."
+    echo ""
+    exit 1
+fi
+echo "✅ No unprefixed unused variables"
+
 echo ""
 echo "✅ All pre-push checks passed!"
 echo ""
