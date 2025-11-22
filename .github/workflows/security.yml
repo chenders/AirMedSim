@@ -10,6 +10,11 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# Cancel in-progress security scans when a new one starts
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Python security scanning
   python-security:

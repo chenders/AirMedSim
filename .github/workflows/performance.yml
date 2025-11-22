@@ -10,6 +10,11 @@ on:
     - cron: '0 3 * * 0'
   workflow_dispatch:
 
+# Cancel in-progress benchmarks when a new one starts
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Simulation performance benchmarks
   simulation-benchmarks:

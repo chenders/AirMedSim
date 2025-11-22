@@ -17,6 +17,11 @@ on:
         required: false
         type: string
 
+# Prevent multiple deployments from running simultaneously
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'production' }}
+  cancel-in-progress: false  # Don't cancel deployments - let them finish
+
 jobs:
   # Build and test before deployment
   pre-deploy-validation:
