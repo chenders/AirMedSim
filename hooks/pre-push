@@ -14,6 +14,23 @@ if ! command -v poetry &> /dev/null; then
     exit 1
 fi
 
+# Run black formatting check
+echo "🔍 Running black formatter check..."
+if poetry run black --check src/ tests/ examples/ web/backend/ scripts/; then
+    echo "✅ Black formatting passed"
+else
+    echo ""
+    echo "❌ Black formatting check failed!"
+    echo ""
+    echo "Files need to be reformatted. Run this command to fix:"
+    echo "  poetry run black src/ tests/ examples/ web/backend/ scripts/"
+    echo ""
+    echo "To bypass this check (not recommended):"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+fi
+
 # Run flake8
 echo "🔍 Running flake8..."
 if poetry run flake8 src/ tests/ examples/ web/backend/ scripts/; then
