@@ -993,7 +993,9 @@ class AirMedSimDatabase:
                     "warm_up_hours": sim_config.get("warm_up_hours", 24),
                     "replications": sim_config.get("replications", 1),
                     "random_seed": sim_config.get("random_seed"),
-                    "arrival_rate_per_hour": demand_config.get("arrival_rate_per_hour", 0.5),
+                    "arrival_rate_per_hour": demand_config.get(
+                        "arrival_rate_per_hour", 0.5
+                    ),
                     "priority_distribution": json.dumps(
                         demand_config.get("priority_distribution", {})
                     ),
@@ -1160,7 +1162,9 @@ class AirMedSimDatabase:
                     "warm_up_hours": sim_config.get("warm_up_hours", 24),
                     "replications": sim_config.get("replications", 1),
                     "random_seed": sim_config.get("random_seed"),
-                    "arrival_rate_per_hour": demand_config.get("arrival_rate_per_hour", 0.5),
+                    "arrival_rate_per_hour": demand_config.get(
+                        "arrival_rate_per_hour", 0.5
+                    ),
                     "priority_distribution": json.dumps(
                         demand_config.get("priority_distribution", {})
                     ),

@@ -43,14 +43,20 @@ def upgrade() -> None:
         # Full config as JSONB for backward compatibility
         sa.Column("config_json", postgresql.JSONB(), nullable=False),
         # Metadata
-        sa.Column("created_at", sa.TIMESTAMP(), server_default=sa.text("CURRENT_TIMESTAMP")),
-        sa.Column("updated_at", sa.TIMESTAMP(), server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at", sa.TIMESTAMP(), server_default=sa.text("CURRENT_TIMESTAMP")
+        ),
+        sa.Column(
+            "updated_at", sa.TIMESTAMP(), server_default=sa.text("CURRENT_TIMESTAMP")
+        ),
         sa.Column("created_by", sa.String(100)),
     )
 
     # Create indexes
     op.create_index("idx_simulation_configs_name", "simulation_configs", ["name"])
-    op.create_index("idx_simulation_configs_active", "simulation_configs", ["is_active"])
+    op.create_index(
+        "idx_simulation_configs_active", "simulation_configs", ["is_active"]
+    )
 
 
 def downgrade() -> None:

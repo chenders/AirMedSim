@@ -316,7 +316,9 @@ async def update_config(config_name: str, request: dict):
         description = request.get("description")
 
         if not config:
-            raise HTTPException(status_code=400, detail="Missing required field: config")
+            raise HTTPException(
+                status_code=400, detail="Missing required field: config"
+            )
 
         await db.update_simulation_config(
             name=config_name, config=config, description=description
@@ -368,9 +370,17 @@ async def get_config(config_name: str = "montana_simulation"):
         # Try database first
         config = await db.get_simulation_config(config_name)
 
-        if config:
+        if config and config.get("config_json"):
             logger.info(f"Retrieved config from database: {config_name}")
-            return JSONResponse(content=config.get("config_json", {}))
+            config_data = config.get("config_json")
+
+            # Ensure config_data is a dict (asyncpg should parse JSONB automatically)
+            if not isinstance(config_data, dict):
+                logger.warning(
+                    f"Config JSON is not a dict for {config_name}, falling back to YAML"
+                )
+            else:
+                return JSONResponse(content=config_data)
 
         # Fallback to YAML file for backward compatibility
         config_path = (
@@ -382,6 +392,7 @@ async def get_config(config_name: str = "montana_simulation"):
                 status_code=404, detail=f"Config not found: {config_name}"
             )
 
+        logger.info(f"Loading config from YAML file: {config_name}")
         config_obj = load_config(config_path)
 
         return JSONResponse(
@@ -406,6 +417,7 @@ async def get_config(config_name: str = "montana_simulation"):
     except HTTPException:
         raise
     except Exception as e:
+        logger.error(f"Error loading config {config_name}: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -555,20 +567,34 @@ async def run_simulation(
 
                     # Simulation settings
                     sim = config_dict.get("simulation", {})
-                    self.simulation = type('obj', (object,), {
-                        'duration_hours': sim.get("duration_hours", 168),
-                        'warm_up_hours': sim.get("warm_up_hours", 24),
-                        'replications': sim.get("replications", 1),
-                        'random_seed': sim.get("random_seed")
-                    })()
+                    self.simulation = type(
+                        "obj",
+                        (object,),
+                        {
+                            "duration_hours": sim.get("duration_hours", 168),
+                            "warm_up_hours": sim.get("warm_up_hours", 24),
+                            "replications": sim.get("replications", 1),
+                            "random_seed": sim.get("random_seed"),
+                        },
+                    )()
 
                     # Demand settings
                     demand = config_dict.get("demand", {})
-                    self.demand = type('obj', (object,), {
-                        'arrival_rate_per_hour': demand.get("arrival_rate_per_hour", 0.5),
-                        'priority_distribution': demand.get("priority_distribution", {}),
-                        'condition_distribution': demand.get("condition_distribution", {})
-                    })()
+                    self.demand = type(
+                        "obj",
+                        (object,),
+                        {
+                            "arrival_rate_per_hour": demand.get(
+                                "arrival_rate_per_hour", 0.5
+                            ),
+                            "priority_distribution": demand.get(
+                                "priority_distribution", {}
+                            ),
+                            "condition_distribution": demand.get(
+                                "condition_distribution", {}
+                            ),
+                        },
+                    )()
 
                     # Routing settings
                     routing = config_dict.get("routing", {})
