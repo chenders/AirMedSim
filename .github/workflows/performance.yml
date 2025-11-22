@@ -1,12 +1,21 @@
 name: Performance Benchmarks
 
 on:
-  pull_request:
-    branches: [ main ]
-  schedule:
-    # Run every Sunday at 3 AM UTC
-    - cron: '0 3 * * 0'
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      version:
+        description: 'Version to deploy (leave empty for latest)'
+        required: false
+        type: string
 
 # Cancel in-progress benchmarks when a new one starts
 concurrency:
