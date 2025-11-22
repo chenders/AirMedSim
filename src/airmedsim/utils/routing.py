@@ -13,13 +13,7 @@ from dataclasses import dataclass
 import logging
 import json
 from pathlib import Path
-
-try:
-    import polyline as polyline_decoder
-
-    HAS_POLYLINE = True
-except ImportError:
-    HAS_POLYLINE = False
+import polyline as polyline_decoder
 
 from airmedsim.core.entities import Location
 
@@ -297,7 +291,7 @@ class RoutingService:
 
             # Decode polyline geometry to coordinates
             geometry_dict = None
-            if encoded_geometry and HAS_POLYLINE:
+            if encoded_geometry:
                 try:
                     # Decode polyline to list of (lat, lng) tuples
                     decoded_coords = polyline_decoder.decode(encoded_geometry)
