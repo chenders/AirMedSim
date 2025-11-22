@@ -305,7 +305,8 @@ class MultiHospitalSimulation:
                 timestamp=dispatch_time,
                 transfer_id=transfer.id,
                 ambulance_id=ambulance.id,
-                origin=origin.id or origin.name,  # Use ID if available, fallback to name
+                origin=origin.id
+                or origin.name,  # Use ID if available, fallback to name
                 destination=destination.id,  # Hospital ID for database foreign key
                 origin_name=origin.name,  # Keep name for display purposes
                 destination_name=destination.name,  # Keep name for display purposes

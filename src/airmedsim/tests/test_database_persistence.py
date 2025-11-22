@@ -131,9 +131,10 @@ async def test_save_transfer_events_rejects_long_hospital_names(db):
     with pytest.raises(Exception) as exc_info:
         await db.save_transfer_events(run_id, events)
 
-    assert "too long" in str(exc_info.value).lower() or "violates" in str(
-        exc_info.value
-    ).lower()
+    assert (
+        "too long" in str(exc_info.value).lower()
+        or "violates" in str(exc_info.value).lower()
+    )
 
 
 @pytest.mark.asyncio

@@ -68,10 +68,18 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
                 "patient_condition": t.patient.condition,
                 "requested_time": t.requested_time / 60.0 if t.requested_time else None,
                 "dispatch_time": t.dispatch_time / 60.0 if t.dispatch_time else None,
-                "arrival_at_origin_time": t.arrival_at_origin_time / 60.0 if t.arrival_at_origin_time else None,
-                "departure_from_origin_time": t.departure_from_origin_time / 60.0 if t.departure_from_origin_time else None,
-                "arrival_at_destination_time": t.arrival_at_destination_time / 60.0 if t.arrival_at_destination_time else None,
-                "completion_time": t.completion_time / 60.0 if t.completion_time else None,
+                "arrival_at_origin_time": t.arrival_at_origin_time / 60.0
+                if t.arrival_at_origin_time
+                else None,
+                "departure_from_origin_time": t.departure_from_origin_time / 60.0
+                if t.departure_from_origin_time
+                else None,
+                "arrival_at_destination_time": t.arrival_at_destination_time / 60.0
+                if t.arrival_at_destination_time
+                else None,
+                "completion_time": t.completion_time / 60.0
+                if t.completion_time
+                else None,
                 "state": t.state.name,
                 "ambulance_id": t.assigned_ambulance.id
                 if t.assigned_ambulance
@@ -83,7 +91,9 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
                 if t.destination_hospital
                 else None,
                 "wait_time": t.get_wait_time() / 60.0 if t.get_wait_time() else None,
-                "transport_time": t.get_transport_time() / 60.0 if t.get_transport_time() else None,
+                "transport_time": t.get_transport_time() / 60.0
+                if t.get_transport_time()
+                else None,
                 "total_time": t.get_total_time() / 60.0 if t.get_total_time() else None,
             }
             for t in metrics.transfer_requests
