@@ -348,7 +348,7 @@ jobs:
   api-tests:
     name: Backend API Tests
     runs-on: ubuntu-latest
-    needs: [changes, setup-python]
+    needs: changes
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
@@ -373,23 +373,25 @@ jobs:
         poetry config installer.max-workers 10
         poetry config installer.no-binary :none:
 
-    - name: Cache Poetry dependencies
+    - name: Cache Poetry dependencies (backend API)
       uses: actions/cache@v4
       with:
         path: |
-          .venv
+          web/backend/.venv
           ~/.cache/pypoetry
           ~/.cache/pip
-        key: poetry-${{ runner.os }}-py3.14-${{ hashFiles('**/poetry.lock') }}
+        key: poetry-backend-${{ runner.os }}-py3.14-${{ hashFiles('web/backend/poetry.lock') }}
         restore-keys: |
-          poetry-${{ runner.os }}-py3.14-
-          poetry-${{ runner.os }}-
+          poetry-backend-${{ runner.os }}-py3.14-
+          poetry-backend-${{ runner.os }}-
 
     - name: Install dependencies
-      run: poetry install --no-interaction --no-root --no-ansi -vv
+      working-directory: web/backend
+      run: poetry install --no-interaction --no-root --no-ansi
       timeout-minutes: 10
 
     - name: Install project
+      working-directory: web/backend
       run: poetry install --no-interaction --no-ansi
       timeout-minutes: 5
 
