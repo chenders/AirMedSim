@@ -148,9 +148,14 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
   - E501: Line too long (120 char limit)
 - Per-file exceptions:
   - `__init__.py`: Allow F401 (re-exports)
-  - `tests/**/*.py`: Allow F401, F841 (test fixtures)
+  - `tests/**/*.py`: Allow F401, F841 (test fixtures, pytest imports)
   - `examples/*.py`: Allow F401, F841, E501 (demonstration code)
   - `scripts/*.py`: Allow F401, F841, E501 (utility scripts)
+- **Test file imports**: While F401 is ignored in test files for pytest fixtures and utilities, remove genuinely unused imports. Use `# noqa: F401` inline comments for imports that appear unused but are needed:
+  ```python
+  import pytest  # noqa: F401 - needed for fixture discovery
+  from conftest import some_fixture  # noqa: F401 - pytest fixture via dependency injection
+  ```
 - Pre-push hook: Automatically runs before `git push` (installed via `scripts/install_git_hooks.sh`)
 - Manual check: `poetry run flake8 src/ tests/ examples/ scripts/`
 - CI/CD enforcement: Fails build on critical errors
