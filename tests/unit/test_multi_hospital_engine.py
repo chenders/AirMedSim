@@ -379,7 +379,7 @@ class TestMultiHospitalExecution:
         sim.setup()
 
         # Run simulation
-        metrics = sim.run()
+        _metrics = sim.run()
 
         # After simulation, ambulances should be back at base
         # (or at least have the base location set correctly)
