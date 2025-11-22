@@ -1,0 +1,88 @@
+# Multi-stage production Dockerfile for AirMedSim Backend
+# This builds the complete simulation engine + API
+
+# Stage 1: Builder
+FROM python:3.14-slim as builder
+
+WORKDIR /app
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    build-essential \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Poetry
+RUN pip install --no-cache-dir poetry==1.8.0
+
+# Copy poetry configuration
+COPY pyproject.toml poetry.lock ./
+
+# Configure poetry to not create virtual env (we're already in a container)
+RUN poetry config virtualenvs.create false
+
+# Install dependencies (excluding dev dependencies)
+RUN poetry install --no-interaction --no-dev --no-root
+
+# Copy source code
+COPY src/ ./src/
+COPY config/ ./config/
+COPY web/backend/ ./web/backend/
+COPY README.md ./
+
+# Install the package
+RUN poetry install --no-interaction --no-dev
+
+# Stage 2: Production Runtime
+FROM python:3.14-slim
+
+WORKDIR /app
+
+# Install runtime dependencies only
+RUN apt-get update && apt-get install -y \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user for security
+RUN groupadd -r airmedsim && useradd -r -g airmedsim airmedsim
+
+# Copy Python packages from builder
+COPY --from=builder /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Copy application code
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/config ./config
+COPY --from=builder /app/web/backend ./web/backend
+
+# Create necessary directories
+RUN mkdir -p /app/logs /app/data /app/results && \
+    chown -R airmedsim:airmedsim /app
+
+# Switch to non-root user
+USER airmedsim
+
+# Expose API port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Environment variables
+ENV PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1 \
+    LOG_LEVEL=info \
+    WORKERS=4
+
+# Run FastAPI with uvicorn (production)
+WORKDIR /app/web/backend
+CMD ["uvicorn", "api:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8000", \
+     "--workers", "4", \
+     "--log-level", "info", \
+     "--access-log", \
+     "--proxy-headers", \
+     "--forwarded-allow-ips", "*"]

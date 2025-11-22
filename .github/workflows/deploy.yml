@@ -177,12 +177,15 @@ jobs:
     - name: Build and push frontend image
       uses: docker/build-push-action@v5
       with:
-        context: ./web/frontend
-        file: ./web/frontend/Dockerfile
+        context: .
+        file: ./Dockerfile.frontend
         push: ${{ secrets.DOCKERHUB_USERNAME != '' }}
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/airmedsim-frontend:latest
           ${{ secrets.DOCKERHUB_USERNAME }}/airmedsim-frontend:${{ steps.get_version.outputs.VERSION }}
+        build-args: |
+          VITE_API_URL=${{ secrets.API_URL || 'https://api.airmedsim.example.com' }}
+          VITE_GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
         platforms: linux/amd64,linux/arm64
