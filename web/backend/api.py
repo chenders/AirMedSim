@@ -551,6 +551,7 @@ async def run_simulation(
                     self._raw_config = config_dict
                     self.hospitals = config_dict.get("hospitals", [])
                     self.ambulances = config_dict.get("ambulances", [])
+                    self.transfer_origins = config_dict.get("transfer_origins", [])
 
                     # Simulation settings
                     sim = config_dict.get("simulation", {})
@@ -567,6 +568,25 @@ async def run_simulation(
                         'arrival_rate_per_hour': demand.get("arrival_rate_per_hour", 0.5),
                         'priority_distribution': demand.get("priority_distribution", {}),
                         'condition_distribution': demand.get("condition_distribution", {})
+                    })()
+
+                    # Routing settings
+                    routing = config_dict.get("routing", {})
+                    self.routing = type('obj', (object,), {
+                        'method': routing.get("method", "osrm"),
+                        'osrm_host': routing.get("osrm_host", "http://osrm-montana:5000"),
+                        'distance_multiplier': routing.get("distance_multiplier", 1.4)
+                    })()
+
+                    # Operations settings
+                    ops = config_dict.get("operations", {})
+                    self.operations = type('obj', (object,), {
+                        'scene_time_mean': ops.get("scene_time_mean", 15.0),
+                        'scene_time_std': ops.get("scene_time_std", 3.0),
+                        'handoff_time_mean': ops.get("handoff_time_mean", 10.0),
+                        'handoff_time_std': ops.get("handoff_time_std", 2.0),
+                        'dispatch_time_mean': ops.get("dispatch_time_mean", 5.0),
+                        'dispatch_time_std': ops.get("dispatch_time_std", 1.0)
                     })()
 
             config = SimpleConfig(config_dict)
