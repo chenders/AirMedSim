@@ -188,10 +188,10 @@ export function useSimulationPlayer(
         // Get the most recent event for this ambulance
         const lastEvent = ambEvents[ambEvents.length - 1];
 
-        // Find the next event after current time (if any)
-        const _nextEvent = eventsRef.current.find(
-          (e) => e.ambulance_id === ambConfig.id && e.timestamp > time,
-        ); // Reserved for predictive positioning
+        // Find the next event after current time (if any) - reserved for predictive positioning
+        // const nextEvent = eventsRef.current.find(
+        //   (e) => e.ambulance_id === ambConfig.id && e.timestamp > time,
+        // );
 
         // Determine status and position based on events
         let status: AmbulanceState["status"] = "idle";

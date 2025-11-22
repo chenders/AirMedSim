@@ -18,14 +18,22 @@ export interface SimulationEvent {
   timestamp: number;
   event_type:
     | "patient_arrival"
+    | "transfer_requested"
     | "ambulance_dispatched"
+    | "ambulance_arrived_at_scene"
+    | "patient_loaded"
+    | "ambulance_departed_scene"
+    | "ambulance_arrived_at_hospital"
     | "transfer_completed"
+    | "ambulance_returned"
     | "admission_refused";
   transfer_id?: string;
   patient_id?: string;
   ambulance_id?: string;
   origin?: string;
   destination?: string;
+  origin_hospital?: string;
+  destination_hospital?: string;
   origin_lat?: number;
   origin_lng?: number;
   destination_lat?: number;

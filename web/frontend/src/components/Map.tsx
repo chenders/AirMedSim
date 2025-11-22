@@ -6,7 +6,6 @@ import {
   Map as GoogleMap,
   AdvancedMarker,
   InfoWindow,
-  useMap,
 } from "@vis.gl/react-google-maps";
 import { useState } from "react";
 import type { Hospital } from "../types";
@@ -28,7 +27,7 @@ export function Map({
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
     null,
   );
-  const _map = useMap(); // Reserved for future map manipulation
+  // const map = useMap(); // Reserved for future map manipulation
 
   return (
     <>
