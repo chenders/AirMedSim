@@ -39,7 +39,9 @@ class AirMedSimDatabase:
 
         # Convert to async driver
         if database_url.startswith("postgresql://"):
-            database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+            database_url = database_url.replace(
+                "postgresql://", "postgresql+asyncpg://", 1
+            )
 
         # Connection pool configuration
         pool_size = int(os.environ.get("DB_POOL_SIZE", "5"))
@@ -56,7 +58,8 @@ class AirMedSimDatabase:
             pool_timeout=pool_timeout,
             pool_recycle=pool_recycle,
             pool_pre_ping=pool_pre_ping,
-            echo_pool=os.environ.get("ENVIRONMENT") == "development",  # Log pool events in dev
+            echo_pool=os.environ.get("ENVIRONMENT")
+            == "development",  # Log pool events in dev
         )
 
         logger.info(
@@ -64,7 +67,9 @@ class AirMedSimDatabase:
             f"max_overflow={max_overflow}, timeout={pool_timeout}s, recycle={pool_recycle}s"
         )
 
-        self.async_session = async_sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
+        self.async_session = async_sessionmaker(
+            self.engine, class_=AsyncSession, expire_on_commit=False
+        )
 
     async def upsert_hospitals(self, hospitals_df: pd.DataFrame) -> int:
         """
@@ -93,15 +98,20 @@ class AirMedSimDatabase:
                     "type": str(hospital.get("type", "")),
                     "ownership": str(hospital.get("ownership", "")),
                     "has_emergency": bool(hospital.get("has_emergency", True)),
-                    "rating": float(hospital["rating"]) if pd.notna(hospital.get("rating")) else None,
+                    "rating": float(hospital["rating"])
+                    if pd.notna(hospital.get("rating"))
+                    else None,
                     "total_beds": int(hospital["total_beds"]),
-                    "trauma_level": str(hospital.get("trauma_level", "")) if pd.notna(hospital.get("trauma_level")) else None,
+                    "trauma_level": str(hospital.get("trauma_level", ""))
+                    if pd.notna(hospital.get("trauma_level"))
+                    else None,
                     "latitude": float(hospital["latitude"]),
                     "longitude": float(hospital["longitude"]),
                 }
 
                 # Upsert query
-                query = text("""
+                query = text(
+                    """
                     INSERT INTO hospitals (
                         cms_id, name, address, city, state, zip_code, county, phone,
                         type, ownership, has_emergency, rating, total_beds, trauma_level,
@@ -128,7 +138,8 @@ class AirMedSimDatabase:
                         latitude = EXCLUDED.latitude,
                         longitude = EXCLUDED.longitude,
                         updated_at = CURRENT_TIMESTAMP
-                """)
+                """
+                )
 
                 await conn.execute(query, hospital_data)
 
@@ -165,24 +176,26 @@ class AirMedSimDatabase:
 
         hospitals = []
         for row in rows:
-            hospitals.append({
-                "id": row[0],
-                "name": row[1],
-                "address": row[2],
-                "city": row[3],
-                "state": row[4],
-                "zip_code": row[5],
-                "county": row[6],
-                "phone": row[7],
-                "type": row[8],
-                "ownership": row[9],
-                "has_emergency": row[10],
-                "rating": row[11],
-                "total_beds": row[12],
-                "trauma_level": row[13],
-                "latitude": row[14],
-                "longitude": row[15],
-            })
+            hospitals.append(
+                {
+                    "id": row[0],
+                    "name": row[1],
+                    "address": row[2],
+                    "city": row[3],
+                    "state": row[4],
+                    "zip_code": row[5],
+                    "county": row[6],
+                    "phone": row[7],
+                    "type": row[8],
+                    "ownership": row[9],
+                    "has_emergency": row[10],
+                    "rating": row[11],
+                    "total_beds": row[12],
+                    "trauma_level": row[13],
+                    "latitude": row[14],
+                    "longitude": row[15],
+                }
+            )
 
         logger.info(f"Retrieved {len(hospitals)} hospitals from database")
         return hospitals
@@ -211,7 +224,8 @@ class AirMedSimDatabase:
         import json
 
         async with self.engine.begin() as conn:
-            query = text("""
+            query = text(
+                """
                 INSERT INTO simulation_runs (
                     config_name, dispatch_strategy, duration_hours, warm_up_hours,
                     replications, random_seed, config_json, status
@@ -220,15 +234,20 @@ class AirMedSimDatabase:
                     :replications, :random_seed, :config_json::jsonb, 'running'
                 )
                 RETURNING id
-            """)
+            """
+            )
 
             result = await conn.execute(
                 query,
                 {
                     "config_name": config_name,
                     "dispatch_strategy": dispatch_strategy,
-                    "duration_hours": config.get("simulation", {}).get("duration_hours", 168),
-                    "warm_up_hours": config.get("simulation", {}).get("warm_up_hours", 24),
+                    "duration_hours": config.get("simulation", {}).get(
+                        "duration_hours", 168
+                    ),
+                    "warm_up_hours": config.get("simulation", {}).get(
+                        "warm_up_hours", 24
+                    ),
                     "replications": config.get("simulation", {}).get("replications", 1),
                     "random_seed": config.get("simulation", {}).get("random_seed"),
                     "config_json": json.dumps(config),
@@ -254,18 +273,21 @@ class AirMedSimDatabase:
         async with self.engine.begin() as conn:
             # Update run status
             await conn.execute(
-                text("""
+                text(
+                    """
                     UPDATE simulation_runs
                     SET status = :status, completed_at = CURRENT_TIMESTAMP
                     WHERE id = :run_id
-                """),
+                """
+                ),
                 {"run_id": run_id, "status": status},
             )
 
             # Insert results summary
             summary = results.get("summary", {})
             await conn.execute(
-                text("""
+                text(
+                    """
                     INSERT INTO simulation_results (
                         run_id, total_requests, completed_transfers,
                         avg_wait_time_minutes, avg_transport_time_minutes,
@@ -277,7 +299,8 @@ class AirMedSimDatabase:
                         :median_wait_time, :median_transport_time,
                         :results_json::jsonb
                     )
-                """),
+                """
+                ),
                 {
                     "run_id": run_id,
                     "total_requests": summary.get("total_requests", 0),
@@ -328,24 +351,31 @@ class AirMedSimDatabase:
 
         results = []
         for row in rows:
-            results.append({
-                "id": row[0],
-                "config_name": row[1],
-                "dispatch_strategy": row[2],
-                "started_at": row[3].isoformat() if row[3] else None,
-                "completed_at": row[4].isoformat() if row[4] else None,
-                "status": row[5],
-                "total_requests": row[6],
-                "completed_transfers": row[7],
-                "avg_wait_time_minutes": row[8],
-                "avg_transport_time_minutes": row[9],
-                "results": row[10] if row[10] else {},
-            })
+            results.append(
+                {
+                    "id": row[0],
+                    "config_name": row[1],
+                    "dispatch_strategy": row[2],
+                    "started_at": row[3].isoformat() if row[3] else None,
+                    "completed_at": row[4].isoformat() if row[4] else None,
+                    "status": row[5],
+                    "total_requests": row[6],
+                    "completed_transfers": row[7],
+                    "avg_wait_time_minutes": row[8],
+                    "avg_transport_time_minutes": row[9],
+                    "results": row[10] if row[10] else {},
+                }
+            )
 
         return results
 
     async def upsert_distance_matrix(
-        self, from_id: str, to_id: str, distance_km: float, duration_minutes: float, route_geometry: Optional[Dict] = None
+        self,
+        from_id: str,
+        to_id: str,
+        distance_km: float,
+        duration_minutes: float,
+        route_geometry: Optional[Dict] = None,
     ) -> None:
         """
         Insert or update a distance matrix entry.
@@ -363,7 +393,8 @@ class AirMedSimDatabase:
             # Convert geometry to JSON string for storage
             geometry_json = json.dumps(route_geometry) if route_geometry else None
 
-            query = text("""
+            query = text(
+                """
                 INSERT INTO distance_matrix (
                     from_hospital_id, to_hospital_id, distance_km, duration_minutes, route_geometry
                 ) VALUES (
@@ -374,7 +405,8 @@ class AirMedSimDatabase:
                     duration_minutes = EXCLUDED.duration_minutes,
                     route_geometry = EXCLUDED.route_geometry,
                     computed_at = CURRENT_TIMESTAMP
-            """)
+            """
+            )
 
             await conn.execute(
                 query,
@@ -400,11 +432,13 @@ class AirMedSimDatabase:
         """
         async with self.engine.connect() as conn:
             result = await conn.execute(
-                text("""
+                text(
+                    """
                     SELECT distance_km, duration_minutes, route_geometry
                     FROM distance_matrix
                     WHERE from_hospital_id = :from_id AND to_hospital_id = :to_id
-                """),
+                """
+                ),
                 {"from_id": from_id, "to_id": to_id},
             )
             row = result.fetchone()
@@ -426,11 +460,13 @@ class AirMedSimDatabase:
         """
         async with self.engine.connect() as conn:
             result = await conn.execute(
-                text("""
+                text(
+                    """
                     SELECT from_hospital_id, to_hospital_id, distance_km, duration_minutes
                     FROM distance_matrix
                     ORDER BY from_hospital_id, to_hospital_id
-                """)
+                """
+                )
             )
             rows = result.fetchall()
 
@@ -453,6 +489,107 @@ class AirMedSimDatabase:
             result = await conn.execute(text("SELECT COUNT(*) FROM distance_matrix"))
             count = result.scalar()
         return count
+
+    async def save_transfer_events(
+        self, run_id: int, events: List[Dict[str, Any]]
+    ) -> int:
+        """
+        Save transfer events in bulk.
+
+        Args:
+            run_id: Simulation run ID
+            events: List of event dictionaries
+
+        Returns:
+            Number of events saved
+        """
+        import json
+
+        if not events:
+            return 0
+
+        async with self.engine.begin() as conn:
+            # Bulk insert events
+            for event in events:
+                query = text(
+                    """
+                    INSERT INTO transfer_events (
+                        run_id, transfer_id, event_type, timestamp,
+                        from_hospital_id, to_hospital_id, ambulance_id,
+                        patient_priority, event_data
+                    ) VALUES (
+                        :run_id, :transfer_id, :event_type, :timestamp,
+                        :from_hospital_id, :to_hospital_id, :ambulance_id,
+                        :patient_priority, :event_data::jsonb
+                    )
+                """
+                )
+
+                event_data = {
+                    "run_id": run_id,
+                    "transfer_id": event.get("transfer_id"),
+                    "event_type": event.get("event_type"),
+                    "timestamp": event.get("timestamp"),
+                    "from_hospital_id": event.get("from_hospital_id"),
+                    "to_hospital_id": event.get("to_hospital_id"),
+                    "ambulance_id": event.get("ambulance_id"),
+                    "patient_priority": event.get("priority"),
+                    "event_data": json.dumps(event),
+                }
+
+                await conn.execute(query, event_data)
+
+        logger.info(f"Saved {len(events)} transfer events for run {run_id}")
+        return len(events)
+
+    async def get_transfer_events(
+        self, run_id: int, event_type: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Retrieve transfer events for a simulation run.
+
+        Args:
+            run_id: Simulation run ID
+            event_type: Optional filter by event type
+
+        Returns:
+            List of event dictionaries
+        """
+        query = """
+            SELECT transfer_id, event_type, timestamp, from_hospital_id,
+                   to_hospital_id, ambulance_id, patient_priority, event_data
+            FROM transfer_events
+            WHERE run_id = :run_id
+        """
+        params = {"run_id": run_id}
+
+        if event_type:
+            query += " AND event_type = :event_type"
+            params["event_type"] = event_type
+
+        query += " ORDER BY timestamp ASC"
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        events = []
+        for row in rows:
+            events.append(
+                {
+                    "transfer_id": row[0],
+                    "event_type": row[1],
+                    "timestamp": row[2],
+                    "from_hospital_id": row[3],
+                    "to_hospital_id": row[4],
+                    "ambulance_id": row[5],
+                    "patient_priority": row[6],
+                    "event_data": row[7] if row[7] else {},
+                }
+            )
+
+        logger.info(f"Retrieved {len(events)} events for run {run_id}")
+        return events
 
     async def close(self):
         """Close database connections."""

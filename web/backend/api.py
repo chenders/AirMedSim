@@ -17,6 +17,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 from airmedsim.data.cms_hospitals import load_montana_hospitals
 from airmedsim.data.database import AirMedSimDatabase
+from airmedsim.data.persistence import (
+    save_simulation_to_database,
+    metrics_to_results_dict,
+)
 from airmedsim.utils.config import load_config
 from airmedsim.utils.logging_config import configure_logging_from_env
 from airmedsim.core.entities import Hospital, Location
@@ -53,6 +57,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 @app.on_event("startup")
 async def startup_event():
@@ -126,7 +131,7 @@ async def health_check():
         "status": "healthy",
         "timestamp": datetime.utcnow().isoformat(),
         "version": "1.0.0",
-        "checks": {}
+        "checks": {},
     }
 
     # Check database connection
@@ -138,34 +143,32 @@ async def health_check():
         health_status["checks"]["database"] = {
             "status": "healthy",
             "latency_ms": round(db_latency, 2),
-            "hospital_count": count
+            "hospital_count": count,
         }
     except Exception as e:
         health_status["status"] = "unhealthy"
-        health_status["checks"]["database"] = {
-            "status": "unhealthy",
-            "error": str(e)
-        }
+        health_status["checks"]["database"] = {"status": "unhealthy", "error": str(e)}
 
     # Check OSRM service (optional)
     osrm_url = os.environ.get("OSRM_URL")
     if osrm_url:
         try:
             import httpx
+
             start = time.time()
             async with httpx.AsyncClient() as client:
-                response = await client.get(f"{osrm_url}/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721", timeout=5.0)
+                response = await client.get(
+                    f"{osrm_url}/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721",
+                    timeout=5.0,
+                )
                 osrm_latency = (time.time() - start) * 1000
 
                 health_status["checks"]["osrm"] = {
                     "status": "healthy" if response.status_code == 200 else "degraded",
-                    "latency_ms": round(osrm_latency, 2)
+                    "latency_ms": round(osrm_latency, 2),
                 }
         except Exception as e:
-            health_status["checks"]["osrm"] = {
-                "status": "unavailable",
-                "error": str(e)
-            }
+            health_status["checks"]["osrm"] = {"status": "unavailable", "error": str(e)}
 
     # Return appropriate status code
     status_code = 200 if health_status["status"] == "healthy" else 503
@@ -195,8 +198,7 @@ async def readiness_check():
         return {"status": "ready"}
     except Exception as e:
         return JSONResponse(
-            content={"status": "not ready", "error": str(e)},
-            status_code=503
+            content={"status": "not ready", "error": str(e)}, status_code=503
         )
 
 
@@ -275,18 +277,54 @@ async def list_results(limit: int = 10):
 
 
 @app.get("/api/results/{run_id}")
-async def get_result(run_id: int):
+async def get_result(run_id: int, include_events: bool = False):
     """
     Get specific simulation result by run ID.
 
     Args:
         run_id: Simulation run ID
+        include_events: Whether to include full event list (default: False)
     """
     try:
         results = await db.get_simulation_results(run_id=run_id)
         if not results:
             raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
-        return JSONResponse(content=results[0])
+
+        result = results[0]
+
+        # Optionally include events
+        if include_events:
+            events = await db.get_transfer_events(run_id)
+            result["events"] = events
+
+        return JSONResponse(content=result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/results/{run_id}/events")
+async def get_result_events(run_id: int, event_type: str = None):
+    """
+    Get events for a specific simulation run.
+
+    Args:
+        run_id: Simulation run ID
+        event_type: Optional filter by event type (e.g., 'patient_arrival', 'ambulance_dispatched')
+    """
+    try:
+        # Verify run exists
+        results = await db.get_simulation_results(run_id=run_id)
+        if not results:
+            raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
+
+        # Get events
+        events = await db.get_transfer_events(run_id, event_type=event_type)
+
+        return JSONResponse(
+            content={"run_id": run_id, "events": events, "count": len(events)}
+        )
     except HTTPException:
         raise
     except Exception as e:
@@ -324,17 +362,23 @@ async def get_results_file(filename: str):
 async def run_simulation(
     config_name: str = "montana_simulation",
     dispatch_strategy: str = "closest_available",
+    save_to_db: bool = True,
 ):
     """
-    Run a new simulation.
+    Run a new simulation and optionally save results to database.
 
     Args:
         config_name: Configuration to use
         dispatch_strategy: Dispatch algorithm (closest_available, priority_weighted, load_balancing)
+        save_to_db: Whether to persist results to database (default: True)
 
     Returns:
-        Simulation results including all events and metrics
+        Simulation results including all events, metrics, and run ID if saved
     """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
     try:
         # Load config
         config_path = (
@@ -363,35 +407,50 @@ async def run_simulation(
             hospital.has_emergency = hosp_config.get("has_emergency", True)
             hospitals.append(hospital)
 
+        logger.info(
+            f"Starting simulation: config={config_name}, strategy={dispatch_strategy}"
+        )
+
         # Run simulation
         strategy = DispatchStrategy(dispatch_strategy)
         metrics = run_multi_hospital_simulation(config, hospitals, strategy)
 
-        # Format results
-        results = {
-            "summary": {
-                "total_requests": len(metrics.transfer_requests),
-                "completed": metrics.completed_transfers,
-                "avg_wait_time": metrics.get_average_wait_time(),
-                "avg_transport_time": metrics.get_average_transport_time(),
-            },
-            "events": metrics.events,
-            "transfers": [
-                {
-                    "id": t.id,
-                    "patient_priority": t.patient.priority.name,
-                    "requested_time": t.requested_time,
-                    "completion_time": t.completion_time,
-                    "total_time": t.get_total_time(),
-                    "state": t.state.name,
-                }
-                for t in metrics.transfer_requests
-            ],
+        logger.info(
+            f"Simulation completed: {metrics.completed_transfers} transfers, "
+            f"{len(metrics.events)} events"
+        )
+
+        # Convert metrics to results dict
+        results = metrics_to_results_dict(metrics)
+
+        # Save to database if requested
+        run_id = None
+        if save_to_db and db:
+            try:
+                run_id = await save_simulation_to_database(
+                    db,
+                    config_name,
+                    dispatch_strategy,
+                    config._raw_config if hasattr(config, "_raw_config") else {},
+                    metrics,
+                )
+                logger.info(f"Saved simulation results to database: run_id={run_id}")
+            except Exception as e:
+                logger.error(f"Failed to save results to database: {e}")
+                # Continue even if database save fails
+
+        # Return results with run_id
+        response = {
+            "run_id": run_id,
+            "config_name": config_name,
+            "dispatch_strategy": dispatch_strategy,
+            **results,
         }
 
-        return JSONResponse(content=results)
+        return JSONResponse(content=response)
 
     except Exception as e:
+        logger.error(f"Simulation failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 
