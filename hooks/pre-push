@@ -52,6 +52,25 @@ if [ -n "$UNUSED_VARS" ]; then
 fi
 echo "✅ No unprefixed unused variables"
 
+# Check for unused imports in test files (pyflakes catches what flake8 allows)
+echo "🔍 Checking for unused imports in test files..."
+UNUSED_IMPORTS=$(poetry run python -m pyflakes tests/ 2>&1 | grep "imported but unused" || true)
+
+if [ -n "$UNUSED_IMPORTS" ]; then
+    echo "⚠️  Found unused imports in test files:"
+    echo ""
+    echo "$UNUSED_IMPORTS"
+    echo ""
+    echo "❌ Unused imports must be removed, even in test files."
+    echo "Example: Remove 'import numpy as np' if numpy is not used"
+    echo ""
+    echo "Note: If an import appears unused but is needed for pytest fixtures,"
+    echo "      add a comment: # noqa: F401 - pytest fixture via dependency injection"
+    echo ""
+    exit 1
+fi
+echo "✅ No unused imports in test files"
+
 echo ""
 echo "✅ All pre-push checks passed!"
 echo ""

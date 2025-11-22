@@ -5,7 +5,6 @@ Tests policy comparison, multi-objective optimization, and economic evaluation.
 """
 
 import pytest
-import numpy as np
 
 from airmedsim.analysis.policy_optimization import (
     PolicyConfig,
@@ -22,7 +21,6 @@ from airmedsim.analysis.policy_optimization import (
 from airmedsim.analysis.cost_benefit import (
     CostParameters,
     CostBreakdown,
-    PolicyComparison,
     calculate_policy_costs,
     compare_policies_economically,
     generate_cost_benefit_report,

@@ -14,12 +14,9 @@ from airmedsim.simulation.engine import (
 )
 from airmedsim.core.entities import (
     Patient,
-    Hospital,
-    Ambulance,
     TransferRequest,
     TransferState,
     Priority,
-    Location,
     TransportMode,
 )
 from airmedsim.utils.config import Config

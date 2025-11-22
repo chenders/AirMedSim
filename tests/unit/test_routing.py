@@ -5,13 +5,9 @@ Tests both haversine and OSRM routing methods.
 """
 
 import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 from airmedsim.core.entities import Location
-from airmedsim.utils.routing import (
-    RoutingService,
-    RouteInfo,
-    get_routing_service,
-)
+from airmedsim.utils.routing import RoutingService, RouteInfo, get_routing_service
 
 
 class TestHaversineRouting:

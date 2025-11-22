@@ -149,14 +149,21 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - Per-file exceptions:
   - `__init__.py`: Allow F401 (re-exports)
   - `tests/**/*.py`: Allow F401, F841 (test fixtures, pytest imports)
-  - `examples/*.py`: Allow F401, F841, E501 (demonstration code)
-  - `scripts/*.py`: Allow F401, F841, E501 (utility scripts)
-- **Test file imports**: While F401 is ignored in test files for pytest fixtures and utilities, remove genuinely unused imports. Use `# noqa: F401` inline comments for imports that appear unused but are needed:
+  - `examples/*.py`: E501 only (long lines for readability)
+  - `scripts/*.py`: E501 only (long lines for readability)
+- **IMPORTANT - Test file imports**: While F401 is ignored by flake8 in test files for pytest fixtures, **you must still remove genuinely unused imports**. The pre-push hook enforces this with pyflakes. Use `# noqa: F401` only for imports that appear unused but are needed:
   ```python
   import pytest  # noqa: F401 - needed for fixture discovery
   from conftest import some_fixture  # noqa: F401 - pytest fixture via dependency injection
   ```
+- **IMPORTANT - Unused variables**: Use `_` prefix for intentionally unused variables everywhere (including tests). The pre-push hook enforces this.
+  ```python
+  _metrics = sim.run()  # Only care about side effects, not return value
+  ```
 - Pre-push hook: Automatically runs before `git push` (installed via `scripts/install_git_hooks.sh`)
+  - Runs flake8 (respects config)
+  - Checks for unprefixed unused variables with pyflakes (catches test files)
+  - Checks for unused imports in test files with pyflakes (catches what flake8 allows)
 - Manual check: `poetry run flake8 src/ tests/ examples/ scripts/`
 - CI/CD enforcement: Fails build on critical errors
 

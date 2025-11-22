@@ -12,15 +12,7 @@ from airmedsim.simulation.multi_hospital_engine import (
     run_multi_hospital_simulation,
 )
 from airmedsim.simulation.dispatch import DispatchStrategy
-from airmedsim.core.entities import (
-    Patient,
-    Hospital,
-    Ambulance,
-    TransferState,
-    Priority,
-    Location,
-    TransportMode,
-)
+from airmedsim.core.entities import Hospital, Location
 from airmedsim.utils.config import Config
 
 

@@ -64,11 +64,18 @@ This is an **EMS/healthcare simulation** focused on:
 - Async tests: use `@pytest.mark.asyncio` decorator
 - Keep tests focused and fast
 - Minimum coverage for critical paths
-- **Test file imports**: Remove genuinely unused imports even though flake8 F401 is ignored for test files. Mark imports that appear unused but are needed:
+- **CRITICAL - Test file imports**: Remove ALL genuinely unused imports from test files. The pre-push hook enforces this with pyflakes (catches what flake8 allows). Only use `# noqa: F401` for imports that appear unused but are actually needed:
   ```python
   import pytest  # noqa: F401 - needed for fixture discovery
   from conftest import db_fixture  # noqa: F401 - pytest fixture via dependency injection
   ```
+  Common mistake: Importing `numpy as np` or `datetime` but never using them - remove these
+- **CRITICAL - Unused variables**: Always prefix intentionally unused variables with `_`:
+  ```python
+  _metrics = sim.run()  # Only care about side effects
+  for _i in range(10):  # Loop variable not used
+  ```
+  The pre-push hook will fail if you have unprefixed unused variables
 
 ## Frontend Code Standards
 

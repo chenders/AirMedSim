@@ -10,7 +10,7 @@ Tests will be skipped if OSRM is not available.
 import pytest
 import requests
 from airmedsim.core.entities import Location
-from airmedsim.utils.routing import RoutingService, get_routing_service
+from airmedsim.utils.routing import RoutingService
 
 
 # Check if OSRM is available

@@ -5,10 +5,8 @@ Tests replication analysis, parameter sweeps, and statistical comparisons.
 """
 
 import pytest
-import numpy as np
 from airmedsim.analysis.sensitivity import (
     ReplicationResult,
-    ReplicationAnalysis,
     SensitivityResult,
     run_replications,
     analyze_replications,

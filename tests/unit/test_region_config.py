@@ -14,7 +14,6 @@ from airmedsim.utils.region_config import (
     OperationalProfile,
     RegionConfig,
     RegionConfigLoader,
-    compare_regions as compare_region_configs,
 )
 from airmedsim.analysis.regional_comparison import (
     RegionPerformanceMetrics,

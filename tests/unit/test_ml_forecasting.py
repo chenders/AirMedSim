@@ -5,21 +5,17 @@ Tests demand forecasting, utilization prediction, and optimal positioning.
 """
 
 import pytest
-from datetime import datetime, timedelta
-import numpy as np
 
 from airmedsim.ml.demand_forecasting import (
     DemandForecaster,
     ForecastConfig,
     ForecastMethod,
-    HistoricalDemand,
     generate_synthetic_demand,
 )
 from airmedsim.ml.utilization_prediction import (
     UtilizationPredictor,
     UtilizationConfig,
     ResourceType,
-    HistoricalUtilization,
     generate_synthetic_utilization,
 )
 from airmedsim.ml.optimal_positioning import (
