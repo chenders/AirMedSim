@@ -48,8 +48,9 @@ class JSONFormatter(logging.Formatter):
 
         # Add exception info if present
         if record.exc_info and self.include_traceback:
+            exc_type = record.exc_info[0]
             log_data["exception"] = {
-                "type": record.exc_info[0].__name__,
+                "type": exc_type.__name__ if exc_type else "Unknown",
                 "message": str(record.exc_info[1]),
                 "traceback": self.formatException(record.exc_info),
             }
@@ -145,6 +146,7 @@ def setup_logging(
     numeric_level = getattr(logging, level.upper(), logging.INFO)
 
     # Create formatter
+    formatter: logging.Formatter
     if format_type == "json":
         formatter = JSONFormatter(service_name=service_name)
     else:

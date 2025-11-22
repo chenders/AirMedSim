@@ -55,6 +55,9 @@ class Config:
     Main configuration class that loads and provides access to all config sections.
     """
 
+    config_path: Path | None
+    _raw_config: Dict[str, Any]
+
     def __init__(self, config_path: Path | str):
         """
         Load configuration from YAML file.

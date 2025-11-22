@@ -322,13 +322,17 @@ class ClosestAvailableDispatch:
             if hospital.trauma_level and hospital.trauma_level <= 3:
                 return True
             # Or large acute care facilities
-            if hospital.total_beds >= 50 and hospital.type == "Acute Care Hospitals":
+            if (
+                hospital.total_beds >= 50
+                and hasattr(hospital, "type")
+                and getattr(hospital, "type") == "Acute Care Hospitals"
+            ):
                 return True
             # Critical access hospitals as last resort
-            return hospital.has_emergency
+            return bool(getattr(hospital, "has_emergency", True))
 
         # Urgent and stable patients can go anywhere with emergency services
-        return hospital.has_emergency if hasattr(hospital, "has_emergency") else True
+        return bool(getattr(hospital, "has_emergency", True))
 
 
 class PriorityWeightedDispatch(ClosestAvailableDispatch):
