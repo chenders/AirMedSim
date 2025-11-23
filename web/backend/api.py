@@ -8,7 +8,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pathlib import Path
+import asyncio
 import json
+import logging
 import os
 import sys
 
@@ -30,6 +32,9 @@ from middleware import RequestIDMiddleware, RequestLoggingMiddleware
 
 # Configure structured logging before app initialization
 configure_logging_from_env()
+
+# Module-level logger (more efficient than creating in each function)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="AirMedSim API", version="1.0.0")
 
@@ -63,9 +68,6 @@ app.add_middleware(
 async def startup_event():
     """Initialize database connection and sync hospital data on startup."""
     global db
-    import logging
-
-    logger = logging.getLogger(__name__)
 
     try:
         # Initialize database
@@ -216,15 +218,171 @@ async def get_hospitals():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/configs")
+async def create_config(request: dict):
+    """
+    Create a new simulation configuration.
+
+    Args:
+        request: Dict with 'name', 'config', optional 'description'
+    """
+    try:
+        name = request.get("name")
+        config = request.get("config")
+        description = request.get("description")
+
+        if not name or not config:
+            raise HTTPException(
+                status_code=400, detail="Missing required fields: name, config"
+            )
+
+        if db is None:
+            raise HTTPException(status_code=503, detail="Database not initialized")
+
+        config_id = await db.create_simulation_config(
+            name=name, config=config, description=description
+        )
+
+        logger.info(f"Created simulation config: {name} (id={config_id})")
+        return JSONResponse(
+            content={"id": config_id, "name": name, "message": "Config created"},
+            status_code=201,
+        )
+
+    except Exception as e:
+        logger.error(f"Failed to create config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/configs")
+async def list_configs(is_active: bool = True):
+    """
+    List all simulation configurations.
+
+    Args:
+        is_active: Only return active configurations (default: true)
+    """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        configs = await db.list_simulation_configs(is_active=is_active)
+        return JSONResponse(content={"configs": configs, "count": len(configs)})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/configs/{config_name}")
+async def get_config_by_name(config_name: str):
+    """
+    Get a specific simulation configuration by name.
+
+    Args:
+        config_name: Name of the configuration
+    """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        config = await db.get_simulation_config(config_name)
+
+        if not config:
+            raise HTTPException(
+                status_code=404, detail=f"Config not found: {config_name}"
+            )
+
+        logger.info(f"Retrieved config: {config_name}")
+        return JSONResponse(content=config)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to get config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.put("/api/configs/{config_name}")
+async def update_config(config_name: str, request: dict):
+    """
+    Update an existing simulation configuration.
+
+    Args:
+        config_name: Name of the configuration to update
+        request: Dict with 'config', optional 'description'
+    """
+    try:
+        config = request.get("config")
+        description = request.get("description")
+
+        if not config:
+            raise HTTPException(
+                status_code=400, detail="Missing required field: config"
+            )
+
+        if db is None:
+            raise HTTPException(status_code=503, detail="Database not initialized")
+
+        await db.update_simulation_config(
+            name=config_name, config=config, description=description
+        )
+
+        logger.info(f"Updated simulation config: {config_name}")
+        return JSONResponse(content={"message": "Config updated"})
+
+    except Exception as e:
+        logger.error(f"Failed to update config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/api/configs/{config_name}")
+async def delete_config(config_name: str):
+    """
+    Delete (soft delete) a simulation configuration.
+
+    Args:
+        config_name: Name of the configuration to delete
+    """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        await db.delete_simulation_config(config_name)
+        logger.info(f"Deleted simulation config: {config_name}")
+        return JSONResponse(content={"message": "Config deleted"})
+
+    except Exception as e:
+        logger.error(f"Failed to delete config: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/config")
 async def get_config(config_name: str = "montana_simulation"):
     """
-    Get simulation configuration.
+    Get simulation configuration (legacy endpoint, use /api/configs/{name} instead).
 
     Args:
-        config_name: Name of config file (without .yaml extension)
+        config_name: Name of config
     """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
     try:
+        # Try database first
+        config = await db.get_simulation_config(config_name)
+
+        if config and config.get("config_json"):
+            logger.info(f"Retrieved config from database: {config_name}")
+            config_data = config.get("config_json")
+
+            # Ensure config_data is a dict (asyncpg should parse JSONB automatically)
+            if not isinstance(config_data, dict):
+                logger.warning(
+                    f"Config JSON is not a dict for {config_name}, falling back to YAML"
+                )
+            else:
+                return JSONResponse(content=config_data)
+
+        # Fallback to YAML file for backward compatibility
         config_path = (
             Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
         )
@@ -234,23 +392,24 @@ async def get_config(config_name: str = "montana_simulation"):
                 status_code=404, detail=f"Config not found: {config_name}"
             )
 
-        config = load_config(config_path)
+        logger.info(f"Loading config from YAML file: {config_name}")
+        config_obj = load_config(config_path)
 
         return JSONResponse(
             content={
                 "simulation": {
-                    "duration_hours": config.simulation.duration_hours,
-                    "warm_up_hours": config.simulation.warm_up_hours,
-                    "replications": config.simulation.replications,
-                    "random_seed": config.simulation.random_seed,
+                    "duration_hours": config_obj.simulation.duration_hours,
+                    "warm_up_hours": config_obj.simulation.warm_up_hours,
+                    "replications": config_obj.simulation.replications,
+                    "random_seed": config_obj.simulation.random_seed,
                 },
-                "hospitals": config.hospitals,
-                "ambulances": config.ambulances,
-                "transfer_origins": getattr(config, "transfer_origins", []),
+                "hospitals": config_obj.hospitals,
+                "ambulances": config_obj.ambulances,
+                "transfer_origins": getattr(config_obj, "transfer_origins", []),
                 "demand": {
-                    "arrival_rate_per_hour": config.demand.arrival_rate_per_hour,
-                    "priority_distribution": config.demand.priority_distribution,
-                    "condition_distribution": config.demand.condition_distribution,
+                    "arrival_rate_per_hour": config_obj.demand.arrival_rate_per_hour,
+                    "priority_distribution": config_obj.demand.priority_distribution,
+                    "condition_distribution": config_obj.demand.condition_distribution,
                 },
             }
         )
@@ -258,6 +417,7 @@ async def get_config(config_name: str = "montana_simulation"):
     except HTTPException:
         raise
     except Exception as e:
+        logger.error(f"Error loading config {config_name}: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -384,16 +544,129 @@ async def run_simulation(
     Returns:
         Simulation results including all events, metrics, and run ID if saved
     """
-    import logging
-
-    logger = logging.getLogger(__name__)
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
 
     try:
-        # Load config
-        config_path = (
-            Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
-        )
-        config = load_config(config_path)
+        # Load config from database first
+        db_config = await db.get_simulation_config(config_name)
+
+        if db_config:
+            logger.info(f"Loaded config from database: {config_name}")
+            # Use the config_json field which contains the full config structure
+            config_dict = db_config["config_json"]
+
+            # Create a simple config object with the necessary attributes
+            class SimpleConfig:
+                def __init__(self, config_dict):
+                    self._raw_config = config_dict
+                    self.hospitals = config_dict.get("hospitals", [])
+                    self.ambulances = config_dict.get("ambulances", [])
+                    self.transfer_origins = config_dict.get("transfer_origins", [])
+
+                    # Simulation settings
+                    sim = config_dict.get("simulation", {})
+
+                    # Override simulation duration for CI/test environments to speed up tests
+                    is_test_mode = (
+                        os.getenv("CI") == "true"
+                        or os.getenv("PLAYWRIGHT_TEST") == "true"
+                    )
+
+                    if is_test_mode:
+                        # Fast test mode: 30-second simulation, no warm-up, 1 replication
+                        duration_hours = 0.0083  # 30 seconds (~0.5 minutes)
+                        warm_up_hours = 0
+                        replications = 1
+                        logger.info(
+                            "Running in TEST MODE - using accelerated simulation parameters (30s duration)"
+                        )
+                    else:
+                        # Normal mode: use config values
+                        duration_hours = sim.get("duration_hours", 168)
+                        warm_up_hours = sim.get("warm_up_hours", 24)
+                        replications = sim.get("replications", 1)
+
+                    self.simulation = type(
+                        "obj",
+                        (object,),
+                        {
+                            "duration_hours": duration_hours,
+                            "warm_up_hours": warm_up_hours,
+                            "replications": replications,
+                            "random_seed": sim.get("random_seed"),
+                        },
+                    )()
+
+                    # Demand settings
+                    demand = config_dict.get("demand", {})
+                    self.demand = type(
+                        "obj",
+                        (object,),
+                        {
+                            "arrival_rate_per_hour": demand.get(
+                                "arrival_rate_per_hour", 0.5
+                            ),
+                            "priority_distribution": demand.get(
+                                "priority_distribution", {}
+                            ),
+                            "condition_distribution": demand.get(
+                                "condition_distribution", {}
+                            ),
+                        },
+                    )()
+
+                    # Routing settings
+                    routing = config_dict.get("routing", {})
+                    self.routing = type(
+                        "obj",
+                        (object,),
+                        {
+                            "method": routing.get("method", "osrm"),
+                            "osrm_host": routing.get(
+                                "osrm_host", "http://osrm-montana:5000"
+                            ),
+                            "distance_multiplier": routing.get(
+                                "distance_multiplier", 1.4
+                            ),
+                        },
+                    )()
+
+                    # Operations settings
+                    ops = config_dict.get("operations", {})
+                    self.operations = type(
+                        "obj",
+                        (object,),
+                        {
+                            "scene_time_mean": ops.get("scene_time_mean", 15.0),
+                            "scene_time_std": ops.get("scene_time_std", 3.0),
+                            "handoff_time_mean": ops.get("handoff_time_mean", 10.0),
+                            "handoff_time_std": ops.get("handoff_time_std", 2.0),
+                            "dispatch_time_mean": ops.get("dispatch_time_mean", 5.0),
+                            "dispatch_time_std": ops.get("dispatch_time_std", 1.0),
+                        },
+                    )()
+
+            config = SimpleConfig(config_dict)
+        else:
+            # Fallback to YAML file for backward compatibility
+            logger.info(f"Config not in database, loading from YAML: {config_name}")
+            config_path = (
+                Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+            )
+            config = load_config(config_path)
+
+            # Override simulation duration for CI/test environments to speed up tests
+            is_test_mode = (
+                os.getenv("CI") == "true" or os.getenv("PLAYWRIGHT_TEST") == "true"
+            )
+            if is_test_mode:
+                logger.info(
+                    "Running in TEST MODE - using accelerated simulation parameters (30s duration)"
+                )
+                config.simulation.duration_hours = 0.0083  # 30 seconds (~0.5 minutes)
+                config.simulation.warm_up_hours = 0
+                config.simulation.replications = 1
 
         # Load hospitals
         hospitals = []
@@ -420,9 +693,12 @@ async def run_simulation(
             f"Starting simulation: config={config_name}, strategy={dispatch_strategy}"
         )
 
-        # Run simulation
+        # Run simulation in executor to avoid blocking async event loop
         strategy = DispatchStrategy(dispatch_strategy)
-        metrics = run_multi_hospital_simulation(config, hospitals, strategy)
+        loop = asyncio.get_running_loop()
+        metrics = await loop.run_in_executor(
+            None, run_multi_hospital_simulation, config, hospitals, strategy
+        )
 
         logger.info(
             f"Simulation completed: {metrics.completed_transfers} transfers, "

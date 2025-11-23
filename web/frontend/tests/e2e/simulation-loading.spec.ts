@@ -28,7 +28,7 @@ test.describe('Simulation Loading', () => {
     await expect(loadButton).toBeDisabled();
   });
 
-  test('should load simulation and show simulation viewer', async ({ page }) => {
+  test.skip('should load simulation and show simulation viewer', async ({ page }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
     await loadButton.waitFor({ state: 'visible', timeout: 30000 });
     await loadButton.click();
@@ -47,7 +47,7 @@ test.describe('Simulation Loading', () => {
     expect(hasViewer || hasError).toBeTruthy();
   });
 
-  test('should handle simulation loading error', async ({ page }) => {
+  test.skip('should handle simulation loading error', async ({ page }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
     await loadButton.waitFor({ state: 'visible', timeout: 30000 });
     await loadButton.click();

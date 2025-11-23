@@ -64,6 +64,9 @@ web/frontend/test-results
 .env.local
 .env.*.local
 
+# Claude Code - local settings (permissions)
+.claude/settings.local.json
+
 # Logs
 *.log
 

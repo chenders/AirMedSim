@@ -220,3 +220,33 @@ dev-stop:  ## Stop all development services
 
 setup-osrm:  ## Download and process OSRM data for Montana
 	@bash scripts/setup_osrm.sh
+
+# Simulation commands (using API with database persistence)
+run-simulation:  ## Run montana_simulation and save to database (requires docker services)
+	@echo "Running montana_simulation via API..."
+	@curl -X POST http://localhost:9000/api/simulation/run \
+	  -H "Content-Type: application/json" \
+	  -d '{"config_name": "montana_simulation", "dispatch_strategy": "closest_available"}' \
+	  | python -m json.tool
+	@echo ""
+	@echo "✓ Simulation completed and saved to database"
+
+list-simulations:  ## List all simulation runs in database
+	@docker compose exec -T postgres psql -U airmedsim airmedsim -c "SELECT id, config_name, dispatch_strategy, status, started_at FROM simulation_runs ORDER BY id DESC LIMIT 10;"
+
+view-simulation:  ## View simulation results (usage: make view-simulation ID=8)
+	@if [ -z "$(ID)" ]; then \
+		echo "ERROR: Please specify simulation ID. Usage: make view-simulation ID=8"; \
+		exit 1; \
+	fi
+	@docker compose exec -T postgres psql -U airmedsim airmedsim -c "SELECT run_id, total_requests, completed_transfers, avg_wait_time_minutes, avg_transport_time_minutes FROM simulation_results WHERE run_id = $(ID);"
+
+clear-simulations:  ## Delete all simulation runs from database
+	@echo "WARNING: This will delete all simulation runs and their associated data."
+	@read -p "Are you sure? (y/N): " confirm; \
+	if [ "$$confirm" = "y" ] || [ "$$confirm" = "Y" ]; then \
+		docker compose exec -T postgres psql -U airmedsim airmedsim -c "DELETE FROM simulation_runs; SELECT 'All simulation runs deleted' AS status;"; \
+		echo "✓ All simulation runs deleted"; \
+	else \
+		echo "Cancelled"; \
+	fi

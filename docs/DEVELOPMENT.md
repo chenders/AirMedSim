@@ -4,7 +4,7 @@ This guide covers development setup, testing, and contribution workflow for AirM
 
 ## Prerequisites
 
-- **Python 3.11+** - Core simulation engine and backend
+- **Python 3.12** - Core simulation engine and backend
 - **Node.js 20+** and npm - Frontend development
 - **Poetry** - Python dependency management
 - **Git** - Version control
@@ -272,6 +272,41 @@ cd web/frontend
 npm run lint
 ```
 
+Format frontend code with Prettier:
+
+```bash
+cd web/frontend
+npm run format
+```
+
+### Automatic Formatting with Claude Code
+
+If you're using Claude Code for development, the project is configured with **PostToolUse hooks** that automatically format files after Claude edits them:
+
+**Python Files:**
+- Automatically runs `poetry run black` on `.py` files after any Edit, Write, or MultiEdit operation
+- Ensures all Python code adheres to Black's formatting standards
+- Runs silently in the background
+
+**Frontend Files:**
+- Automatically runs `npx prettier --write` on TypeScript, JavaScript, JSON, CSS, and other frontend files in `web/frontend/`
+- Maintains consistent formatting across the entire frontend codebase
+- Triggered after any file modification
+
+**Benefits:**
+- Prevents formatting-related CI/CD failures
+- Eliminates manual formatting steps
+- Ensures consistency across all AI-generated code
+- Matches the pre-push hook requirements
+
+**Configuration:**
+The hooks are configured in `.claude/settings.local.json`. See `.claude/README.md` for detailed documentation.
+
+**Manual Formatting:**
+While Claude Code handles automatic formatting, you can still run formatters manually:
+- Python: `poetry run black src/ tests/ web/backend/`
+- Frontend: `cd web/frontend && npm run format`
+
 ## Project Structure
 
 ```
@@ -374,7 +409,7 @@ poetry run python run_montana_simulation.py
 
 - Check Poetry virtual environment: `poetry env info`
 - Reinstall dependencies: `poetry install`
-- Check Python version: `python --version` (should be 3.11+)
+- Check Python version: `python --version` (should be 3.12)
 
 ### Frontend Won't Start
 

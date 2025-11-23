@@ -216,4 +216,79 @@ test.describe('Simulation Viewer', () => {
     expect(hasGmElements).toBeTruthy();
   });
 
+  test('should display timestamps in hours, not minutes', async ({ page }) => {
+    // Ensure simulation is loaded
+    const currentTime = page.locator('[data-testid="current-time"]');
+    await expect(currentTime).toBeVisible();
+
+    // Get the current time text (format: "Time: X.XX hrs" or similar)
+    const timeText = await currentTime.textContent();
+
+    // Extract numeric value from time display
+    const match = timeText?.match(/[\d.]+/);
+    if (match) {
+      const timeValue = parseFloat(match[0]);
+
+      // For a 168-hour (1 week) simulation, time should be reasonable
+      // If timestamps were in minutes, they'd show as thousands or tens of thousands
+      expect(timeValue).toBeLessThan(200); // < 200 hours is reasonable
+      expect(timeValue).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  test('should display reasonable wait and transport times', async ({ page }) => {
+    // Get average wait time metric
+    const waitTimeMetric = page.locator('[data-testid="metric-wait-time"]').locator('[data-testid="metric-value"]');
+    const waitTimeText = await waitTimeMetric.textContent();
+
+    if (waitTimeText && waitTimeText !== '-' && waitTimeText !== 'N/A') {
+      const waitTimeMatch = waitTimeText.match(/[\d.]+/);
+      if (waitTimeMatch) {
+        const waitTime = parseFloat(waitTimeMatch[0]);
+        // Average wait times should be < 100 hours for inter-hospital transfers
+        // If in minutes, they'd be in thousands
+        expect(waitTime).toBeLessThan(100);
+      }
+    }
+
+    // Get average transport time metric
+    const transportTimeMetric = page.locator('[data-testid="metric-transport-time"]').locator('[data-testid="metric-value"]');
+    const transportTimeText = await transportTimeMetric.textContent();
+
+    if (transportTimeText && transportTimeText !== '-' && transportTimeText !== 'N/A') {
+      const transportTimeMatch = transportTimeText.match(/[\d.]+/);
+      if (transportTimeMatch) {
+        const transportTime = parseFloat(transportTimeMatch[0]);
+        // Average transport times should be < 50 hours for Montana
+        // If in minutes, they'd be in hundreds or thousands
+        expect(transportTime).toBeLessThan(50);
+      }
+    }
+  });
+
+  test('should have simulation duration in reasonable hour range', async ({ page }) => {
+    // Play simulation to the end at high speed
+    const speedSelect = page.locator('[data-testid="speed-select"]');
+    await speedSelect.selectOption('10');
+
+    const playButton = page.locator('[data-testid="play-button"]');
+    await playButton.click();
+
+    // Wait for simulation to progress significantly
+    await page.waitForTimeout(5000);
+
+    const currentTime = page.locator('[data-testid="current-time"]');
+    const timeText = await currentTime.textContent();
+
+    // Extract numeric value
+    const match = timeText?.match(/[\d.]+/);
+    if (match) {
+      const timeValue = parseFloat(match[0]);
+
+      // For a 168-hour simulation, max time should be around 168 hours
+      // If timestamps were stored in minutes, this would show as 10,080
+      expect(timeValue).toBeLessThan(200); // Allow some buffer
+    }
+  });
+
 });

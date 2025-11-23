@@ -35,6 +35,8 @@ This is an **EMS/healthcare simulation** focused on:
 
 ### Type Safety
 
+**MANDATORY: All code must pass mypy type checking before committing**
+
 - **CRITICAL**: Always use type hints: `def func(param: Type) -> ReturnType:`
 - **CRITICAL**: Use `Type | None` for nullable values, NOT bare types assigned to None:
   ```python
@@ -44,16 +46,43 @@ This is an **EMS/healthcare simulation** focused on:
   # Incorrect - mypy error
   db: MyClass = None
   ```
-- **CRITICAL**: Check for None before accessing attributes on Optional types:
+
+#### Mandatory None Check Pattern
+
+**ALWAYS check for None before accessing methods/attributes on Optional types**
+
+```python
+# CORRECT - Check for None first
+if db is None:
+    raise HTTPException(status_code=503, detail="Database not initialized")
+result = await db.get_data()  # Safe after None check
+
+# INCORRECT - Will cause mypy error
+result = await db.get_data()  # ERROR: Item "None" has no attribute "get_data"
+```
+
+**This pattern is REQUIRED for:**
+- Global variables that might be None (`db`, `config`, etc.)
+- Function parameters with `Type | None` annotations
+- Dictionary `.get()` results
+- Any variable that could be None
+
+#### Common Type Error Fixes
+
+- **Nullable lists**: `variable: list[float] = [x for x in raw if x is not None]`
+- **SQL results**: `int(value) if value is not None else 0`
+- **Safe attribute access**: `getattr(obj, 'attr', default_value)`
+- **Alembic imports**: Use `# type: ignore[attr-defined]` for dynamic imports:
   ```python
-  if db is None:
-      raise HTTPException(status_code=503, detail="Database not initialized")
-  result = await db.get_data()  # Safe after None check
+  from alembic import context  # type: ignore[attr-defined]
+  from alembic import op  # type: ignore[attr-defined]
   ```
-- For nullable lists: `variable: list[float] = [x for x in raw if x is not None]`
-- SQL results: `int(value) if value is not None else 0`
-- Safe attribute access: `getattr(obj, 'attr', default_value)`
-- **Type checking**: Pre-push hook runs `mypy web/backend/` to catch type errors
+
+#### Type Checking Enforcement
+
+- **Pre-push hook**: Automatically runs `mypy web/backend/` before every push
+- **Zero tolerance**: Fix ALL mypy errors before committing
+- **No bypassing**: Don't use `--no-verify` unless emergency
 
 ### SimPy Patterns
 

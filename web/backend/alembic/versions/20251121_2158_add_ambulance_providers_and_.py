@@ -7,7 +7,7 @@ Create Date: 2025-11-21 21:58:54.742980
 """
 from typing import Sequence, Union
 
-from alembic import op
+from alembic import op  # type: ignore[attr-defined]
 import sqlalchemy as sa
 
 
@@ -134,7 +134,7 @@ def upgrade() -> None:
             h.trauma_level,
             COUNT(DISTINCT te.transfer_id) FILTER (WHERE te.from_hospital_id = h.cms_id) as transfers_from,
             COUNT(DISTINCT te.transfer_id) FILTER (WHERE te.to_hospital_id = h.cms_id) as transfers_to,
-            AVG(te.event_data->>'wait_time_minutes')::float as avg_wait_time_minutes,
+            AVG((te.event_data->>'wait_time_minutes')::float) as avg_wait_time_minutes,
             COUNT(DISTINCT te.run_id) as simulation_runs_involved
         FROM hospitals h
         LEFT JOIN transfer_events te ON h.cms_id IN (te.from_hospital_id, te.to_hospital_id)
@@ -158,8 +158,12 @@ def upgrade() -> None:
             EXTRACT(HOUR FROM to_timestamp(te.timestamp)) as hour_of_day,
             COUNT(DISTINCT te.transfer_id) as transfer_count,
             AVG((te.event_data->>'total_time_minutes')::float) as avg_time_minutes,
-            PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY (te.event_data->>'total_time_minutes')::float) as median_time_minutes,
-            PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY (te.event_data->>'total_time_minutes')::float) as p95_time_minutes
+            PERCENTILE_CONT(0.5) WITHIN GROUP (
+                ORDER BY (te.event_data->>'total_time_minutes')::float
+            ) as median_time_minutes,
+            PERCENTILE_CONT(0.95) WITHIN GROUP (
+                ORDER BY (te.event_data->>'total_time_minutes')::float
+            ) as p95_time_minutes
         FROM simulation_runs sr
         JOIN transfer_events te ON sr.id = te.run_id
         WHERE te.event_type = 'completed'

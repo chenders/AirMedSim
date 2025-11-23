@@ -23,12 +23,12 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
     Returns:
         Dictionary with summary statistics and full results
     """
-    # Calculate median times
+    # Calculate median times (convert from minutes to hours)
     wait_times = [
-        t.get_wait_time() for t in metrics.transfer_requests if t.get_wait_time()
+        t.get_wait_time() / 60.0 for t in metrics.transfer_requests if t.get_wait_time()
     ]
     transport_times = [
-        t.get_transport_time()
+        t.get_transport_time() / 60.0
         for t in metrics.transfer_requests
         if t.get_transport_time()
     ]
@@ -36,31 +36,50 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
     median_wait = float(np.median(wait_times)) if wait_times else None
     median_transport = float(np.median(transport_times)) if transport_times else None
 
-    # Build summary
+    # Build summary (convert average times from minutes to hours)
+    avg_wait = metrics.get_average_wait_time()
+    avg_transport = metrics.get_average_transport_time()
+
     summary = {
         "total_requests": len(metrics.transfer_requests),
         "completed": metrics.completed_transfers,
-        "avg_wait_time": metrics.get_average_wait_time(),
-        "avg_transport_time": metrics.get_average_transport_time(),
+        "avg_wait_time": avg_wait / 60.0 if avg_wait else None,
+        "avg_transport_time": avg_transport / 60.0 if avg_transport else None,
         "median_wait_time": median_wait,
         "median_transport_time": median_transport,
     }
 
+    # Convert events timestamps from minutes to hours
+    events_in_hours = []
+    for event in metrics.events:
+        event_copy = event.copy()
+        if "timestamp" in event_copy:
+            event_copy["timestamp"] = event_copy["timestamp"] / 60.0
+        events_in_hours.append(event_copy)
+
     # Build full results
     results = {
         "summary": summary,
-        "events": metrics.events,
+        "events": events_in_hours,
         "transfers": [
             {
                 "id": t.id,
                 "patient_priority": t.patient.priority.name,
                 "patient_condition": t.patient.condition,
-                "requested_time": t.requested_time,
-                "dispatch_time": t.dispatch_time,
-                "arrival_at_origin_time": t.arrival_at_origin_time,
-                "departure_from_origin_time": t.departure_from_origin_time,
-                "arrival_at_destination_time": t.arrival_at_destination_time,
-                "completion_time": t.completion_time,
+                "requested_time": t.requested_time / 60.0 if t.requested_time else None,
+                "dispatch_time": t.dispatch_time / 60.0 if t.dispatch_time else None,
+                "arrival_at_origin_time": t.arrival_at_origin_time / 60.0
+                if t.arrival_at_origin_time
+                else None,
+                "departure_from_origin_time": t.departure_from_origin_time / 60.0
+                if t.departure_from_origin_time
+                else None,
+                "arrival_at_destination_time": t.arrival_at_destination_time / 60.0
+                if t.arrival_at_destination_time
+                else None,
+                "completion_time": t.completion_time / 60.0
+                if t.completion_time
+                else None,
                 "state": t.state.name,
                 "ambulance_id": t.assigned_ambulance.id
                 if t.assigned_ambulance
@@ -71,9 +90,11 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
                 "destination_hospital_id": t.destination_hospital.id
                 if t.destination_hospital
                 else None,
-                "wait_time": t.get_wait_time(),
-                "transport_time": t.get_transport_time(),
-                "total_time": t.get_total_time(),
+                "wait_time": t.get_wait_time() / 60.0 if t.get_wait_time() else None,
+                "transport_time": t.get_transport_time() / 60.0
+                if t.get_transport_time()
+                else None,
+                "total_time": t.get_total_time() / 60.0 if t.get_total_time() else None,
             }
             for t in metrics.transfer_requests
         ],
@@ -100,7 +121,7 @@ def format_events_for_db(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         formatted_event = {
             "transfer_id": event.get("transfer_id"),
             "event_type": event["event_type"],
-            "timestamp": event["timestamp"],
+            "timestamp": event["timestamp"] / 60.0,  # Convert minutes to hours
             "from_hospital_id": None,
             "to_hospital_id": None,
             "ambulance_id": event.get("ambulance_id"),
