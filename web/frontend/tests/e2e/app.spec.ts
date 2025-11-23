@@ -61,12 +61,9 @@ test.describe('AirMedSim Main Application', () => {
   });
 
   test('should have Load Simulation button', async ({ page }) => {
-    // Wait for simulation section
-    await page.waitForSelector('[data-testid="simulation-section"]', { timeout: 10000 });
-
-    // Verify simulation button exists
+    // Wait for and verify simulation button exists
     const loadSimButton = page.locator('[data-testid="load-simulation-button"]');
-    await expect(loadSimButton).toBeVisible();
+    await expect(loadSimButton).toBeVisible({ timeout: 10000 });
     await expect(loadSimButton).toBeEnabled();
   });
 
@@ -102,22 +99,16 @@ test.describe('AirMedSim Main Application', () => {
 
   test('should handle simulation button click', async ({ page }) => {
     // Wait for button to be ready
-    await page.waitForSelector('[data-testid="load-simulation-button"]', { timeout: 10000 });
-
     const loadSimButton = page.locator('[data-testid="load-simulation-button"]');
+    await expect(loadSimButton).toBeVisible({ timeout: 10000 });
 
     // Click the button
     await loadSimButton.click();
 
-    // Wait longer for response (simulation loading can take time)
-    await page.waitForTimeout(5000);
-
-    // Check for either error or simulation viewer
-    const hasError = await page.locator('[data-testid="simulation-error"]').isVisible().catch(() => false);
-    const hasViewer = await page.locator('[data-testid="simulation-viewer"]').isVisible().catch(() => false);
-
-    // At least one of these should be true
-    expect(hasError || hasViewer).toBeTruthy();
+    // Wait for either error or simulation viewer to appear (with reasonable timeout)
+    // In CI test mode, simulations are fast (10 minutes), so this should be quick
+    const errorOrViewer = page.locator('[data-testid="simulation-error"], [data-testid="simulation-viewer"]');
+    await expect(errorOrViewer.first()).toBeVisible({ timeout: 30000 });
   });
 });
 
