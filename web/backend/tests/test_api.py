@@ -8,8 +8,6 @@ from unittest.mock import AsyncMock, patch
 import sys
 from pathlib import Path
 import json
-import tempfile
-import os
 
 # Add parent directories to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "src"))
@@ -331,8 +329,6 @@ class TestHospitalsEndpoint:
 
     def test_hospitals_caching_works(self, client):
         """Test that hospital data is cached on subsequent requests"""
-        import api
-
         # NOTE: Hospital caching was removed - data is now loaded from database
         # This test is kept for API response consistency validation
 
@@ -979,21 +975,6 @@ class TestTimestampUnits:
 
     def test_transfer_times_not_in_minutes(self, client, mock_database):
         """Test that transfer time calculations are in hours, not minutes"""
-        # Mock transfer data with realistic hour-based times
-        mock_results = {
-            "transfers": [
-                {
-                    "id": "transfer-1",
-                    "requested_time": 10.0,  # 10 hours
-                    "dispatch_time": 10.5,  # 10.5 hours
-                    "completion_time": 18.2,  # 18.2 hours
-                    "wait_time": 0.5,  # 30 minutes = 0.5 hours
-                    "transport_time": 7.7,  # 7.7 hours
-                    "total_time": 8.2,  # 8.2 hours
-                }
-            ]
-        }
-
         response = client.get("/api/simulations/1")
         if response.status_code == 200:
             data = response.json()
@@ -1047,7 +1028,6 @@ class TestConcurrency:
 
     def test_cache_thread_safety(self, client):
         """Test that cache is thread-safe"""
-        import api
         import concurrent.futures
 
         # NOTE: Hospital caching was removed - data is now loaded from database

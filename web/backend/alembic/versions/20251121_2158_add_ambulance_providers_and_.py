@@ -134,7 +134,7 @@ def upgrade() -> None:
             h.trauma_level,
             COUNT(DISTINCT te.transfer_id) FILTER (WHERE te.from_hospital_id = h.cms_id) as transfers_from,
             COUNT(DISTINCT te.transfer_id) FILTER (WHERE te.to_hospital_id = h.cms_id) as transfers_to,
-            AVG(te.event_data->>'wait_time_minutes')::float as avg_wait_time_minutes,
+            AVG((te.event_data->>'wait_time_minutes')::float) as avg_wait_time_minutes,
             COUNT(DISTINCT te.run_id) as simulation_runs_involved
         FROM hospitals h
         LEFT JOIN transfer_events te ON h.cms_id IN (te.from_hospital_id, te.to_hospital_id)
