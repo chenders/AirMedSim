@@ -113,13 +113,13 @@ function DarkMapApplier() {
     if (map) {
       // Apply dark styles immediately
       map.setOptions({
-        styles: darkMapStyles
+        styles: darkMapStyles,
       });
 
       // Also apply after a delay to override any cloud-based styles
       const timeoutId = setTimeout(() => {
         map.setOptions({
-          styles: darkMapStyles
+          styles: darkMapStyles,
         });
       }, 100);
 
