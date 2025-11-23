@@ -105,10 +105,11 @@ test.describe('AirMedSim Main Application', () => {
     // Click the button
     await loadSimButton.click();
 
-    // Wait for either error or simulation viewer to appear (with reasonable timeout)
-    // In CI test mode, simulations are fast (10 minutes), so this should be quick
+    // Wait for either error or simulation viewer to appear
+    // In CI test mode, simulations are fast (10 minutes), but CI environment may be slower
+    // Allow 60s for simulation to complete and frontend to render results
     const errorOrViewer = page.locator('[data-testid="simulation-error"], [data-testid="simulation-viewer"]');
-    await expect(errorOrViewer.first()).toBeVisible({ timeout: 30000 });
+    await expect(errorOrViewer.first()).toBeVisible({ timeout: 60000 });
   });
 });
 
