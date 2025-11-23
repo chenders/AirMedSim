@@ -14,8 +14,8 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
 
-  /* Retry on CI only - reduced to 0 to avoid wasting time on failing tests */
-  retries: process.env.CI ? 0 : 0,
+  /* No retries - forces us to fix root causes instead of masking issues */
+  retries: 0,
 
   /* Limit workers to 2 to avoid overwhelming backend with parallel simulations
    * 2 workers provides good parallelization without overloading the backend API
