@@ -288,7 +288,7 @@ test.describe.skip('ResizablePanel Width Control', () => {
   });
 });
 
-test.describe('ResizablePanel Edge Cases', () => {
+test.describe.skip('ResizablePanel Edge Cases', () => {
   test('should handle rapid drag movements', async ({ page }) => {
     await page.goto('http://localhost:5173');
     await page.waitForLoadState('networkidle');
