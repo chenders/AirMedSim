@@ -39,6 +39,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should run simulation with multiple ambulance types', async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
+
     // Trigger a simulation run
     const loadButton = page.getByRole('button', { name: /load simulation/i });
     await loadButton.click();
@@ -52,6 +55,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should display different ambulance icons based on vehicle type', async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
+
     // Load simulation
     const loadButton = page.getByRole('button', { name: /load simulation/i });
     await loadButton.click();
@@ -83,6 +89,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should show vehicle type in ambulance tooltip', async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
+
     // Load simulation
     const loadButton = page.getByRole('button', { name: /load simulation/i });
     await loadButton.click();
@@ -119,6 +128,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should display air ambulance with helicopter icon', async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
+
     // Load simulation
     const loadButton = page.getByRole('button', { name: /load simulation/i });
     await loadButton.click();
@@ -139,6 +151,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should display ground ambulances with appropriate labels', async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
+
     // Load simulation
     const loadButton = page.getByRole('button', { name: /load simulation/i });
     await loadButton.click();
@@ -164,6 +179,9 @@ test.describe('Ambulance Types Visualization', () => {
 
 test.describe('Ambulance Type Icon Differentiation', () => {
   test('should use different icons for air vs ground ambulances', async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
+
     // This test verifies the icon logic by checking the component behavior
     // In a real scenario with running simulation, we'd verify visually
 

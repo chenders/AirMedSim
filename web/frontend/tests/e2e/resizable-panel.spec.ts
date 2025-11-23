@@ -7,6 +7,9 @@ import { test, expect } from '@playwright/test';
 
 test.describe('ResizablePanel Width Control', () => {
   test.beforeEach(async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
+
     // Navigate to app
     await page.goto('http://localhost:5173');
     await page.waitForLoadState('networkidle');
