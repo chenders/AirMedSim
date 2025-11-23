@@ -12,7 +12,12 @@ import { AnimatedAmbulance } from "./AnimatedAmbulance";
 import { EventsPanel } from "./EventsPanel";
 import { ResizablePanel } from "./ResizablePanel";
 import { useSimulationPlayer } from "../hooks/useSimulationPlayer";
-import type { Hospital, SimulationResults, Ambulance } from "../types";
+import type {
+  Hospital,
+  SimulationResults,
+  Ambulance,
+  AmbulanceState,
+} from "../types";
 
 interface SimulationViewerProps {
   results: SimulationResults;
@@ -133,7 +138,7 @@ function DarkMapContent({
   hospitals: Hospital[];
   selectedHospital: Hospital | null;
   setSelectedHospital: (hospital: Hospital | null) => void;
-  ambulanceStates: Map<string, any>;
+  ambulanceStates: Map<string, AmbulanceState>;
 }) {
   const map = useMap();
 
@@ -142,13 +147,13 @@ function DarkMapContent({
     if (map) {
       // Apply dark styles immediately
       map.setOptions({
-        styles: darkMapStyles
+        styles: darkMapStyles,
       });
 
       // Also apply after a delay to override any cloud-based styles
       const timeoutId = setTimeout(() => {
         map.setOptions({
-          styles: darkMapStyles
+          styles: darkMapStyles,
         });
       }, 100);
 
