@@ -396,14 +396,15 @@ async def test_summary_statistics_in_hours(db):
     )
 
     # Realistic summary statistics in hours
+    # Target: total transfer time < 4 hours (call-to-dispatch < 10 min, transport < 2 hours)
     results = {
         "summary": {
             "total_requests": 50,
             "completed": 48,
-            "avg_wait_time": 20.5,  # 20.5 hours, not 1230 minutes
-            "avg_transport_time": 4.2,  # 4.2 hours, not 252 minutes
-            "median_wait_time": 18.3,  # 18.3 hours
-            "median_transport_time": 3.8,  # 3.8 hours
+            "avg_wait_time": 0.5,  # 30 minutes average wait time
+            "avg_transport_time": 1.5,  # 90 minutes average transport time
+            "median_wait_time": 0.3,  # 18 minutes median wait time
+            "median_transport_time": 1.2,  # 72 minutes median transport time
         },
         "events": [],
         "transfers": [],
