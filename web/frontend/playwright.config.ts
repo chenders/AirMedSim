@@ -17,11 +17,10 @@ export default defineConfig({
   /* Retry on CI only - reduced to 0 to avoid wasting time on failing tests */
   retries: process.env.CI ? 0 : 0,
 
-  /* Limit workers to avoid overwhelming backend with parallel simulations
-   * CI: Use 2 workers for faster test execution (GitHub runners have 2 cores)
-   * Local: Use 2 workers for development
+  /* Limit workers to 2 to avoid overwhelming backend with parallel simulations
+   * 2 workers provides good parallelization without overloading the backend API
    */
-  workers: process.env.CI ? 2 : 2,
+  workers: 2,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: process.env.CI ? 'list' : 'html',
