@@ -102,6 +102,25 @@ const darkMapStyles = [
   },
 ];
 
+/**
+ * Component to apply dark theme to Google Maps
+ * Must be rendered as a child of GoogleMap to access map instance via useMap()
+ */
+function DarkMapApplier() {
+  const map = useMap();
+
+  useEffect(() => {
+    if (map) {
+      // Apply dark styles immediately and on every render
+      map.setOptions({
+        styles: darkMapStyles
+      });
+    }
+  }, [map]);
+
+  return null; // This component doesn't render anything, just applies styles
+}
+
 export function Map({
   hospitals,
   center = MONTANA_CENTER,
@@ -110,21 +129,13 @@ export function Map({
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
     null,
   );
-  const map = useMap();
-
-  // Apply dark theme styles when map is ready
-  useEffect(() => {
-    if (map) {
-      map.setOptions({ styles: darkMapStyles });
-    }
-  }, [map]);
 
   return (
     <>
       <GoogleMap
         defaultCenter={center}
         defaultZoom={zoom}
-        mapId="montana-hospital-map"
+        // Don't use mapId as it can override custom styles
         disableDefaultUI={false}
         zoomControl={true}
         streetViewControl={false}
@@ -132,6 +143,8 @@ export function Map({
         fullscreenControl={true}
         style={{ width: "100%", height: "100%" }}
       >
+        <DarkMapApplier />
+
         {hospitals.map((hospital) => {
           const color = getHospitalColor(hospital);
           return (

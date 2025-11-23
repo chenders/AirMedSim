@@ -125,25 +125,69 @@ test.describe("Dark Mode", () => {
 
   test("should have dark Google Maps", async ({ page }) => {
     // Wait for the map to load
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(3000);
 
-    // Get the map container
-    const mapContainer = page.locator('[id*="map"]').first();
-    await expect(mapContainer).toBeVisible();
+    // Check for Google Maps error messages
+    const errorDialog = page.locator('text=/This page can.*t load Google Maps correctly/i');
+    const errorDialogVisible = await errorDialog.isVisible().catch(() => false);
+
+    if (errorDialogVisible) {
+      const errorText = await errorDialog.textContent();
+      throw new Error(`Google Maps failed to load: ${errorText}. Check VITE_GOOGLE_MAPS_API_KEY environment variable.`);
+    }
 
     // Check if map canvas exists (Google Maps renders using canvas)
-    const canvas = page.locator('canvas').first();
+    const canvas = page.locator("canvas").first();
     await expect(canvas).toBeVisible();
 
-    // Take a screenshot to visually verify dark theme
-    await page.screenshot({ path: 'test-results/dark-map.png' });
+    // Sample pixels from the canvas to verify dark colors
+    const pixelColors = await canvas.evaluate((canvasEl) => {
+      const ctx = (canvasEl as HTMLCanvasElement).getContext("2d");
+      if (!ctx) return null;
 
-    // Check the map tiles are loading (Google Maps uses img tiles)
-    const mapTiles = page.locator('img[role="presentation"]');
-    const tileCount = await mapTiles.count();
+      const width = canvasEl.width;
+      const height = canvasEl.height;
 
-    // Map should have loaded some tiles
-    expect(tileCount).toBeGreaterThan(0);
+      // Sample multiple points across the canvas
+      const samples = [];
+      const samplePoints = [
+        { x: width * 0.25, y: height * 0.25 },
+        { x: width * 0.5, y: height * 0.5 },
+        { x: width * 0.75, y: height * 0.75 },
+        { x: width * 0.25, y: height * 0.75 },
+        { x: width * 0.75, y: height * 0.25 },
+      ];
+
+      for (const point of samplePoints) {
+        const pixel = ctx.getImageData(point.x, point.y, 1, 1).data;
+        samples.push({
+          r: pixel[0],
+          g: pixel[1],
+          b: pixel[2],
+        });
+      }
+
+      return samples;
+    });
+
+    // Verify we got pixel data
+    expect(pixelColors).not.toBeNull();
+    expect(pixelColors!.length).toBeGreaterThan(0);
+
+    // Check that most sampled pixels are dark
+    // Dark theme map should have low RGB values (< 100 for most pixels)
+    const darkPixels = pixelColors!.filter((color) => {
+      const brightness = (color.r + color.g + color.b) / 3;
+      return brightness < 100; // Dark pixels have average brightness < 100
+    });
+
+    // At least 60% of sampled pixels should be dark
+    // (some might be lighter if they hit water features or roads)
+    const darkPixelRatio = darkPixels.length / pixelColors!.length;
+    expect(darkPixelRatio).toBeGreaterThan(0.6);
+
+    // Take a screenshot for manual verification if needed
+    await page.screenshot({ path: "test-results/dark-map.png" });
   });
 
   test("should maintain contrast for accessibility", async ({ page }) => {

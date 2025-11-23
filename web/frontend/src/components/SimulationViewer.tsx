@@ -140,7 +140,9 @@ function DarkMapContent({
   // Apply dark theme when map is ready
   useEffect(() => {
     if (map) {
-      map.setOptions({ styles: darkMapStyles });
+      map.setOptions({
+        styles: darkMapStyles
+      });
     }
   }, [map]);
 
@@ -310,7 +312,6 @@ export function SimulationViewer({
               <Map
                 defaultCenter={MONTANA_CENTER}
                 defaultZoom={DEFAULT_ZOOM}
-                mapId="montana-simulation-map"
                 disableDefaultUI={false}
                 zoomControl={true}
                 streetViewControl={false}
