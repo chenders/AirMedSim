@@ -7,7 +7,7 @@ Create Date: 2025-11-22 10:48:00.000000
 """
 from typing import Sequence, Union
 
-from alembic import op
+from alembic import op  # type: ignore[attr-defined]
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 

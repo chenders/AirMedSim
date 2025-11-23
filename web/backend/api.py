@@ -238,6 +238,9 @@ async def create_config(request: dict):
                 status_code=400, detail="Missing required fields: name, config"
             )
 
+        if db is None:
+            raise HTTPException(status_code=503, detail="Database not initialized")
+
         config_id = await db.create_simulation_config(
             name=name, config=config, description=description
         )
@@ -261,6 +264,9 @@ async def list_configs(is_active: bool = True):
     Args:
         is_active: Only return active configurations (default: true)
     """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
     try:
         configs = await db.list_simulation_configs(is_active=is_active)
         return JSONResponse(content={"configs": configs, "count": len(configs)})
@@ -279,6 +285,9 @@ async def get_config_by_name(config_name: str):
     import logging
 
     logger = logging.getLogger(__name__)
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
 
     try:
         config = await db.get_simulation_config(config_name)
@@ -320,6 +329,9 @@ async def update_config(config_name: str, request: dict):
                 status_code=400, detail="Missing required field: config"
             )
 
+        if db is None:
+            raise HTTPException(status_code=503, detail="Database not initialized")
+
         await db.update_simulation_config(
             name=config_name, config=config, description=description
         )
@@ -344,6 +356,9 @@ async def delete_config(config_name: str):
 
     logger = logging.getLogger(__name__)
 
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
     try:
         await db.delete_simulation_config(config_name)
         logger.info(f"Deleted simulation config: {config_name}")
@@ -365,6 +380,9 @@ async def get_config(config_name: str = "montana_simulation"):
     import logging
 
     logger = logging.getLogger(__name__)
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
 
     try:
         # Try database first
@@ -547,6 +565,9 @@ async def run_simulation(
     import logging
 
     logger = logging.getLogger(__name__)
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
 
     try:
         # Load config from database first
