@@ -490,7 +490,7 @@ jobs:
       run: |
         poetry run alembic upgrade head
       env:
-        DATABASE_URL: postgresql://airmedsim:airmedsim_test@localhost:5432/airmedsim
+        DATABASE_URL: postgresql+asyncpg://airmedsim:airmedsim_test@localhost:5432/airmedsim
 
     - name: Start backend API
       working-directory: web/backend
@@ -507,7 +507,7 @@ jobs:
           sleep 1
         done
       env:
-        DATABASE_URL: postgresql://airmedsim:airmedsim_test@localhost:5432/airmedsim
+        DATABASE_URL: postgresql+asyncpg://airmedsim:airmedsim_test@localhost:5432/airmedsim
 
     - name: Run Playwright tests (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
       working-directory: web/frontend

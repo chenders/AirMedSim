@@ -2,7 +2,6 @@
 
 import pytest
 import asyncio
-from typing import Dict, Any
 from airmedsim.data.database import AirMedSimDatabase
 
 

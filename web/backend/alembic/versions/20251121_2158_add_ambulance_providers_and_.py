@@ -158,8 +158,12 @@ def upgrade() -> None:
             EXTRACT(HOUR FROM to_timestamp(te.timestamp)) as hour_of_day,
             COUNT(DISTINCT te.transfer_id) as transfer_count,
             AVG((te.event_data->>'total_time_minutes')::float) as avg_time_minutes,
-            PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY (te.event_data->>'total_time_minutes')::float) as median_time_minutes,
-            PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY (te.event_data->>'total_time_minutes')::float) as p95_time_minutes
+            PERCENTILE_CONT(0.5) WITHIN GROUP (
+                ORDER BY (te.event_data->>'total_time_minutes')::float
+            ) as median_time_minutes,
+            PERCENTILE_CONT(0.95) WITHIN GROUP (
+                ORDER BY (te.event_data->>'total_time_minutes')::float
+            ) as p95_time_minutes
         FROM simulation_runs sr
         JOIN transfer_events te ON sr.id = te.run_id
         WHERE te.event_type = 'completed'
