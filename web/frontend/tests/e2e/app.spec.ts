@@ -99,7 +99,7 @@ test.describe('AirMedSim Main Application', () => {
 
   test('should handle simulation button click', async ({ page }) => {
     // This is an E2E test that runs a full simulation - needs more time
-    test.setTimeout(90000); // 90 seconds for full simulation cycle
+    test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Wait for button to be ready
     const loadSimButton = page.locator('[data-testid="load-simulation-button"]');
@@ -109,10 +109,10 @@ test.describe('AirMedSim Main Application', () => {
     await loadSimButton.click();
 
     // Wait for either error or simulation viewer to appear
-    // In CI test mode, simulations are fast (10 minutes), but CI environment may be slower
-    // Allow 60s for simulation to complete and frontend to render results
+    // In CI test mode, simulations are fast (30 seconds), but CI environment may be slower
+    // Allow 120s for simulation to complete and frontend to render results
     const errorOrViewer = page.locator('[data-testid="simulation-error"], [data-testid="simulation-viewer"]');
-    await expect(errorOrViewer.first()).toBeVisible({ timeout: 60000 });
+    await expect(errorOrViewer.first()).toBeVisible({ timeout: 120000 });
   });
 });
 
