@@ -127,21 +127,23 @@ test.describe("Dark Mode", () => {
     // Wait for the map to load
     await page.waitForTimeout(3000);
 
-    // Check for Google Maps error dialog (appears when API key is unrestricted)
-    // This is a warning, not a failure - the map still loads correctly
-    const errorDialog = page.locator('text=/This page can.*t load Google Maps correctly/i');
+    // Check for Google Maps error dialog - should NOT appear with properly restricted API key
+    const errorDialog = page.locator(
+      "text=/This page can.*t load Google Maps correctly/i",
+    );
     const errorDialogVisible = await errorDialog.isVisible().catch(() => false);
 
+    // Fail the test if the error dialog appears - this indicates API key configuration issue
     if (errorDialogVisible) {
-      // Click the close button (X) to dismiss the warning dialog
-      const closeButton = page.getByRole('button', { name: /close/i }).or(page.locator('button:has-text("×")')).first();
-      await closeButton.click();
-      // Wait for dialog to close and map to fully load
-      await page.waitForTimeout(1000);
+      throw new Error(
+        'Google Maps error dialog appeared: "This page can\'t load Google Maps correctly". ' +
+          "This indicates the API key is not properly configured. Please ensure the API key has " +
+          "HTTP referrer restrictions set in Google Cloud Console (e.g., http://localhost:3000/*)",
+      );
     }
 
     // Verify the map loaded by checking for Google Maps attribution
-    const googleAttribution = page.locator('text=/Map data.*Google/i').first();
+    const googleAttribution = page.locator("text=/Map data.*Google/i").first();
     await expect(googleAttribution).toBeVisible();
 
     // Get the map canvas to verify dark colors
