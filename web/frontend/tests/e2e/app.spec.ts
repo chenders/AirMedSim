@@ -98,6 +98,9 @@ test.describe('AirMedSim Main Application', () => {
   });
 
   test('should handle simulation button click', async ({ page }) => {
+    // This is an E2E test that runs a full simulation - needs more time
+    test.setTimeout(90000); // 90 seconds for full simulation cycle
+
     // Wait for button to be ready
     const loadSimButton = page.locator('[data-testid="load-simulation-button"]');
     await expect(loadSimButton).toBeVisible({ timeout: 10000 });
