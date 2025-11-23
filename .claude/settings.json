@@ -1,0 +1,21 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [[ \"{{file_path}}\" =~ \\.py$ ]]; then poetry run black \"{{file_path}}\" 2>/dev/null || true; fi",
+            "statusMessage": "Formatting Python file with Black..."
+          },
+          {
+            "type": "command",
+            "command": "if [[ \"{{file_path}}\" =~ \\.(ts|tsx|js|jsx|json|css|scss|html|md|yml|yaml)$ ]] && [[ \"{{file_path}}\" =~ ^web/frontend/ ]]; then cd web/frontend && npx prettier --write \"{{file_path}}\" 2>/dev/null || true; fi",
+            "statusMessage": "Formatting file with Prettier..."
+          }
+        ]
+      }
+    ]
+  }
+}

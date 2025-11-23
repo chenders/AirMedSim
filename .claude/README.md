@@ -6,7 +6,8 @@ This directory contains Claude Code-specific configuration for the AirMedSim pro
 
 - `commands/` - Custom slash commands for Claude Code
 - `prompts/` - Reusable prompt templates
-- `settings.local.json` - Local project settings including hooks and permissions
+- `settings.json` - **Shared settings** (committed to git) - contains hooks for automatic formatting
+- `settings.local.json` - **Local settings** (gitignored) - contains personal permissions and overrides
 
 ## Automatic Code Formatting Hooks
 
@@ -31,7 +32,9 @@ The project is configured with PostToolUse hooks that automatically format code 
 - Matches the pre-push hook requirements (Black and Prettier checks)
 
 ### Configuration
-Hooks are configured in `settings.local.json` under the `hooks.PostToolUse` section. The hooks run silently and won't interrupt the workflow if formatting fails.
+Hooks are configured in `settings.json` (shared with all developers) under the `hooks.PostToolUse` section. The hooks run silently and won't interrupt the workflow if formatting fails.
+
+Personal permissions can be configured in `settings.local.json` (gitignored), which won't affect other developers.
 
 ## Usage
 
