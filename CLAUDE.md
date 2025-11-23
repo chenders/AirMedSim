@@ -253,9 +253,31 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - Keep commits focused on single logical changes
 - Don't commit IDE-specific files (already configured in .gitignore)
 
+### CI/CD Monitoring
+
+**IMPORTANT**: After every push, actively monitor GitHub Actions workflows for failures.
+
+**Workflow**:
+1. After pushing changes, immediately run `gh run list --branch <branch-name> --limit 5` to check workflow status
+2. Start a background monitoring process that periodically checks for workflow failures
+3. If any workflow fails:
+   - Immediately inform the user about the failure
+   - Retrieve the failure details with `gh run view <run-id> --log-failed`
+   - If a todo list exists, add an item to fix the CI/CD failure
+   - If no todo list exists, immediately begin investigating and fixing the issue
+4. Continue monitoring until all workflows complete successfully
+
+**Commands**:
+- List recent runs: `gh run list --branch <branch> --limit 5`
+- View run details: `gh run view <run-id>`
+- View failure logs: `gh run view <run-id> --log-failed`
+- Watch run progress: `gh run watch <run-id>`
+
+**Best Practice**: Be proactive about CI/CD monitoring - don't wait for the user to report failures
+
 ## Notes
 
-- This is a Python 3.12 project
+- This is a **Python 3.12** project
 - Virtual environment is located in .venv/
 - Whenever you add a new feature, add tests for it
 - Use session fixtures in pytests for anything that would slow down tests to use every time, as long as it doesn't compromise the test quality
@@ -269,3 +291,6 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 4. Run tests: `poetry run pytest tests/` and verify key tests pass
 5. Update documentation if adding new features or changing APIs
 6. Git hooks will automatically run flake8, pyflakes, and mypy on push
+- Whenever you install a new package or modify `pyproject.toml`, make sure to update the `poetry.lock` file by running `poetry lock`
+- Don't add or use psycopg2 unless you have verified that it's absolutely necessary, prefer using asyncpg
+- Don't add or use psycopg2 unless you have verified that it's absolutely necessary, prefer using asyncpg

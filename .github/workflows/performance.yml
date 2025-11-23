@@ -170,7 +170,7 @@ jobs:
 
     - name: Run database performance tests
       env:
-        DATABASE_URL: postgresql://test_user:test_password@localhost:5432/airmedsim_test
+        DATABASE_URL: postgresql+asyncpg://test_user:test_password@localhost:5432/airmedsim_test
       run: |
         mkdir -p db-performance
 

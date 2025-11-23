@@ -231,7 +231,7 @@ class AirMedSimDatabase:
                     replications, random_seed, config_json, status
                 ) VALUES (
                     :config_name, :dispatch_strategy, :duration_hours, :warm_up_hours,
-                    :replications, :random_seed, :config_json::jsonb, 'running'
+                    :replications, :random_seed, CAST(:config_json AS jsonb), 'running'
                 )
                 RETURNING id
             """
@@ -300,7 +300,7 @@ class AirMedSimDatabase:
                         :run_id, :total_requests, :completed_transfers,
                         :avg_wait_time, :avg_transport_time,
                         :median_wait_time, :median_transport_time,
-                        :results_json::jsonb
+                        CAST(:results_json AS jsonb)
                     )
                 """
                 ),
@@ -523,7 +523,7 @@ class AirMedSimDatabase:
                     ) VALUES (
                         :run_id, :transfer_id, :event_type, :timestamp,
                         :from_hospital_id, :to_hospital_id, :ambulance_id,
-                        :patient_priority, :event_data::jsonb
+                        :patient_priority, CAST(:event_data AS jsonb)
                     )
                 """
                 )
@@ -753,7 +753,7 @@ class AirMedSimDatabase:
                         duration_seconds, timestamp, metadata
                     ) VALUES (
                         :run_id, :transfer_id, :from_state, :to_state,
-                        :duration_seconds, :timestamp, :metadata::jsonb
+                        :duration_seconds, :timestamp, CAST(:metadata AS jsonb)
                     )
                 """
                 ),
@@ -939,6 +939,265 @@ class AirMedSimDatabase:
             )
 
         return utilization
+
+    async def create_simulation_config(
+        self,
+        name: str,
+        config: Dict[str, Any],
+        description: Optional[str] = None,
+        created_by: Optional[str] = None,
+    ) -> int:
+        """
+        Create a new simulation configuration.
+
+        Args:
+            name: Unique configuration name
+            config: Full configuration dictionary
+            description: Optional description
+            created_by: Optional creator identifier
+
+        Returns:
+            Configuration ID
+        """
+        import json
+
+        # Extract fields from config
+        sim_config = config.get("simulation", {})
+        demand_config = config.get("demand", {})
+
+        async with self.engine.begin() as conn:
+            query = text(
+                """
+                INSERT INTO simulation_configs (
+                    name, description, duration_hours, warm_up_hours,
+                    replications, random_seed, arrival_rate_per_hour,
+                    priority_distribution, condition_distribution,
+                    hospitals, ambulances, transfer_origins, config_json, created_by
+                ) VALUES (
+                    :name, :description, :duration_hours, :warm_up_hours,
+                    :replications, :random_seed, :arrival_rate_per_hour,
+                    CAST(:priority_distribution AS jsonb), CAST(:condition_distribution AS jsonb),
+                    CAST(:hospitals AS jsonb), CAST(:ambulances AS jsonb), CAST(:transfer_origins AS jsonb),
+                    CAST(:config_json AS jsonb), :created_by
+                )
+                RETURNING id
+            """
+            )
+
+            result = await conn.execute(
+                query,
+                {
+                    "name": name,
+                    "description": description,
+                    "duration_hours": sim_config.get("duration_hours", 168),
+                    "warm_up_hours": sim_config.get("warm_up_hours", 24),
+                    "replications": sim_config.get("replications", 1),
+                    "random_seed": sim_config.get("random_seed"),
+                    "arrival_rate_per_hour": demand_config.get(
+                        "arrival_rate_per_hour", 0.5
+                    ),
+                    "priority_distribution": json.dumps(
+                        demand_config.get("priority_distribution", {})
+                    ),
+                    "condition_distribution": json.dumps(
+                        demand_config.get("condition_distribution", {})
+                    ),
+                    "hospitals": json.dumps(config.get("hospitals", [])),
+                    "ambulances": json.dumps(config.get("ambulances", [])),
+                    "transfer_origins": json.dumps(config.get("transfer_origins")),
+                    "config_json": json.dumps(config),
+                    "created_by": created_by,
+                },
+            )
+            row = result.fetchone()
+            if row is None:
+                raise RuntimeError("Failed to create simulation config")
+            config_id = int(row[0])
+            logger.info(f"Created simulation config {config_id}: {name}")
+            return config_id
+
+    async def get_simulation_config(
+        self, name: str, is_active: bool = True
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Get simulation configuration by name.
+
+        Args:
+            name: Configuration name
+            is_active: Only return active configs
+
+        Returns:
+            Configuration dictionary or None if not found
+        """
+        query = """
+            SELECT id, name, description, duration_hours, warm_up_hours,
+                   replications, random_seed, arrival_rate_per_hour,
+                   priority_distribution, condition_distribution,
+                   hospitals, ambulances, transfer_origins, config_json,
+                   created_at, updated_at, created_by, is_active
+            FROM simulation_configs
+            WHERE name = :name
+        """
+        params = {"name": name}
+
+        if is_active:
+            query += " AND is_active = true"
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            row = result.fetchone()
+
+        if row:
+            return {
+                "id": row[0],
+                "name": row[1],
+                "description": row[2],
+                "duration_hours": row[3],
+                "warm_up_hours": row[4],
+                "replications": row[5],
+                "random_seed": row[6],
+                "arrival_rate_per_hour": row[7],
+                "priority_distribution": row[8],
+                "condition_distribution": row[9],
+                "hospitals": row[10],
+                "ambulances": row[11],
+                "transfer_origins": row[12],
+                "config_json": row[13],
+                "created_at": row[14].isoformat() if row[14] else None,
+                "updated_at": row[15].isoformat() if row[15] else None,
+                "created_by": row[16],
+                "is_active": row[17],
+            }
+        return None
+
+    async def list_simulation_configs(
+        self, is_active: bool = True
+    ) -> List[Dict[str, Any]]:
+        """
+        List all simulation configurations.
+
+        Args:
+            is_active: Only return active configs
+
+        Returns:
+            List of configuration dictionaries
+        """
+        query = """
+            SELECT id, name, description, duration_hours, warm_up_hours,
+                   replications, created_at, updated_at, is_active
+            FROM simulation_configs
+        """
+        params = {}
+
+        if is_active:
+            query += " WHERE is_active = true"
+
+        query += " ORDER BY created_at DESC"
+
+        async with self.engine.connect() as conn:
+            result = await conn.execute(text(query), params)
+            rows = result.fetchall()
+
+        configs = []
+        for row in rows:
+            configs.append(
+                {
+                    "id": row[0],
+                    "name": row[1],
+                    "description": row[2],
+                    "duration_hours": row[3],
+                    "warm_up_hours": row[4],
+                    "replications": row[5],
+                    "created_at": row[6].isoformat() if row[6] else None,
+                    "updated_at": row[7].isoformat() if row[7] else None,
+                    "is_active": row[8],
+                }
+            )
+
+        return configs
+
+    async def update_simulation_config(
+        self, name: str, config: Dict[str, Any], description: Optional[str] = None
+    ) -> None:
+        """
+        Update an existing simulation configuration.
+
+        Args:
+            name: Configuration name
+            config: Updated configuration dictionary
+            description: Optional updated description
+        """
+        import json
+
+        sim_config = config.get("simulation", {})
+        demand_config = config.get("demand", {})
+
+        async with self.engine.begin() as conn:
+            query = text(
+                """
+                UPDATE simulation_configs SET
+                    description = COALESCE(:description, description),
+                    duration_hours = :duration_hours,
+                    warm_up_hours = :warm_up_hours,
+                    replications = :replications,
+                    random_seed = :random_seed,
+                    arrival_rate_per_hour = :arrival_rate_per_hour,
+                    priority_distribution = CAST(:priority_distribution AS jsonb),
+                    condition_distribution = CAST(:condition_distribution AS jsonb),
+                    hospitals = CAST(:hospitals AS jsonb),
+                    ambulances = CAST(:ambulances AS jsonb),
+                    transfer_origins = CAST(:transfer_origins AS jsonb),
+                    config_json = CAST(:config_json AS jsonb),
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE name = :name
+            """
+            )
+
+            await conn.execute(
+                query,
+                {
+                    "name": name,
+                    "description": description,
+                    "duration_hours": sim_config.get("duration_hours", 168),
+                    "warm_up_hours": sim_config.get("warm_up_hours", 24),
+                    "replications": sim_config.get("replications", 1),
+                    "random_seed": sim_config.get("random_seed"),
+                    "arrival_rate_per_hour": demand_config.get(
+                        "arrival_rate_per_hour", 0.5
+                    ),
+                    "priority_distribution": json.dumps(
+                        demand_config.get("priority_distribution", {})
+                    ),
+                    "condition_distribution": json.dumps(
+                        demand_config.get("condition_distribution", {})
+                    ),
+                    "hospitals": json.dumps(config.get("hospitals", [])),
+                    "ambulances": json.dumps(config.get("ambulances", [])),
+                    "transfer_origins": json.dumps(config.get("transfer_origins")),
+                    "config_json": json.dumps(config),
+                },
+            )
+            logger.info(f"Updated simulation config: {name}")
+
+    async def delete_simulation_config(self, name: str) -> None:
+        """
+        Soft delete a simulation configuration (mark as inactive).
+
+        Args:
+            name: Configuration name
+        """
+        async with self.engine.begin() as conn:
+            await conn.execute(
+                text(
+                    """
+                    UPDATE simulation_configs
+                    SET is_active = false, updated_at = CURRENT_TIMESTAMP
+                    WHERE name = :name
+                """
+                ),
+                {"name": name},
+            )
+            logger.info(f"Deleted simulation config: {name}")
 
     async def close(self):
         """Close database connections."""

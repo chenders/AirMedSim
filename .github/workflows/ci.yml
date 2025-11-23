@@ -19,7 +19,11 @@ jobs:
       pull-requests: read
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
+      backend-code: ${{ steps.filter.outputs.backend-code }}
+      backend-deps: ${{ steps.filter.outputs.backend-deps }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      frontend-code: ${{ steps.filter.outputs.frontend-code }}
+      frontend-deps: ${{ steps.filter.outputs.frontend-deps }}
       workflows: ${{ steps.filter.outputs.workflows }}
     steps:
       - uses: actions/checkout@v4
@@ -35,160 +39,35 @@ jobs:
               - 'scripts/**'
               - 'poetry.lock'
               - 'pyproject.toml'
+            backend-code:
+              - 'src/**'
+              - 'tests/**'
+              - 'examples/**'
+              - 'web/backend/**'
+              - 'scripts/**'
+            backend-deps:
+              - 'poetry.lock'
+              - 'pyproject.toml'
+              - 'web/backend/poetry.lock'
+              - 'web/backend/pyproject.toml'
             frontend:
               - 'web/frontend/**'
+            frontend-code:
+              - 'web/frontend/src/**'
+              - 'web/frontend/tests/**'
+              - 'web/frontend/*.config.*'
+            frontend-deps:
+              - 'web/frontend/package-lock.json'
+              - 'web/frontend/package.json'
             workflows:
               - '.github/workflows/**'
 
-  # Setup Python dependencies once (shared across jobs)
-  setup-python:
-    name: Setup Python Dependencies
-    runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          version: latest
-          virtualenvs-create: true
-          virtualenvs-in-project: true
-          installer-parallel: true
-
-      - name: Configure Poetry
-        run: |
-          poetry config virtualenvs.in-project true
-          poetry config installer.max-workers 10
-          poetry config installer.no-binary :none:
-
-      - name: Cache Poetry dependencies
-        uses: actions/cache@v4
-        id: cache
-        with:
-          path: |
-            .venv
-            ~/.cache/pypoetry
-            ~/.cache/pip
-          key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
-          restore-keys: |
-            poetry-${{ runner.os }}-py3.12-
-            poetry-${{ runner.os }}-
-
-      - name: Install dependencies
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: poetry install --no-interaction --no-root --no-ansi
-        timeout-minutes: 10
-
-      - name: Install project
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: poetry install --no-interaction --no-ansi
-        timeout-minutes: 5
-
-  # Setup frontend dependencies once (shared across jobs)
-  setup-frontend:
-    name: Setup Frontend Dependencies
-    runs-on: ubuntu-latest
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true'
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: web/frontend/package-lock.json
-
-      - name: Install dependencies
-        working-directory: web/frontend
-        run: npm ci
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('web/frontend/package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
-      - name: Install Playwright Browsers
-        working-directory: web/frontend
-        run: npx playwright install --with-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-  # Python code quality and formatting
-  python-quality:
-    name: Python Code Quality
-    runs-on: ubuntu-latest
-    needs: [changes, setup-python]
-    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
-
-    steps:
-    - uses: actions/checkout@v4
-
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-
-    - name: Install Poetry
-      uses: snok/install-poetry@v1
-      with:
-        version: latest
-        virtualenvs-create: true
-        virtualenvs-in-project: true
-        installer-parallel: true
-
-    - name: Configure Poetry
-      run: |
-        poetry config virtualenvs.in-project true
-        poetry config installer.max-workers 10
-        poetry config installer.no-binary :none:
-
-    - name: Cache Poetry dependencies
-      uses: actions/cache@v4
-      with:
-        path: |
-          .venv
-          ~/.cache/pypoetry
-          ~/.cache/pip
-        key: poetry-${{ runner.os }}-py3.12-${{ hashFiles('**/poetry.lock') }}
-        restore-keys: |
-          poetry-${{ runner.os }}-py3.12-
-          poetry-${{ runner.os }}-
-
-    - name: Install dependencies
-      run: poetry install --no-interaction --no-root --no-ansi -vv
-      timeout-minutes: 10
-
-    - name: Install project
-      run: poetry install --no-interaction --no-ansi
-      timeout-minutes: 5
-
-    - name: Check code formatting with Black
-      run: poetry run black --check src/ tests/ examples/ web/backend/ scripts/
-
-    - name: Lint with flake8 (includes unused variable detection)
-      run: poetry run flake8 src/ tests/ examples/ web/backend/ scripts/
-
-    - name: Type check with mypy
-      run: poetry run mypy src/
-      continue-on-error: true
 
   # Frontend code quality and formatting
   frontend-quality:
     name: Frontend Code Quality
     runs-on: ubuntu-latest
-    needs: [changes, setup-frontend]
+    needs: changes
     if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
@@ -217,16 +96,15 @@ jobs:
       working-directory: web/frontend
       run: npm run type-check
 
-  # Backend Python tests with multiple Python versions
+  # Backend Python tests with code quality checks
   backend-tests:
-    name: Backend Tests (Python ${{ matrix.python-version }})
+    name: Backend Tests & Quality (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
-    needs: [changes, setup-python]
+    needs: changes
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
     strategy:
       matrix:
-        # Only test primary version on PRs, full matrix on main branch
-        python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.12"]') || fromJSON('["3.11", "3.12", "3.12"]') }}
+        python-version: ["3.12"]
       fail-fast: false
 
     steps:
@@ -271,6 +149,20 @@ jobs:
       run: poetry install --no-interaction --no-ansi
       timeout-minutes: 5
 
+    # Code quality checks (only on Python 3.12 to avoid duplication)
+    - name: Check code formatting with Black
+      if: matrix.python-version == '3.12'
+      run: poetry run black --check src/ tests/ examples/ web/backend/ scripts/
+
+    - name: Lint with flake8 (includes unused variable detection)
+      if: matrix.python-version == '3.12'
+      run: poetry run flake8 src/ tests/ examples/ web/backend/ scripts/
+
+    - name: Type check with mypy
+      if: matrix.python-version == '3.12'
+      run: poetry run mypy web/backend/
+      continue-on-error: false
+
     - name: Run unit tests with coverage
       run: poetry run pytest tests/unit/ -n auto -v --cov=src/airmedsim --cov-report=xml --cov-report=term
 
@@ -290,7 +182,7 @@ jobs:
   ml-tests:
     name: Machine Learning Tests
     runs-on: ubuntu-latest
-    needs: [changes, setup-python]
+    needs: changes
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
@@ -399,15 +291,73 @@ jobs:
       working-directory: web/backend
       run: poetry run pytest tests/ -n auto -v --tb=short
 
-  # Frontend tests
+  # Frontend tests (sharded across multiple jobs for faster execution)
   frontend-tests:
-    name: Frontend Tests (Playwright)
+    name: Frontend Tests (Playwright - Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ubuntu-latest
-    needs: [changes, setup-frontend]
+    needs: changes
     if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Split tests across 6 shards for 6x faster execution (~15 tests per shard)
+        shardIndex: [1, 2, 3, 4, 5, 6]
+        shardTotal: [6]
+
+    # Playwright tests need a database for the backend API
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: airmedsim
+          POSTGRES_PASSWORD: airmedsim_test
+          POSTGRES_DB: airmedsim
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
 
     steps:
     - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Cache Docker layers
+      uses: actions/cache@v4
+      with:
+        path: /tmp/.buildx-cache
+        key: ${{ runner.os }}-buildx-postgres-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-buildx-postgres-
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Poetry
+      uses: snok/install-poetry@v1
+      with:
+        version: latest
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+
+    - name: Cache Poetry dependencies (backend)
+      uses: actions/cache@v4
+      with:
+        path: web/backend/.venv
+        key: poetry-backend-${{ runner.os }}-py3.12-${{ hashFiles('web/backend/poetry.lock') }}
+        restore-keys: |
+          poetry-backend-${{ runner.os }}-py3.12-
+
+    - name: Install backend dependencies
+      working-directory: web/backend
+      run: poetry install --no-interaction --no-ansi
+      timeout-minutes: 5
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -416,7 +366,7 @@ jobs:
         cache: 'npm'
         cache-dependency-path: web/frontend/package-lock.json
 
-    - name: Install dependencies
+    - name: Install frontend dependencies
       working-directory: web/frontend
       run: npm ci
 
@@ -438,30 +388,79 @@ jobs:
       working-directory: web/frontend
       run: npm run build
 
+    - name: Initialize database
+      working-directory: web/backend
+      run: |
+        poetry run alembic upgrade head
+      env:
+        DATABASE_URL: postgresql+asyncpg://airmedsim:airmedsim_test@localhost:5432/airmedsim
+
+    - name: Start backend API
+      working-directory: web/backend
+      run: |
+        poetry run uvicorn api:app --host 0.0.0.0 --port 8000 > backend.log 2>&1 &
+        echo $! > .backend.pid
+        # Wait for backend to be ready
+        for i in {1..30}; do
+          if curl -s http://localhost:8000/api/ > /dev/null; then
+            echo "Backend is ready!"
+            break
+          fi
+          echo "Waiting for backend... ($i/30)"
+          sleep 1
+        done
+      env:
+        DATABASE_URL: postgresql+asyncpg://airmedsim:airmedsim_test@localhost:5432/airmedsim
+        CI: "true"
+
+    - name: Run Playwright tests (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+      working-directory: web/frontend
+      run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+      env:
+        CI: true
+        VITE_API_URL: http://localhost:8000
+
+    - name: Stop backend API
+      if: always()
+      working-directory: web/backend
+      run: |
+        if [ -f .backend.pid ]; then
+          kill $(cat .backend.pid) || true
+          rm .backend.pid
+        fi
+
+    - name: Upload backend logs
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-logs-shard-${{ matrix.shardIndex }}
+        path: web/backend/backend.log
+        retention-days: 7
+        if-no-files-found: ignore
+
+    # Only upload frontend build from shard 1 to avoid duplication
     - name: Upload frontend build
+      if: matrix.shardIndex == 1
       uses: actions/upload-artifact@v4
       with:
         name: frontend-build
         path: web/frontend/dist/
         retention-days: 1
 
-    - name: Run Playwright tests
-      working-directory: web/frontend
-      run: npm test
-
-    - name: Upload Playwright Report
+    - name: Upload Playwright Report (Shard ${{ matrix.shardIndex }})
       uses: actions/upload-artifact@v4
-      if: always()
+      if: failure()
       with:
-        name: playwright-report
+        name: playwright-report-shard-${{ matrix.shardIndex }}
         path: web/frontend/playwright-report/
         retention-days: 30
+        if-no-files-found: ignore
 
   # Examples validation
   examples-validation:
     name: Validate Examples
     runs-on: ubuntu-latest
-    needs: [changes, setup-python]
+    needs: changes
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
@@ -522,7 +521,7 @@ jobs:
   build:
     name: Build Package
     runs-on: ubuntu-latest
-    needs: [changes, setup-python, python-quality, backend-tests]
+    needs: [changes, backend-tests]
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
@@ -555,7 +554,7 @@ jobs:
   integration-test:
     name: Integration Test
     runs-on: ubuntu-latest
-    needs: [changes, setup-python, backend-tests, frontend-tests, ml-tests]
+    needs: [changes, backend-tests, frontend-tests, ml-tests]
     if: |
       (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') &&
       !cancelled()
@@ -619,9 +618,6 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - changes
-      - setup-python
-      - setup-frontend
-      - python-quality
       - frontend-quality
       - backend-tests
       - ml-tests

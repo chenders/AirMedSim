@@ -32,6 +32,7 @@ const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  timeout: 90000, // 90 seconds - enough for 30s simulation + overhead, fails before test timeout
 });
 
 export const apiClient = {

@@ -14,14 +14,16 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
 
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  /* No retries - forces us to fix root causes instead of masking issues */
+  retries: 0,
 
-  /* Limit workers to avoid overwhelming backend with parallel simulations */
-  workers: process.env.CI ? 1 : 2,
+  /* Limit workers to 2 to avoid overwhelming backend with parallel simulations
+   * 2 workers provides good parallelization without overloading the backend API
+   */
+  workers: 2,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  reporter: process.env.CI ? 'list' : 'html',
 
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {

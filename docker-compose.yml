@@ -52,7 +52,7 @@ services:
       - ./web/backend:/app
       - ./src:/src
       - ./data:/data
-      - ./configs:/configs
+      - ./config:/config
     environment:
       - OSRM_URL=http://osrm-montana:5000
       - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}

@@ -1,13 +1,13 @@
 """initial_schema
 
 Revision ID: daa1bdfee09a
-Revises: 
+Revises:
 Create Date: 2025-11-21 03:22:04.963076
 
 """
 from typing import Sequence, Union
 
-from alembic import op
+from alembic import op  # type: ignore[attr-defined]
 import sqlalchemy as sa
 
 

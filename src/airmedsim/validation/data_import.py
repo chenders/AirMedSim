@@ -280,13 +280,19 @@ def create_sample_dataset(num_transfers: int = 100) -> HistoricalDataset:
     )
 
     for i in range(num_transfers):
-        # Generate realistic timestamps
+        # Generate realistic timestamps with positive time deltas
         call_time = datetime(2024, 1, 1) + pd.Timedelta(hours=i * 2)
-        dispatch_time = call_time + pd.Timedelta(minutes=np.random.normal(5, 2))
-        scene_arrival = dispatch_time + pd.Timedelta(minutes=np.random.normal(20, 5))
-        scene_depart = scene_arrival + pd.Timedelta(minutes=np.random.normal(15, 3))
-        dest_arrival = scene_depart + pd.Timedelta(minutes=np.random.normal(30, 10))
-        complete = dest_arrival + pd.Timedelta(minutes=np.random.normal(10, 2))
+        dispatch_time = call_time + pd.Timedelta(minutes=abs(np.random.normal(5, 2)))
+        scene_arrival = dispatch_time + pd.Timedelta(
+            minutes=abs(np.random.normal(20, 5))
+        )
+        scene_depart = scene_arrival + pd.Timedelta(
+            minutes=abs(np.random.normal(15, 3))
+        )
+        dest_arrival = scene_depart + pd.Timedelta(
+            minutes=abs(np.random.normal(30, 10))
+        )
+        complete = dest_arrival + pd.Timedelta(minutes=abs(np.random.normal(10, 2)))
 
         transfer = HistoricalTransfer(
             incident_id=f"INC{i:05d}",

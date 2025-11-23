@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # Install Poetry (cached layer - version pinned)
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --no-cache-dir poetry==1.7.1
+    pip install --no-cache-dir poetry==2.1.3
 
 # Copy poetry files
 COPY pyproject.toml poetry.lock ./
