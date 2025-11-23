@@ -124,6 +124,14 @@ test.describe("Dark Mode", () => {
   });
 
   test("should have dark Google Maps", async ({ page }) => {
+    // Skip this test in CI/CD environments
+    // Google Maps requires properly restricted API key with localhost referrers
+    // CI runners don't use localhost, causing AuthFailure errors
+    test.skip(
+      !!process.env.CI,
+      "Skipping Google Maps test in CI - requires localhost API key restrictions",
+    );
+
     // Wait for the map to load
     await page.waitForTimeout(3000);
 
