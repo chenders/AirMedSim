@@ -111,10 +111,19 @@ function DarkMapApplier() {
 
   useEffect(() => {
     if (map) {
-      // Apply dark styles immediately and on every render
+      // Apply dark styles immediately
       map.setOptions({
         styles: darkMapStyles
       });
+
+      // Also apply after a delay to override any cloud-based styles
+      const timeoutId = setTimeout(() => {
+        map.setOptions({
+          styles: darkMapStyles
+        });
+      }, 100);
+
+      return () => clearTimeout(timeoutId);
     }
   }, [map]);
 
@@ -135,7 +144,6 @@ export function Map({
       <GoogleMap
         defaultCenter={center}
         defaultZoom={zoom}
-        // Don't use mapId as it can override custom styles
         disableDefaultUI={false}
         zoomControl={true}
         streetViewControl={false}

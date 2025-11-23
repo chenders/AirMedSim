@@ -140,9 +140,19 @@ function DarkMapContent({
   // Apply dark theme when map is ready
   useEffect(() => {
     if (map) {
+      // Apply dark styles immediately
       map.setOptions({
         styles: darkMapStyles
       });
+
+      // Also apply after a delay to override any cloud-based styles
+      const timeoutId = setTimeout(() => {
+        map.setOptions({
+          styles: darkMapStyles
+        });
+      }, 100);
+
+      return () => clearTimeout(timeoutId);
     }
   }, [map]);
 
