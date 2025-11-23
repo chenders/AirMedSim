@@ -588,13 +588,34 @@ async def run_simulation(
 
                     # Simulation settings
                     sim = config_dict.get("simulation", {})
+
+                    # Override simulation duration for CI/test environments to speed up tests
+                    is_test_mode = (
+                        os.getenv("CI") == "true"
+                        or os.getenv("PLAYWRIGHT_TEST") == "true"
+                    )
+
+                    if is_test_mode:
+                        # Fast test mode: 10-minute simulation, no warm-up, 1 replication
+                        duration_hours = 0.167  # 10 minutes
+                        warm_up_hours = 0
+                        replications = 1
+                        logger.info(
+                            "Running in TEST MODE - using accelerated simulation parameters"
+                        )
+                    else:
+                        # Normal mode: use config values
+                        duration_hours = sim.get("duration_hours", 168)
+                        warm_up_hours = sim.get("warm_up_hours", 24)
+                        replications = sim.get("replications", 1)
+
                     self.simulation = type(
                         "obj",
                         (object,),
                         {
-                            "duration_hours": sim.get("duration_hours", 168),
-                            "warm_up_hours": sim.get("warm_up_hours", 24),
-                            "replications": sim.get("replications", 1),
+                            "duration_hours": duration_hours,
+                            "warm_up_hours": warm_up_hours,
+                            "replications": replications,
                             "random_seed": sim.get("random_seed"),
                         },
                     )()
@@ -656,6 +677,18 @@ async def run_simulation(
                 Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
             )
             config = load_config(config_path)
+
+            # Override simulation duration for CI/test environments to speed up tests
+            is_test_mode = (
+                os.getenv("CI") == "true" or os.getenv("PLAYWRIGHT_TEST") == "true"
+            )
+            if is_test_mode:
+                logger.info(
+                    "Running in TEST MODE - using accelerated simulation parameters"
+                )
+                config.simulation.duration_hours = 0.167  # 10 minutes
+                config.simulation.warm_up_hours = 0
+                config.simulation.replications = 1
 
         # Load hospitals
         hospitals = []

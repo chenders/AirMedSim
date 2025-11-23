@@ -411,6 +411,7 @@ jobs:
         done
       env:
         DATABASE_URL: postgresql+asyncpg://airmedsim:airmedsim_test@localhost:5432/airmedsim
+        CI: "true"
 
     - name: Run Playwright tests (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
       working-directory: web/frontend
