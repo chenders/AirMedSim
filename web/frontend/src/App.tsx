@@ -82,8 +82,8 @@ function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
-      <header className="bg-gradient-primary text-white px-8 py-6 shadow-soft flex items-center justify-between">
+    <div className="flex flex-col h-screen bg-gray-900">
+      <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-8 py-6 shadow-lg border-b border-gray-700 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold mb-2">
             🚑 AirMedSim: Montana Hospital Transfer Network
@@ -99,20 +99,19 @@ function App() {
           <div className="ml-8">
             {simulationError && (
               <div
-                className="px-3 py-2 bg-red-50 border border-red-200 rounded-md mb-3 max-w-xs"
+                className="px-3 py-2 bg-red-900/30 border border-red-700/50 rounded-md mb-3 max-w-xs"
                 data-testid="simulation-error"
               >
-                <p className="text-sm text-red-700">{simulationError}</p>
+                <p className="text-sm text-red-300">{simulationError}</p>
               </div>
             )}
             <button
               onClick={loadSimulation}
               disabled={loadingSimulation}
               data-testid="load-simulation-button"
-              style={{ color: "#5568d3" }}
-              className="px-6 py-3 bg-white rounded-lg font-semibold text-base
+              className="px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold text-base
                          transition-all duration-200 shadow-lg
-                         hover:shadow-xl hover:-translate-y-0.5 hover:bg-gray-50
+                         hover:shadow-xl hover:-translate-y-0.5 hover:bg-primary-500
                          active:translate-y-0
                          disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none
                          flex items-center justify-center gap-2 whitespace-nowrap"
@@ -155,7 +154,7 @@ function App() {
             className="flex flex-col items-center justify-center h-full w-full"
             data-testid="loading-state"
           >
-            <p className="text-lg text-gray-700">
+            <p className="text-lg text-gray-300">
               Loading Montana hospital network...
             </p>
           </div>
@@ -166,13 +165,13 @@ function App() {
             className="flex flex-col items-center justify-center h-full w-full"
             data-testid="error-state"
           >
-            <p className="text-red-600 mb-4" data-testid="error-message">
+            <p className="text-red-400 mb-4" data-testid="error-message">
               {error}
             </p>
             <button
               onClick={loadHospitals}
               data-testid="retry-button"
-              className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+              className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-500 transition-colors"
             >
               Retry
             </button>
@@ -190,10 +189,10 @@ function App() {
             </div>
 
             <div
-              className="w-80 bg-white border-l border-gray-200 p-6 overflow-y-auto"
+              className="w-80 bg-gray-800 border-l border-gray-700 p-6 overflow-y-auto"
               data-testid="info-panel"
             >
-              <h2 className="text-xl font-bold text-gray-800 mb-4">
+              <h2 className="text-xl font-bold text-gray-100 mb-4">
                 Montana Hospital Network
               </h2>
 
@@ -202,28 +201,28 @@ function App() {
                 data-testid="hospital-stats"
               >
                 <div
-                  className="flex flex-col items-center p-4 bg-gray-50 rounded-lg"
+                  className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
                   data-testid="stat-total-hospitals"
                 >
                   <span
-                    className="text-3xl font-bold text-primary-500"
+                    className="text-3xl font-bold text-primary-400"
                     data-testid="stat-value"
                   >
                     {hospitals.length}
                   </span>
                   <span
-                    className="text-xs text-gray-600"
+                    className="text-xs text-gray-400"
                     data-testid="stat-label"
                   >
                     Total Hospitals
                   </span>
                 </div>
                 <div
-                  className="flex flex-col items-center p-4 bg-gray-50 rounded-lg"
+                  className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
                   data-testid="stat-acute-care"
                 >
                   <span
-                    className="text-3xl font-bold text-primary-500"
+                    className="text-3xl font-bold text-primary-400"
                     data-testid="stat-value"
                   >
                     {
@@ -232,18 +231,18 @@ function App() {
                     }
                   </span>
                   <span
-                    className="text-xs text-gray-600"
+                    className="text-xs text-gray-400"
                     data-testid="stat-label"
                   >
                     Acute Care
                   </span>
                 </div>
                 <div
-                  className="flex flex-col items-center p-4 bg-gray-50 rounded-lg"
+                  className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
                   data-testid="stat-critical-access"
                 >
                   <span
-                    className="text-3xl font-bold text-primary-500"
+                    className="text-3xl font-bold text-primary-400"
                     data-testid="stat-value"
                   >
                     {
@@ -253,24 +252,24 @@ function App() {
                     }
                   </span>
                   <span
-                    className="text-xs text-gray-600"
+                    className="text-xs text-gray-400"
                     data-testid="stat-label"
                   >
                     Critical Access
                   </span>
                 </div>
                 <div
-                  className="flex flex-col items-center p-4 bg-gray-50 rounded-lg"
+                  className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
                   data-testid="stat-total-beds"
                 >
                   <span
-                    className="text-3xl font-bold text-primary-500"
+                    className="text-3xl font-bold text-primary-400"
                     data-testid="stat-value"
                   >
                     {hospitals.reduce((sum, h) => sum + h.total_beds, 0)}
                   </span>
                   <span
-                    className="text-xs text-gray-600"
+                    className="text-xs text-gray-400"
                     data-testid="stat-label"
                   >
                     Total Beds
@@ -279,45 +278,49 @@ function App() {
               </div>
 
               <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                <h3 className="text-lg font-semibold text-gray-100 mb-3">
                   Hospital Types
                 </h3>
                 <div className="flex items-center mb-3">
                   <span
-                    className="w-4 h-4 rounded-full mr-3 border-2 border-white"
+                    className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
                     style={{ backgroundColor: "#ef4444" }}
                   ></span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-gray-300">
                     Acute Care (Regional Centers)
                   </span>
                 </div>
                 <div className="flex items-center mb-3">
                   <span
-                    className="w-4 h-4 rounded-full mr-3 border-2 border-white"
+                    className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
                     style={{ backgroundColor: "#3b82f6" }}
                   ></span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-gray-300">
                     Critical Access (Rural)
                   </span>
                 </div>
                 <div className="flex items-center mb-3">
                   <span
-                    className="w-4 h-4 rounded-full mr-3 border-2 border-white"
+                    className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
                     style={{ backgroundColor: "#10b981" }}
                   ></span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-gray-300">
                     Veterans Administration
                   </span>
                 </div>
               </div>
 
               <div className="mb-6">
-                <p className="text-sm text-gray-600">
-                  <strong>Click any hospital marker</strong> to view details
+                <p className="text-sm text-gray-400">
+                  <strong className="text-gray-200">
+                    Click any hospital marker
+                  </strong>{" "}
+                  to view details
                 </p>
                 <p className="text-sm text-gray-500 mt-2">
-                  Use the <strong>Load Simulation</strong> button in the header
-                  to view animated transfer scenarios.
+                  Use the{" "}
+                  <strong className="text-gray-300">Load Simulation</strong>{" "}
+                  button in the header to view animated transfer scenarios.
                 </p>
               </div>
             </div>

@@ -10,8 +10,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  html {
+    @apply dark;
+  }
+
   body {
-    @apply m-0 min-w-[320px] min-h-screen;
+    @apply m-0 min-w-[320px] min-h-screen bg-gray-900 text-gray-100;
     font-family:
       -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
   }

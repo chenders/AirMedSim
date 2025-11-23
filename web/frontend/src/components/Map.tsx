@@ -19,6 +19,88 @@ interface MapProps {
 const MONTANA_CENTER = { lat: 46.8797, lng: -110.3626 };
 const DEFAULT_ZOOM = 7;
 
+// Dark theme styles for Google Maps
+const darkMapStyles = [
+  { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#242f3e" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] },
+  {
+    featureType: "administrative.locality",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#d59563" }],
+  },
+  {
+    featureType: "poi",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#d59563" }],
+  },
+  {
+    featureType: "poi.park",
+    elementType: "geometry",
+    stylers: [{ color: "#263c3f" }],
+  },
+  {
+    featureType: "poi.park",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#6b9a76" }],
+  },
+  {
+    featureType: "road",
+    elementType: "geometry",
+    stylers: [{ color: "#38414e" }],
+  },
+  {
+    featureType: "road",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#212a37" }],
+  },
+  {
+    featureType: "road",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#9ca5b3" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "geometry",
+    stylers: [{ color: "#746855" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#1f2835" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#f3d19c" }],
+  },
+  {
+    featureType: "transit",
+    elementType: "geometry",
+    stylers: [{ color: "#2f3948" }],
+  },
+  {
+    featureType: "transit.station",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#d59563" }],
+  },
+  {
+    featureType: "water",
+    elementType: "geometry",
+    stylers: [{ color: "#17263c" }],
+  },
+  {
+    featureType: "water",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#515c6d" }],
+  },
+  {
+    featureType: "water",
+    elementType: "labels.text.stroke",
+    stylers: [{ color: "#17263c" }],
+  },
+];
+
 export function Map({
   hospitals,
   center = MONTANA_CENTER,
@@ -41,6 +123,7 @@ export function Map({
         mapTypeControl={false}
         fullscreenControl={true}
         style={{ width: "100%", height: "100%" }}
+        styles={darkMapStyles}
       >
         {hospitals.map((hospital) => {
           const color = getHospitalColor(hospital);
@@ -73,24 +156,30 @@ export function Map({
             }}
             onCloseClick={() => setSelectedHospital(null)}
           >
-            <div className="hospital-info">
-              <h3>{selectedHospital.name}</h3>
-              <p>
-                <strong>City:</strong> {selectedHospital.city || "Unknown"}
+            <div className="p-2 max-w-[300px] bg-gray-800 text-gray-100">
+              <h3 className="m-0 mb-3 text-gray-100 text-lg font-semibold">
+                {selectedHospital.name}
+              </h3>
+              <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                <strong className="text-gray-200">City:</strong>{" "}
+                {selectedHospital.city || "Unknown"}
               </p>
-              <p>
-                <strong>Type:</strong> {selectedHospital.type}
+              <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                <strong className="text-gray-200">Type:</strong>{" "}
+                {selectedHospital.type}
               </p>
-              <p>
-                <strong>Beds:</strong> {selectedHospital.total_beds}
+              <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                <strong className="text-gray-200">Beds:</strong>{" "}
+                {selectedHospital.total_beds}
               </p>
-              <p>
-                <strong>Emergency Services:</strong>{" "}
+              <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                <strong className="text-gray-200">Emergency Services:</strong>{" "}
                 {selectedHospital.has_emergency ? "Yes" : "No"}
               </p>
               {selectedHospital.rating && (
-                <p>
-                  <strong>Rating:</strong> {selectedHospital.rating} / 5
+                <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                  <strong className="text-gray-200">Rating:</strong>{" "}
+                  {selectedHospital.rating} / 5
                 </p>
               )}
             </div>

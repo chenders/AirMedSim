@@ -38,15 +38,15 @@ export function MetricsDashboard({
 
   return (
     <div
-      className="bg-white rounded-xl p-6 shadow-soft"
+      className="bg-gray-700 rounded-xl p-6 shadow-lg border border-gray-600"
       data-testid="metrics-dashboard"
     >
-      <div className="flex justify-between items-center mb-6 pb-4 border-b-2 border-gray-100 md:flex-col md:items-start md:gap-3">
-        <h3 className="m-0 text-gray-800 text-2xl md:text-xl">
+      <div className="flex justify-between items-center mb-6 pb-4 border-b-2 border-gray-600 md:flex-col md:items-start md:gap-3">
+        <h3 className="m-0 text-gray-100 text-2xl md:text-xl">
           Simulation Metrics
         </h3>
         <span
-          className="bg-gradient-primary text-white px-4 py-2 rounded-full font-semibold text-sm"
+          className="bg-primary-600 text-white px-4 py-2 rounded-full font-semibold text-sm"
           data-testid="current-time"
         >
           Time: {formatTime(currentTime)}
@@ -58,7 +58,7 @@ export function MetricsDashboard({
         data-testid="metrics-grid"
       >
         <div
-          className="bg-gradient-primary rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-white"
+          className="bg-primary-600 rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-lg text-white border border-primary-500"
           data-testid="metric-active-transfers"
         >
           <div className="text-[2.5rem] leading-none opacity-90">🚁</div>
@@ -76,7 +76,7 @@ export function MetricsDashboard({
         </div>
 
         <div
-          className="bg-gradient-success rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-gray-800"
+          className="bg-green-600 rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-lg text-white border border-green-500"
           data-testid="metric-completed"
         >
           <div className="text-[2.5rem] leading-none opacity-90">✓</div>
@@ -94,7 +94,7 @@ export function MetricsDashboard({
         </div>
 
         <div
-          className="bg-gradient-warning rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-gray-800"
+          className="bg-yellow-600 rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-lg text-white border border-yellow-500"
           data-testid="metric-wait-time"
         >
           <div className="text-[2.5rem] leading-none opacity-90">⏱</div>
@@ -112,7 +112,7 @@ export function MetricsDashboard({
         </div>
 
         <div
-          className="bg-gradient-info rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-medium text-white"
+          className="bg-cyan-600 rounded-lg p-5 flex items-center gap-4 transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-lg text-white border border-cyan-500"
           data-testid="metric-transport-time"
         >
           <div className="text-[2.5rem] leading-none opacity-90">🚑</div>
@@ -131,8 +131,8 @@ export function MetricsDashboard({
       </div>
 
       {metrics.waitTimeSeries.length > 0 && (
-        <div className="mt-8 p-4 bg-gray-50 rounded-lg border border-gray-200 md:p-3">
-          <h4 className="m-0 mb-4 text-gray-600 text-lg font-semibold md:text-base">
+        <div className="mt-8 p-4 bg-gray-800 rounded-lg border border-gray-600 md:p-3">
+          <h4 className="m-0 mb-4 text-gray-200 text-lg font-semibold md:text-base">
             Wait Time Over Time
           </h4>
           <ResponsiveContainer width="100%" height={200}>
@@ -140,15 +140,15 @@ export function MetricsDashboard({
               data={metrics.waitTimeSeries}
               margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
               <XAxis
                 dataKey="time"
                 tickFormatter={formatTime}
-                stroke="#666"
+                stroke="#9ca3af"
                 style={{ fontSize: "0.85rem" }}
               />
               <YAxis
-                stroke="#666"
+                stroke="#9ca3af"
                 style={{ fontSize: "0.85rem" }}
                 tickFormatter={(value) => `${Math.round(value * 60)}m`}
               />
@@ -161,17 +161,18 @@ export function MetricsDashboard({
                   `Time: ${formatTime(label as number)}`
                 }
                 contentStyle={{
-                  backgroundColor: "rgba(255, 255, 255, 0.95)",
-                  border: "1px solid #ccc",
+                  backgroundColor: "#1f2937",
+                  border: "1px solid #4b5563",
                   borderRadius: "6px",
                   fontSize: "0.9rem",
+                  color: "#f3f4f6",
                 }}
               />
               <Legend />
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="#FF6B6B"
+                stroke="#ef4444"
                 strokeWidth={2}
                 dot={false}
                 name="Wait Time"
@@ -183,8 +184,8 @@ export function MetricsDashboard({
       )}
 
       {metrics.transportTimeSeries.length > 0 && (
-        <div className="mt-8 p-4 bg-gray-50 rounded-lg border border-gray-200 md:p-3">
-          <h4 className="m-0 mb-4 text-gray-600 text-lg font-semibold md:text-base">
+        <div className="mt-8 p-4 bg-gray-800 rounded-lg border border-gray-600 md:p-3">
+          <h4 className="m-0 mb-4 text-gray-200 text-lg font-semibold md:text-base">
             Transport Time Over Time
           </h4>
           <ResponsiveContainer width="100%" height={200}>
@@ -192,15 +193,15 @@ export function MetricsDashboard({
               data={metrics.transportTimeSeries}
               margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
               <XAxis
                 dataKey="time"
                 tickFormatter={formatTime}
-                stroke="#666"
+                stroke="#9ca3af"
                 style={{ fontSize: "0.85rem" }}
               />
               <YAxis
-                stroke="#666"
+                stroke="#9ca3af"
                 style={{ fontSize: "0.85rem" }}
                 tickFormatter={(value) => `${Math.round(value * 60)}m`}
               />
@@ -213,17 +214,18 @@ export function MetricsDashboard({
                   `Time: ${formatTime(label as number)}`
                 }
                 contentStyle={{
-                  backgroundColor: "rgba(255, 255, 255, 0.95)",
-                  border: "1px solid #ccc",
+                  backgroundColor: "#1f2937",
+                  border: "1px solid #4b5563",
                   borderRadius: "6px",
                   fontSize: "0.9rem",
+                  color: "#f3f4f6",
                 }}
               />
               <Legend />
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="#4ECDC4"
+                stroke="#06b6d4"
                 strokeWidth={2}
                 dot={false}
                 name="Transport Time"
