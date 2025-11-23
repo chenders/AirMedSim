@@ -418,6 +418,7 @@ jobs:
       run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       env:
         CI: true
+        VITE_API_URL: http://localhost:8000
 
     - name: Stop backend API
       if: always()
