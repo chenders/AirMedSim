@@ -6,8 +6,9 @@ import {
   Map as GoogleMap,
   AdvancedMarker,
   InfoWindow,
+  useMap,
 } from "@vis.gl/react-google-maps";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Hospital } from "../types";
 
 interface MapProps {
@@ -109,7 +110,14 @@ export function Map({
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
     null,
   );
-  // const map = useMap(); // Reserved for future map manipulation
+  const map = useMap();
+
+  // Apply dark theme styles when map is ready
+  useEffect(() => {
+    if (map) {
+      map.setOptions({ styles: darkMapStyles });
+    }
+  }, [map]);
 
   return (
     <>
@@ -123,10 +131,6 @@ export function Map({
         mapTypeControl={false}
         fullscreenControl={true}
         style={{ width: "100%", height: "100%" }}
-        mapTypeId="roadmap"
-        options={{
-          styles: darkMapStyles,
-        }}
       >
         {hospitals.map((hospital) => {
           const color = getHospitalColor(hospital);

@@ -3,8 +3,9 @@ import {
   AdvancedMarker,
   InfoWindow,
   APIProvider,
+  useMap,
 } from "@vis.gl/react-google-maps";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
 import { AnimatedAmbulance } from "./AnimatedAmbulance";
@@ -121,6 +122,108 @@ function getHospitalColor(hospital: Hospital): string {
 }
 
 /**
+ * Inner component to apply dark theme using useMap hook
+ */
+function DarkMapContent({
+  hospitals,
+  selectedHospital,
+  setSelectedHospital,
+  ambulanceStates,
+}: {
+  hospitals: Hospital[];
+  selectedHospital: Hospital | null;
+  setSelectedHospital: (hospital: Hospital | null) => void;
+  ambulanceStates: Map<string, any>;
+}) {
+  const map = useMap();
+
+  // Apply dark theme when map is ready
+  useEffect(() => {
+    if (map) {
+      map.setOptions({ styles: darkMapStyles });
+    }
+  }, [map]);
+
+  return (
+    <>
+      {/* Hospital markers */}
+      {hospitals.map((hospital) => {
+        const color = getHospitalColor(hospital);
+        return (
+          <AdvancedMarker
+            key={hospital.id}
+            position={{
+              lat: hospital.latitude,
+              lng: hospital.longitude,
+            }}
+            onClick={() => setSelectedHospital(hospital)}
+            title={hospital.name}
+          >
+            <div
+              style={{
+                width: "16px",
+                height: "16px",
+                borderRadius: "50%",
+                backgroundColor: color,
+                border: "2px solid white",
+                cursor: "pointer",
+              }}
+            />
+          </AdvancedMarker>
+        );
+      })}
+
+      {/* Animated ambulance markers */}
+      {Array.from(ambulanceStates.values()).map((ambulanceState) => (
+        <AnimatedAmbulance
+          key={ambulanceState.id}
+          ambulanceState={ambulanceState}
+        />
+      ))}
+
+      {/* Hospital info window */}
+      {selectedHospital && (
+        <InfoWindow
+          position={{
+            lat: selectedHospital.latitude,
+            lng: selectedHospital.longitude,
+          }}
+          onCloseClick={() => setSelectedHospital(null)}
+        >
+          <div className="p-2 max-w-[300px] bg-gray-800 text-gray-100">
+            <h3 className="m-0 mb-3 text-gray-100 text-lg font-semibold">
+              {selectedHospital.name}
+            </h3>
+            <p className="my-2 text-gray-300 text-sm leading-relaxed">
+              <strong className="text-gray-200">City:</strong>{" "}
+              {selectedHospital.city || "Unknown"}
+            </p>
+            <p className="my-2 text-gray-300 text-sm leading-relaxed">
+              <strong className="text-gray-200">Type:</strong>{" "}
+              {selectedHospital.type}
+            </p>
+            <p className="my-2 text-gray-300 text-sm leading-relaxed">
+              <strong className="text-gray-200">Beds:</strong>{" "}
+              {selectedHospital.total_beds}
+            </p>
+            <p className="my-2 text-gray-300 text-sm leading-relaxed">
+              <strong className="text-gray-200">Emergency Services:</strong>{" "}
+              {selectedHospital.has_emergency ? "Yes" : "No"}
+            </p>
+            {selectedHospital.rating && (
+              <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                <strong className="text-gray-200">Rating:</strong>{" "}
+                {selectedHospital.rating} / 5
+              </p>
+            )}
+          </div>
+        </InfoWindow>
+      )}
+    </>
+  );
+}
+
+/**
  * SimulationViewer is the main container for simulation playback
  * Combines the map, playback controls, metrics dashboard, and animated ambulances
  */
@@ -214,86 +317,13 @@ export function SimulationViewer({
                 mapTypeControl={false}
                 fullscreenControl={true}
                 style={{ width: "100%", height: "100%" }}
-                mapTypeId="roadmap"
-                options={{
-                  styles: darkMapStyles,
-                }}
               >
-                {/* Hospital markers */}
-                {hospitals.map((hospital) => {
-                  const color = getHospitalColor(hospital);
-                  return (
-                    <AdvancedMarker
-                      key={hospital.id}
-                      position={{
-                        lat: hospital.latitude,
-                        lng: hospital.longitude,
-                      }}
-                      onClick={() => setSelectedHospital(hospital)}
-                      title={hospital.name}
-                    >
-                      <div
-                        style={{
-                          width: "16px",
-                          height: "16px",
-                          borderRadius: "50%",
-                          backgroundColor: color,
-                          border: "2px solid white",
-                          cursor: "pointer",
-                        }}
-                      />
-                    </AdvancedMarker>
-                  );
-                })}
-
-                {/* Animated ambulance markers */}
-                {Array.from(ambulanceStates.values()).map((ambulanceState) => (
-                  <AnimatedAmbulance
-                    key={ambulanceState.id}
-                    ambulanceState={ambulanceState}
-                  />
-                ))}
-
-                {/* Hospital info window */}
-                {selectedHospital && (
-                  <InfoWindow
-                    position={{
-                      lat: selectedHospital.latitude,
-                      lng: selectedHospital.longitude,
-                    }}
-                    onCloseClick={() => setSelectedHospital(null)}
-                  >
-                    <div className="p-2 max-w-[300px] bg-gray-800 text-gray-100">
-                      <h3 className="m-0 mb-3 text-gray-100 text-lg font-semibold">
-                        {selectedHospital.name}
-                      </h3>
-                      <p className="my-2 text-gray-300 text-sm leading-relaxed">
-                        <strong className="text-gray-200">City:</strong>{" "}
-                        {selectedHospital.city || "Unknown"}
-                      </p>
-                      <p className="my-2 text-gray-300 text-sm leading-relaxed">
-                        <strong className="text-gray-200">Type:</strong>{" "}
-                        {selectedHospital.type}
-                      </p>
-                      <p className="my-2 text-gray-300 text-sm leading-relaxed">
-                        <strong className="text-gray-200">Beds:</strong>{" "}
-                        {selectedHospital.total_beds}
-                      </p>
-                      <p className="my-2 text-gray-300 text-sm leading-relaxed">
-                        <strong className="text-gray-200">
-                          Emergency Services:
-                        </strong>{" "}
-                        {selectedHospital.has_emergency ? "Yes" : "No"}
-                      </p>
-                      {selectedHospital.rating && (
-                        <p className="my-2 text-gray-300 text-sm leading-relaxed">
-                          <strong className="text-gray-200">Rating:</strong>{" "}
-                          {selectedHospital.rating} / 5
-                        </p>
-                      )}
-                    </div>
-                  </InfoWindow>
-                )}
+                <DarkMapContent
+                  hospitals={hospitals}
+                  selectedHospital={selectedHospital}
+                  setSelectedHospital={setSelectedHospital}
+                  ambulanceStates={ambulanceStates}
+                />
               </Map>
             </div>
 

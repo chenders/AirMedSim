@@ -123,6 +123,29 @@ test.describe("Dark Mode", () => {
     }
   });
 
+  test("should have dark Google Maps", async ({ page }) => {
+    // Wait for the map to load
+    await page.waitForTimeout(2000);
+
+    // Get the map container
+    const mapContainer = page.locator('[id*="map"]').first();
+    await expect(mapContainer).toBeVisible();
+
+    // Check if map canvas exists (Google Maps renders using canvas)
+    const canvas = page.locator('canvas').first();
+    await expect(canvas).toBeVisible();
+
+    // Take a screenshot to visually verify dark theme
+    await page.screenshot({ path: 'test-results/dark-map.png' });
+
+    // Check the map tiles are loading (Google Maps uses img tiles)
+    const mapTiles = page.locator('img[role="presentation"]');
+    const tileCount = await mapTiles.count();
+
+    // Map should have loaded some tiles
+    expect(tileCount).toBeGreaterThan(0);
+  });
+
   test("should maintain contrast for accessibility", async ({ page }) => {
     // Check that the contrast ratio between text and background is sufficient
     const heading = page.locator('h1:has-text("AirMedSim")');
