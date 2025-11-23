@@ -123,7 +123,10 @@ export function Map({
         mapTypeControl={false}
         fullscreenControl={true}
         style={{ width: "100%", height: "100%" }}
-        styles={darkMapStyles}
+        mapTypeId="roadmap"
+        options={{
+          styles: darkMapStyles,
+        }}
       >
         {hospitals.map((hospital) => {
           const color = getHospitalColor(hospital);

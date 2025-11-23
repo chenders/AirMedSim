@@ -214,7 +214,10 @@ export function SimulationViewer({
                 mapTypeControl={false}
                 fullscreenControl={true}
                 style={{ width: "100%", height: "100%" }}
-                styles={darkMapStyles}
+                mapTypeId="roadmap"
+                options={{
+                  styles: darkMapStyles,
+                }}
               >
                 {/* Hospital markers */}
                 {hospitals.map((hospital) => {
