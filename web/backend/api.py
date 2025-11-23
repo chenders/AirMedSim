@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pathlib import Path
+import asyncio
 import json
 import logging
 import os
@@ -692,9 +693,12 @@ async def run_simulation(
             f"Starting simulation: config={config_name}, strategy={dispatch_strategy}"
         )
 
-        # Run simulation
+        # Run simulation in executor to avoid blocking async event loop
         strategy = DispatchStrategy(dispatch_strategy)
-        metrics = run_multi_hospital_simulation(config, hospitals, strategy)
+        loop = asyncio.get_running_loop()
+        metrics = await loop.run_in_executor(
+            None, run_multi_hospital_simulation, config, hospitals, strategy
+        )
 
         logger.info(
             f"Simulation completed: {metrics.completed_transfers} transfers, "
