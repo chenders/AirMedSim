@@ -2,7 +2,6 @@
 Tests for weather module.
 """
 
-import pytest
 from datetime import datetime, timezone
 from unittest.mock import Mock, patch
 
@@ -330,11 +329,11 @@ class TestNOAAWeatherClient:
         client = NOAAWeatherClient(cache_duration_seconds=600)
 
         # First call - should hit API
-        _conditions1 = client.get_weather(46.5, -112.0)
+        client.get_weather(46.5, -112.0)
         assert mock_get.call_count == 2
 
         # Second call - should use cache
-        _conditions2 = client.get_weather(46.5, -112.0)
+        client.get_weather(46.5, -112.0)
         assert mock_get.call_count == 2  # No additional calls
 
     def test_cache_clearing(self):

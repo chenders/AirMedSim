@@ -50,6 +50,27 @@ class WeatherConditions:
     wind_gust: float | None = None  # m/s
     wind_direction: float | None = None  # degrees
 
+    @property
+    def temperature_f(self) -> float | None:
+        """Temperature in Fahrenheit (convenience property)."""
+        if self.temperature is None:
+            return None
+        return self.temperature * 9 / 5 + 32
+
+    @property
+    def visibility_miles(self) -> float | None:
+        """Visibility in statute miles (convenience property)."""
+        if self.visibility is None:
+            return None
+        return self.visibility / 1609.34
+
+    @property
+    def wind_speed_mph(self) -> float | None:
+        """Wind speed in mph (convenience property)."""
+        if self.wind_speed is None:
+            return None
+        return self.wind_speed * 2.237
+
     def is_icing_conditions(self) -> bool:
         """
         Check if icing conditions exist.

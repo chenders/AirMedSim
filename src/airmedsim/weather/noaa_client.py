@@ -258,6 +258,23 @@ class NOAAWeatherClient:
         # Default to rain if we have precipitation but can't determine type
         return PrecipitationType.RAIN if has_precip else PrecipitationType.NONE
 
+    def get_current_weather(
+        self, latitude: float, longitude: float
+    ) -> WeatherConditions | None:
+        """
+        Get current weather conditions for a location (convenience method).
+
+        This is an alias for get_weather() with timestamp=None (current time).
+
+        Args:
+            latitude: Latitude in decimal degrees
+            longitude: Longitude in decimal degrees
+
+        Returns:
+            WeatherConditions object or None if data unavailable
+        """
+        return self.get_weather(latitude, longitude, timestamp=None)
+
     def clear_cache(self) -> None:
         """Clear the weather data cache."""
         self._cache.clear()

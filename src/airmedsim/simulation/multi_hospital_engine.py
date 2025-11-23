@@ -28,6 +28,7 @@ from airmedsim.simulation.dispatch import (
     DispatchAlgorithm,
 )
 from airmedsim.simulation.engine import SimulationMetrics
+from airmedsim.weather import NOAAWeatherClient, WeatherConditions, WeatherImpact
 
 
 @dataclass
@@ -82,9 +83,14 @@ class MultiHospitalSimulation:
         # Services
         self.routing: RoutingService = None
         self.dispatcher: DispatchAlgorithm = None
+        self.weather: Optional[NOAAWeatherClient] = None
 
         # Transfer origins (will be configured from config or generated)
         self.transfer_origins: List[TransferOrigin] = []
+
+        # Weather tracking
+        self.current_weather: Optional[WeatherConditions] = None
+        self.weather_impacts: Dict[str, WeatherImpact] = {}
 
     def setup(self):
         """Set up simulation environment and resources."""
@@ -105,6 +111,30 @@ class MultiHospitalSimulation:
 
         # Set up dispatch algorithm
         self.dispatcher = get_dispatch_algorithm(self.dispatch_strategy)
+
+        # Set up weather service (optional - only if enabled in config)
+        if hasattr(self.config, "weather") and getattr(
+            self.config.weather, "enabled", False
+        ):
+            self.weather = NOAAWeatherClient()
+            # Initialize with current weather for the simulation region
+            # Use first hospital location as reference point
+            if self.hospitals:
+                ref_location = self.hospitals[0].location
+                try:
+                    self.current_weather = self.weather.get_weather(
+                        ref_location.latitude, ref_location.longitude
+                    )
+                    # Calculate weather impacts for all locations
+                    for hospital in self.hospitals:
+                        impact = WeatherImpact.from_conditions(self.current_weather)
+                        self.weather_impacts[hospital.id] = impact
+                except Exception as e:
+                    print(
+                        f"Warning: Could not fetch weather data: {e}. "
+                        "Running simulation without weather effects."
+                    )
+                    self.weather = None
 
         # Create ambulances
         self.ambulances = []
@@ -192,6 +222,47 @@ class MultiHospitalSimulation:
 
         return Patient(priority=priority, condition=condition)
 
+    def can_air_ambulance_operate(self, ambulance: Ambulance) -> bool:
+        """
+        Check if air ambulance can operate under current weather conditions.
+
+        Args:
+            ambulance: Ambulance to check
+
+        Returns:
+            True if can operate (or if weather not enabled), False otherwise
+        """
+        if ambulance.transport_mode != TransportMode.AIR:
+            return True  # Ground ambulances not affected by air restrictions
+
+        if not self.weather or not self.current_weather:
+            return True  # Weather not enabled or unavailable
+
+        impact = WeatherImpact.from_conditions(self.current_weather)
+        return not impact.air_ambulance_restricted
+
+    def apply_weather_travel_multiplier(
+        self, base_duration_minutes: float, ambulance: Ambulance
+    ) -> float:
+        """
+        Apply weather-based travel time multiplier.
+
+        Args:
+            base_duration_minutes: Base travel duration
+            ambulance: Ambulance being used
+
+        Returns:
+            Adjusted duration in minutes
+        """
+        if not self.weather or not self.current_weather:
+            return base_duration_minutes  # No weather effects
+
+        if ambulance.transport_mode == TransportMode.AIR:
+            return base_duration_minutes  # Air travel not affected by ground conditions
+
+        impact = WeatherImpact.from_conditions(self.current_weather)
+        return base_duration_minutes * impact.ground_travel_multiplier
+
     def patient_arrival_process(self, origin: TransferOrigin):
         """
         Generator for patient arrivals from a specific origin.
@@ -258,11 +329,12 @@ class MultiHospitalSimulation:
         transfer.destination_hospital = destination
 
         # Step 2: Select ambulance
-        # Get available ambulances (not currently in use)
+        # Get available ambulances (not currently in use and can operate in weather)
         available_ambulances = [
             amb
             for amb in self.ambulances
             if self.ambulance_resources[amb.id].count == 0
+            and self.can_air_ambulance_operate(amb)
         ]
 
         ambulance = self.dispatcher.select_ambulance(
@@ -300,25 +372,40 @@ class MultiHospitalSimulation:
                 origin.location, destination.location, speed_mph=ambulance.speed_mph
             )
 
-            self.metrics.record_event(
-                "ambulance_dispatched",
-                timestamp=dispatch_time,
-                transfer_id=transfer.id,
-                ambulance_id=ambulance.id,
-                origin=origin.id
-                or origin.name,  # Use ID if available, fallback to name
-                destination=destination.id,  # Hospital ID for database foreign key
-                origin_name=origin.name,  # Keep name for display purposes
-                destination_name=destination.name,  # Keep name for display purposes
-                origin_lat=origin.location.latitude,
-                origin_lng=origin.location.longitude,
-                destination_lat=destination.location.latitude,
-                destination_lng=destination.location.longitude,
-                route_geometry=route_to_dest.geometry
+            # Build event data
+            event_data = {
+                "timestamp": dispatch_time,
+                "transfer_id": transfer.id,
+                "ambulance_id": ambulance.id,
+                "origin": origin.id or origin.name,
+                "destination": destination.id,
+                "origin_name": origin.name,
+                "destination_name": destination.name,
+                "origin_lat": origin.location.latitude,
+                "origin_lng": origin.location.longitude,
+                "destination_lat": destination.location.latitude,
+                "destination_lng": destination.location.longitude,
+                "route_geometry": route_to_dest.geometry
                 if hasattr(route_to_dest, "geometry")
                 else None,
-                wait_time=wait_time,
-            )
+                "wait_time": wait_time,
+            }
+
+            # Add weather information if available
+            if self.current_weather:
+                impact = WeatherImpact.from_conditions(self.current_weather)
+                event_data.update(
+                    {
+                        "weather_temp_f": self.current_weather.temperature_f,
+                        "weather_precipitation": self.current_weather.precipitation_type.value
+                        if self.current_weather.precipitation_type
+                        else None,
+                        "weather_travel_multiplier": impact.ground_travel_multiplier,
+                        "weather_air_available": not impact.air_ambulance_restricted,
+                    }
+                )
+
+            self.metrics.record_event("ambulance_dispatched", **event_data)
 
             # Dispatch delay
             dispatch_delay = max(
@@ -336,7 +423,11 @@ class MultiHospitalSimulation:
                 origin.location,
                 speed_mph=ambulance.speed_mph,
             )
-            yield self.env.timeout(route_to_origin.duration_minutes)
+            # Apply weather multiplier to travel time
+            travel_time_to_origin = self.apply_weather_travel_multiplier(
+                route_to_origin.duration_minutes, ambulance
+            )
+            yield self.env.timeout(travel_time_to_origin)
 
             # Arrive at origin
             arrival_origin_time = self.env.now
@@ -358,7 +449,11 @@ class MultiHospitalSimulation:
             transfer.update_state(TransferState.IN_TRANSIT, departure_time)
 
             # Travel to destination (using route_to_dest calculated earlier)
-            yield self.env.timeout(route_to_dest.duration_minutes)
+            # Apply weather multiplier to travel time
+            travel_time_to_dest = self.apply_weather_travel_multiplier(
+                route_to_dest.duration_minutes, ambulance
+            )
+            yield self.env.timeout(travel_time_to_dest)
 
             # Arrive at destination
             arrival_dest_time = self.env.now
@@ -416,7 +511,11 @@ class MultiHospitalSimulation:
                 ambulance.base_location,
                 speed_mph=ambulance.speed_mph,
             )
-            yield self.env.timeout(return_route.duration_minutes)
+            # Apply weather multiplier to return travel time
+            return_travel_time = self.apply_weather_travel_multiplier(
+                return_route.duration_minutes, ambulance
+            )
+            yield self.env.timeout(return_travel_time)
             ambulance.current_location = ambulance.base_location
 
             # Ambulance now released automatically by context manager
