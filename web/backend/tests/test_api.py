@@ -905,6 +905,7 @@ class TestTimestampUnits:
     def test_simulation_results_timestamps_reasonable(self, client, mock_database):
         """Test that simulation result timestamps are in reasonable hour ranges"""
         # Mock a 168-hour (1 week) simulation
+        # Target: total transfer time < 4 hours (call-to-dispatch < 10 min, transport < 2 hours)
         mock_results = [
             {
                 "run_id": 1,
@@ -912,10 +913,10 @@ class TestTimestampUnits:
                 "duration_hours": 168,
                 "total_requests": 50,
                 "completed_transfers": 48,
-                "avg_wait_time_minutes": 25.5,  # Column name says minutes but stores hours
-                "avg_transport_time_minutes": 4.2,  # Column name says minutes but stores hours
-                "median_wait_time_minutes": 18.3,
-                "median_transport_time_minutes": 3.8,
+                "avg_wait_time_minutes": 0.5,  # 30 minutes average wait time
+                "avg_transport_time_minutes": 1.5,  # 90 minutes average transport time
+                "median_wait_time_minutes": 0.3,  # 18 minutes median wait time
+                "median_transport_time_minutes": 1.2,  # 72 minutes median transport time
             }
         ]
 

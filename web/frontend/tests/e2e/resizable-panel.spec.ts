@@ -14,9 +14,9 @@ test.describe('ResizablePanel Width Control', () => {
     // Clear localStorage to start fresh
     await page.evaluate(() => localStorage.clear());
 
-    // Run simulation to get to viewer
-    const runButton = page.getByRole('button', { name: /run simulation/i });
-    await runButton.click();
+    // Load simulation to get to viewer
+    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    await loadButton.click();
 
     // Wait for simulation viewer
     await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });

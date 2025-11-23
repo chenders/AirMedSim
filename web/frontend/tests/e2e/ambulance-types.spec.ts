@@ -40,8 +40,8 @@ test.describe('Ambulance Types Visualization', () => {
 
   test('should run simulation with multiple ambulance types', async ({ page }) => {
     // Trigger a simulation run
-    const runButton = page.getByRole('button', { name: /run simulation/i });
-    await runButton.click();
+    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    await loadButton.click();
 
     // Wait for simulation to complete
     await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
@@ -52,9 +52,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should display different ambulance icons based on vehicle type', async ({ page }) => {
-    // Run simulation
-    const runButton = page.getByRole('button', { name: /run simulation/i });
-    await runButton.click();
+    // Load simulation
+    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    await loadButton.click();
 
     // Wait for simulation viewer
     await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
@@ -83,9 +83,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should show vehicle type in ambulance tooltip', async ({ page }) => {
-    // Run simulation
-    const runButton = page.getByRole('button', { name: /run simulation/i });
-    await runButton.click();
+    // Load simulation
+    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    await loadButton.click();
 
     // Wait for simulation viewer
     await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
@@ -119,9 +119,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should display air ambulance with helicopter icon', async ({ page }) => {
-    // Run simulation
-    const runButton = page.getByRole('button', { name: /run simulation/i });
-    await runButton.click();
+    // Load simulation
+    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    await loadButton.click();
 
     // Wait for simulation viewer
     await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
@@ -139,9 +139,9 @@ test.describe('Ambulance Types Visualization', () => {
   });
 
   test('should display ground ambulances with appropriate labels', async ({ page }) => {
-    // Run simulation
-    const runButton = page.getByRole('button', { name: /run simulation/i });
-    await runButton.click();
+    // Load simulation
+    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    await loadButton.click();
 
     // Wait for simulation viewer
     await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
@@ -170,9 +170,9 @@ test.describe('Ambulance Type Icon Differentiation', () => {
     await page.goto('http://localhost:5173');
     await page.waitForLoadState('networkidle');
 
-    // Run simulation
-    const runButton = page.getByRole('button', { name: /run simulation/i });
-    await runButton.click();
+    // Load simulation
+    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    await loadButton.click();
 
     // Wait for viewer
     await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });

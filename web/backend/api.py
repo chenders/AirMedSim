@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pathlib import Path
 import json
+import logging
 import os
 import sys
 
@@ -30,6 +31,9 @@ from middleware import RequestIDMiddleware, RequestLoggingMiddleware
 
 # Configure structured logging before app initialization
 configure_logging_from_env()
+
+# Module-level logger (more efficient than creating in each function)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="AirMedSim API", version="1.0.0")
 
@@ -63,9 +67,6 @@ app.add_middleware(
 async def startup_event():
     """Initialize database connection and sync hospital data on startup."""
     global db
-    import logging
-
-    logger = logging.getLogger(__name__)
 
     try:
         # Initialize database
@@ -224,10 +225,6 @@ async def create_config(request: dict):
     Args:
         request: Dict with 'name', 'config', optional 'description'
     """
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     try:
         name = request.get("name")
         config = request.get("config")
@@ -282,10 +279,6 @@ async def get_config_by_name(config_name: str):
     Args:
         config_name: Name of the configuration
     """
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     if db is None:
         raise HTTPException(status_code=503, detail="Database not initialized")
 
@@ -316,10 +309,6 @@ async def update_config(config_name: str, request: dict):
         config_name: Name of the configuration to update
         request: Dict with 'config', optional 'description'
     """
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     try:
         config = request.get("config")
         description = request.get("description")
@@ -352,10 +341,6 @@ async def delete_config(config_name: str):
     Args:
         config_name: Name of the configuration to delete
     """
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     if db is None:
         raise HTTPException(status_code=503, detail="Database not initialized")
 
@@ -377,10 +362,6 @@ async def get_config(config_name: str = "montana_simulation"):
     Args:
         config_name: Name of config
     """
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     if db is None:
         raise HTTPException(status_code=503, detail="Database not initialized")
 
@@ -562,10 +543,6 @@ async def run_simulation(
     Returns:
         Simulation results including all events, metrics, and run ID if saved
     """
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     if db is None:
         raise HTTPException(status_code=503, detail="Database not initialized")
 
