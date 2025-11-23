@@ -573,12 +573,12 @@ async def run_simulation(
                     )
 
                     if is_test_mode:
-                        # Fast test mode: 10-minute simulation, no warm-up, 1 replication
-                        duration_hours = 0.167  # 10 minutes
+                        # Fast test mode: 30-second simulation, no warm-up, 1 replication
+                        duration_hours = 0.0083  # 30 seconds (~0.5 minutes)
                         warm_up_hours = 0
                         replications = 1
                         logger.info(
-                            "Running in TEST MODE - using accelerated simulation parameters"
+                            "Running in TEST MODE - using accelerated simulation parameters (30s duration)"
                         )
                     else:
                         # Normal mode: use config values
@@ -661,9 +661,9 @@ async def run_simulation(
             )
             if is_test_mode:
                 logger.info(
-                    "Running in TEST MODE - using accelerated simulation parameters"
+                    "Running in TEST MODE - using accelerated simulation parameters (30s duration)"
                 )
-                config.simulation.duration_hours = 0.167  # 10 minutes
+                config.simulation.duration_hours = 0.0083  # 30 seconds (~0.5 minutes)
                 config.simulation.warm_up_hours = 0
                 config.simulation.replications = 1
 
