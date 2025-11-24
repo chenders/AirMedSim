@@ -96,10 +96,10 @@ async def precompute_matrix(
             # Get route
             route = router.get_route(from_loc, to_loc)
 
-            # Store route geometry if available
+            # Store route geometry if available (already in GeoJSON format from OSRM)
             route_geometry = None
             if hasattr(route, "geometry") and route.geometry:
-                route_geometry = {"type": "LineString", "coordinates": route.geometry}
+                route_geometry = route.geometry
 
             # Add to batch
             batch.append(
