@@ -3,22 +3,25 @@
  * Tests visual differentiation and vehicle type display
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
-test.describe.skip('Ambulance Types Visualization', () => {
-  // TODO: All tests in this file are skipped due to simulation timeout issues in CI
-  // The simulations take longer than expected in CI environment
-  // Need to investigate root cause before re-enabling
+test.describe("Ambulance Types Visualization", () => {
+  // CI mode is enabled in backend (api.py) when CI=true environment variable is set
+  // This reduces simulation duration to 30 seconds for faster test execution
 
   test.beforeEach(async ({ page }) => {
     // Navigate to app
-    await page.goto('http://localhost:5173');
-    await page.waitForLoadState('networkidle');
+    await page.goto("http://localhost:5173");
+    await page.waitForLoadState("networkidle");
   });
 
-  test('should display ambulance types in config endpoint', async ({ page }) => {
+  test("should display ambulance types in config endpoint", async ({
+    page,
+  }) => {
     // Call the config API to verify ambulance types are configured
-    const response = await page.request.get('http://localhost:8000/api/config?config_name=montana_simulation');
+    const response = await page.request.get(
+      "http://localhost:8000/api/config?config_name=montana_simulation",
+    );
     expect(response.ok()).toBeTruthy();
 
     const config = await response.json();
@@ -29,48 +32,58 @@ test.describe.skip('Ambulance Types Visualization', () => {
 
     // Check for different vehicle types
     const types = ambulances.map((amb: any) => amb.transport_mode);
-    expect(types).toContain('GROUND_BLS');
-    expect(types).toContain('GROUND_ALS');
-    expect(types).toContain('GROUND_CCT');
-    expect(types).toContain('AIR');
+    expect(types).toContain("GROUND_BLS");
+    expect(types).toContain("GROUND_ALS");
+    expect(types).toContain("GROUND_CCT");
+    expect(types).toContain("AIR");
 
     // Check air ambulances have range
-    const airAmbulances = ambulances.filter((amb: any) => amb.transport_mode === 'AIR');
+    const airAmbulances = ambulances.filter(
+      (amb: any) => amb.transport_mode === "AIR",
+    );
     expect(airAmbulances.length).toBe(2);
     airAmbulances.forEach((amb: any) => {
       expect(amb.max_range_miles).toBe(175.0);
     });
   });
 
-  test('should run simulation with multiple ambulance types', async ({ page }) => {
+  test("should run simulation with multiple ambulance types", async ({
+    page,
+  }) => {
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Trigger a simulation run
-    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    const loadButton = page.getByRole("button", { name: /load simulation/i });
     await loadButton.click();
 
     // Wait for simulation to complete
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Verify simulation viewer is displayed
-    const viewer = page.getByTestId('simulation-viewer');
+    const viewer = page.getByTestId("simulation-viewer");
     await expect(viewer).toBeVisible();
   });
 
-  test('should display different ambulance icons based on vehicle type', async ({ page }) => {
+  test("should display different ambulance icons based on vehicle type", async ({
+    page,
+  }) => {
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    const loadButton = page.getByRole("button", { name: /load simulation/i });
     await loadButton.click();
 
     // Wait for simulation viewer
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Start playback
-    const playButton = page.getByRole('button', { name: /play/i });
+    const playButton = page.getByRole("button", { name: /play/i });
     await playButton.click();
 
     // Wait a bit for ambulances to appear
@@ -86,25 +99,27 @@ test.describe.skip('Ambulance Types Visualization', () => {
 
     // Check that at least one marker has vehicle type in title
     const firstMarker = markers.first();
-    const title = await firstMarker.getAttribute('title');
+    const title = await firstMarker.getAttribute("title");
 
     // Title should include vehicle type like "AMB001 (Ground ALS)" or "AIR001 (Air Ambulance)"
     expect(title).toMatch(/(Ground|Air)/);
   });
 
-  test('should show vehicle type in ambulance tooltip', async ({ page }) => {
+  test("should show vehicle type in ambulance tooltip", async ({ page }) => {
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    const loadButton = page.getByRole("button", { name: /load simulation/i });
     await loadButton.click();
 
     // Wait for simulation viewer
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Start playback
-    const playButton = page.getByRole('button', { name: /play/i });
+    const playButton = page.getByRole("button", { name: /play/i });
     await playButton.click();
 
     // Wait for ambulances
@@ -112,58 +127,66 @@ test.describe.skip('Ambulance Types Visualization', () => {
 
     // Find ambulance markers
     const markers = page.locator('[title*="AMB"]');
-    if (await markers.count() > 0) {
+    if ((await markers.count()) > 0) {
       // Hover over first ambulance
       await markers.first().hover();
 
       // Check title attribute contains vehicle type
-      const title = await markers.first().getAttribute('title');
+      const title = await markers.first().getAttribute("title");
       expect(title).toBeTruthy();
 
       // Should contain one of the vehicle types
       const hasVehicleType =
-        title?.includes('Ground BLS') ||
-        title?.includes('Ground ALS') ||
-        title?.includes('Ground CCT') ||
-        title?.includes('Air Ambulance');
+        title?.includes("Ground BLS") ||
+        title?.includes("Ground ALS") ||
+        title?.includes("Ground CCT") ||
+        title?.includes("Air Ambulance");
 
       expect(hasVehicleType).toBeTruthy();
     }
   });
 
-  test('should display air ambulance with helicopter icon', async ({ page }) => {
+  test("should display air ambulance with helicopter icon", async ({
+    page,
+  }) => {
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    const loadButton = page.getByRole("button", { name: /load simulation/i });
     await loadButton.click();
 
     // Wait for simulation viewer
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Look for air ambulance markers (AIR001 or AIR002)
     const airMarkers = page.locator('[title*="AIR0"]');
 
     // If air ambulances exist in the view
-    if (await airMarkers.count() > 0) {
-      const title = await airMarkers.first().getAttribute('title');
+    if ((await airMarkers.count()) > 0) {
+      const title = await airMarkers.first().getAttribute("title");
 
       // Should identify as Air Ambulance
-      expect(title).toContain('Air Ambulance');
+      expect(title).toContain("Air Ambulance");
     }
   });
 
-  test('should display ground ambulances with appropriate labels', async ({ page }) => {
+  test("should display ground ambulances with appropriate labels", async ({
+    page,
+  }) => {
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    const loadButton = page.getByRole("button", { name: /load simulation/i });
     await loadButton.click();
 
     // Wait for simulation viewer
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Check for different ground ambulance types
     const blsMarkers = page.locator('[title*="Ground BLS"]');
@@ -172,34 +195,38 @@ test.describe.skip('Ambulance Types Visualization', () => {
 
     // At least one type should be visible (might be at base, not active)
     const totalGroundAmbulances =
-      await blsMarkers.count() +
-      await alsMarkers.count() +
-      await cctMarkers.count();
+      (await blsMarkers.count()) +
+      (await alsMarkers.count()) +
+      (await cctMarkers.count());
 
     // We have 5 ground ambulances total in config
     expect(totalGroundAmbulances).toBeGreaterThanOrEqual(0);
   });
 });
 
-test.describe.skip('Ambulance Type Icon Differentiation', () => {
+test.describe.skip("Ambulance Type Icon Differentiation", () => {
   // TODO: All tests in this file are skipped due to simulation timeout issues in CI
 
-  test('should use different icons for air vs ground ambulances', async ({ page }) => {
+  test("should use different icons for air vs ground ambulances", async ({
+    page,
+  }) => {
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // This test verifies the icon logic by checking the component behavior
     // In a real scenario with running simulation, we'd verify visually
 
-    await page.goto('http://localhost:5173');
-    await page.waitForLoadState('networkidle');
+    await page.goto("http://localhost:5173");
+    await page.waitForLoadState("networkidle");
 
     // Load simulation
-    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    const loadButton = page.getByRole("button", { name: /load simulation/i });
     await loadButton.click();
 
     // Wait for viewer
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // The icons are rendered as emoji text content
     // We can verify the markers exist and have the expected structure
