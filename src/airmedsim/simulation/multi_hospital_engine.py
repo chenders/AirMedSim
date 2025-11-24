@@ -105,10 +105,17 @@ class MultiHospitalSimulation:
         # Initialize metrics
         self.metrics = SimulationMetrics()
 
-        # Set up routing service
+        # Set up routing service with time-of-day multipliers
+        time_of_day_multipliers = {}
+        if hasattr(self.config, "demand") and hasattr(
+            self.config.demand, "time_of_day_multipliers"
+        ):
+            time_of_day_multipliers = self.config.demand.time_of_day_multipliers
+
         self.routing = get_routing_service(
             osrm_host=self.config.routing.osrm_host,
             use_osrm=self.config.routing.method == "osrm",
+            time_of_day_multipliers=time_of_day_multipliers,
         )
 
         # Set up dispatch algorithm
@@ -371,7 +378,7 @@ class MultiHospitalSimulation:
 
             # Get route information for visualization (calculate once, use throughout)
             route_to_dest = self.routing.get_route(
-                origin.location, destination.location, speed_mph=ambulance.speed_mph
+                origin.location, destination.location, speed_mph=ambulance.speed_mph, simulation_time_minutes=self.env.now
             )
 
             # Build event data
@@ -426,6 +433,7 @@ class MultiHospitalSimulation:
                 ambulance.current_location,
                 origin.location,
                 speed_mph=ambulance.speed_mph,
+                simulation_time_minutes=self.env.now,
             )
             # Apply weather multiplier to travel time
             travel_time_to_origin = self.apply_weather_travel_multiplier(
@@ -514,6 +522,7 @@ class MultiHospitalSimulation:
                 destination.location,
                 ambulance.base_location,
                 speed_mph=ambulance.speed_mph,
+                simulation_time_minutes=self.env.now,
             )
             # Apply weather multiplier to return travel time
             return_travel_time = self.apply_weather_travel_multiplier(
