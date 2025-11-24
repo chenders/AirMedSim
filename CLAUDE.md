@@ -295,3 +295,4 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - Don't add or use psycopg2 unless you have verified that it's absolutely necessary, prefer using asyncpg
 - Don't add or use psycopg2 unless you have verified that it's absolutely necessary, prefer using asyncpg
 - When monitoring a CI run, please check its status at least once per minute
+- Always run tests locally before pushing to github
