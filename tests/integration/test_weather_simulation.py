@@ -342,7 +342,9 @@ class TestWeatherSimulationIntegration:
                 assert "weather_air_available" in event
 
                 # Verify values make sense
-                assert event["weather_temp_f"] == pytest.approx(55.4, abs=0.1)  # 13°C = 55.4°F
+                assert event["weather_temp_f"] == pytest.approx(
+                    55.4, abs=0.1
+                )  # 13°C = 55.4°F
                 assert event["weather_precipitation"] == "rain"
                 assert event["weather_travel_multiplier"] == 1.15  # Rain multiplier
                 assert (
