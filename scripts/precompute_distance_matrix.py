@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 import time
 import os
+import json
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from airmedsim.core.entities import Location
 from airmedsim.utils.routing import RoutingService
 from airmedsim.data.database import AirMedSimDatabase
+from sqlalchemy import text
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
@@ -151,6 +153,58 @@ async def precompute_matrix(
     return computed
 
 
+async def export_to_json(db: AirMedSimDatabase, output_path: str) -> int:
+    """
+    Export distance matrix from database to JSON file.
+
+    Args:
+        db: Database instance
+        output_path: Path to output JSON file
+
+    Returns:
+        Number of routes exported
+    """
+    logger.info("Exporting distance matrix to JSON...")
+
+    # Query all routes from database
+    query = """
+        SELECT from_hospital_id, to_hospital_id, distance_km,
+               duration_minutes, route_geometry
+        FROM distance_matrix
+        ORDER BY from_hospital_id, to_hospital_id
+    """
+
+    async with db.engine.begin() as conn:
+        result = await conn.execute(text(query))
+        rows = result.fetchall()
+
+    if not rows:
+        logger.warning("No routes found in database to export")
+        return 0
+
+    # Build nested dictionary structure: {from_id: {to_id: route_data}}
+    matrix = {}
+    for row in rows:
+        from_id = row[0]
+        to_id = row[1]
+
+        if from_id not in matrix:
+            matrix[from_id] = {}
+
+        matrix[from_id][to_id] = {
+            "distance_km": float(row[2]),
+            "duration_minutes": float(row[3]),
+            "geometry": row[4],  # Already in GeoJSON format
+        }
+
+    # Write to JSON file
+    with open(output_path, "w") as f:
+        json.dump(matrix, f, indent=2)
+
+    logger.info(f"Exported {len(rows)} routes to {output_path}")
+    return len(rows)
+
+
 async def main():
     """Main execution."""
     # Get database URL from environment
@@ -175,6 +229,13 @@ async def main():
         # Verify storage
         total = await db.get_distance_matrix_count()
         logger.info(f"Database now contains {total} precomputed routes")
+
+        # Export to JSON file for fast loading
+        json_path = (
+            Path(__file__).parent.parent / "data" / "distance_matrix.json"
+        )
+        exported = await export_to_json(db, str(json_path))
+        logger.info(f"Exported {exported} routes to {json_path}")
 
         await db.close()
         return 0
