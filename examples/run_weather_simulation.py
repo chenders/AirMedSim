@@ -117,15 +117,22 @@ def demonstrate_weather_effects():
             impact = WeatherImpact.from_conditions(current_weather)
 
             print(f"\nCurrent weather conditions:")
-            print(f"  Temperature: {current_weather.temperature_f:.1f}°F")
+            # Display weather conditions with None checks
+            temp = current_weather.temperature_f
+            temp_str = f"{temp:.1f}°F" if temp is not None else "N/A"
+            print(f"  Temperature: {temp_str}")
             print(
                 f"  Precipitation: {current_weather.precipitation_type.value if current_weather.precipitation_type else 'None'}"
             )
-            print(f"  Wind: {current_weather.wind_speed_mph:.1f} mph")
-            print(f"  Visibility: {current_weather.visibility_miles:.1f} miles")
+            wind = current_weather.wind_speed_mph
+            wind_str = f"{wind:.1f} mph" if wind is not None else "N/A"
+            print(f"  Wind: {wind_str}")
+            visibility = current_weather.visibility_miles
+            vis_str = f"{visibility:.1f} miles" if visibility is not None else "N/A"
+            print(f"  Visibility: {vis_str}")
             print(f"\nWeather impacts:")
             print(f"  Ground travel multiplier: {impact.ground_travel_multiplier:.2f}x")
-            print(f"  Air ambulance available: {impact.air_ambulance_available}")
+            print(f"  Air ambulance available: {not impact.air_ambulance_restricted}")
 
         metrics_with_weather = run_multi_hospital_simulation(
             config, hospitals, DispatchStrategy.CLOSEST_AVAILABLE

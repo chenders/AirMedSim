@@ -339,7 +339,12 @@ class TestNOAAWeatherClient:
     def test_cache_clearing(self):
         """Test cache clearing."""
         client = NOAAWeatherClient()
-        client._cache = {(46.5, -112.0): (datetime.now(timezone.utc), None)}
+        mock_conditions = WeatherConditions(
+            timestamp=datetime.now(timezone.utc),
+            latitude=46.5,
+            longitude=-112.0
+        )
+        client._cache = {(46.5, -112.0): (datetime.now(timezone.utc), mock_conditions)}
 
         assert len(client._cache) == 1
         client.clear_cache()

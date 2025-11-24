@@ -10,6 +10,7 @@ Most tests use mocked weather conditions and will always run.
 Tests in TestWeatherWithRealAPI require NOAA API and will be skipped if unavailable.
 """
 
+import copy
 import pytest
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -165,8 +166,8 @@ class TestWeatherSimulationIntegration:
             config_no_weather, test_hospitals, DispatchStrategy.CLOSEST_AVAILABLE
         )
 
-        # Run with weather
-        config_with_weather = minimal_config
+        # Run with weather - create independent copy to avoid mutation
+        config_with_weather = copy.deepcopy(minimal_config)
         config_with_weather.weather.enabled = True
         config_with_weather.simulation.duration_hours = 1.0  # 1 hour
         config_with_weather.transfer_origins[0][
@@ -314,7 +315,7 @@ class TestWeatherSimulationIntegration:
             timestamp=datetime.now(timezone.utc),
             latitude=46.5891,
             longitude=-112.0391,
-            temperature=13.0,  # 55°F in Celsius
+            temperature=13.0,  # 55.4°F in Celsius
             precipitation_probability=70.0,
             precipitation_type=PrecipitationType.RAIN,
             wind_speed=6.7,  # 15 mph in m/s
@@ -341,7 +342,7 @@ class TestWeatherSimulationIntegration:
                 assert "weather_air_available" in event
 
                 # Verify values make sense
-                assert event["weather_temp_f"] == 55.0  # 13°C = 55°F
+                assert event["weather_temp_f"] == pytest.approx(55.4, abs=0.1)  # 13°C = 55.4°F
                 assert event["weather_precipitation"] == "rain"
                 assert event["weather_travel_multiplier"] == 1.15  # Rain multiplier
                 assert (

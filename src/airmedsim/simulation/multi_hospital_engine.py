@@ -5,10 +5,12 @@ Enhanced simulation engine that coordinates patient transfers across
 multiple hospitals with realistic routing and dispatch algorithms.
 """
 
+import logging
 import simpy
 import numpy as np
-from typing import List, Dict, Optional
 from dataclasses import dataclass
+
+logger = logging.getLogger(__name__)
 
 from airmedsim.core.entities import (
     Patient,
@@ -37,7 +39,7 @@ class TransferOrigin:
 
     location: Location
     name: str
-    id: Optional[str] = None  # CMS ID or other identifier
+    id: str | None = None  # CMS ID or other identifier
     arrival_rate_per_hour: float = 0.5  # Lower rate for individual origins
 
 
@@ -56,7 +58,7 @@ class MultiHospitalSimulation:
     def __init__(
         self,
         config: Config,
-        hospitals: List[Hospital],
+        hospitals: list[Hospital],
         dispatch_strategy: DispatchStrategy = DispatchStrategy.CLOSEST_AVAILABLE,
     ):
         """
@@ -77,20 +79,20 @@ class MultiHospitalSimulation:
         self.rng: np.random.Generator = None
 
         # Resources
-        self.ambulances: List[Ambulance] = []
-        self.ambulance_resources: Dict[str, simpy.Resource] = {}
+        self.ambulances: list[Ambulance] = []
+        self.ambulance_resources: dict[str, simpy.Resource] = {}
 
         # Services
         self.routing: RoutingService = None
         self.dispatcher: DispatchAlgorithm = None
-        self.weather: Optional[NOAAWeatherClient] = None
+        self.weather: NOAAWeatherClient | None = None
 
         # Transfer origins (will be configured from config or generated)
-        self.transfer_origins: List[TransferOrigin] = []
+        self.transfer_origins: list[TransferOrigin] = []
 
         # Weather tracking
-        self.current_weather: Optional[WeatherConditions] = None
-        self.weather_impacts: Dict[str, WeatherImpact] = {}
+        self.current_weather: WeatherConditions | None = None
+        self.weather_impacts: dict[str, WeatherImpact] = {}
 
     def setup(self):
         """Set up simulation environment and resources."""
@@ -130,8 +132,8 @@ class MultiHospitalSimulation:
                         impact = WeatherImpact.from_conditions(self.current_weather)
                         self.weather_impacts[hospital.id] = impact
                 except Exception as e:
-                    print(
-                        f"Warning: Could not fetch weather data: {e}. "
+                    logger.warning(
+                        f"Could not fetch weather data: {e}. "
                         "Running simulation without weather effects."
                     )
                     self.weather = None
@@ -396,7 +398,9 @@ class MultiHospitalSimulation:
                 impact = WeatherImpact.from_conditions(self.current_weather)
                 event_data.update(
                     {
-                        "weather_temp_f": self.current_weather.temperature_f,
+                        "weather_temp_f": self.current_weather.temperature_f
+                        if self.current_weather.temperature_f is not None
+                        else None,
                         "weather_precipitation": self.current_weather.precipitation_type.value
                         if self.current_weather.precipitation_type
                         else None,
@@ -538,7 +542,7 @@ class MultiHospitalSimulation:
 
 def run_multi_hospital_simulation(
     config: Config,
-    hospitals: List[Hospital],
+    hospitals: list[Hospital],
     dispatch_strategy: DispatchStrategy = DispatchStrategy.CLOSEST_AVAILABLE,
 ) -> SimulationMetrics:
     """
