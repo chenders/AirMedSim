@@ -13,6 +13,11 @@ test.describe("Ambulance Road Following", () => {
   // CI mode is enabled in backend (api.py) when CI=true environment variable is set
   // This reduces simulation duration to 5 minutes for faster test execution
 
+  // OSRM-dependent tests: These tests require OSRM routing server to be running.
+  // In CI, OSRM is not available (requires precomputed Montana OSM data), so skip these tests.
+  // To run locally: docker compose -f docker-compose.osrm.yml up
+  test.skip(!!process.env.CI, "OSRM not available in CI environment");
+
   test.beforeEach(async ({ page }) => {
     // Set longer timeout for simulation
     test.setTimeout(180000); // 3 minutes
