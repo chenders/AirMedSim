@@ -242,8 +242,9 @@ function App() {
                       data-testid="stat-value"
                     >
                       {
-                        hospitals.filter((h) => h.type === "Acute Care Hospitals")
-                          .length
+                        hospitals.filter(
+                          (h) => h.type === "Acute Care Hospitals",
+                        ).length
                       }
                     </span>
                     <span

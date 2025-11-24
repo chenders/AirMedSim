@@ -10,7 +10,6 @@ import type {
   Hospital,
   SimulationResults,
   Ambulance,
-  AmbulanceState,
 } from "../types";
 
 interface SimulationViewerProps {
@@ -276,7 +275,9 @@ export function SimulationViewer({
                       {selectedHospital.total_beds}
                     </p>
                     <p className="my-2 text-gray-300 text-sm leading-relaxed">
-                      <strong className="text-gray-200">Emergency Services:</strong>{" "}
+                      <strong className="text-gray-200">
+                        Emergency Services:
+                      </strong>{" "}
                       {selectedHospital.has_emergency ? "Yes" : "No"}
                     </p>
                     {selectedHospital.rating && (
@@ -306,10 +307,7 @@ export function SimulationViewer({
                   onSeek={seek}
                 />
 
-                <MetricsDashboard
-                  metrics={metrics}
-                  currentTime={currentTime}
-                />
+                <MetricsDashboard metrics={metrics} currentTime={currentTime} />
 
                 <EventsPanel events={events} currentTime={currentTime} />
               </div>
