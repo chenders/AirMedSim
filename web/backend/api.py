@@ -669,9 +669,14 @@ async def run_simulation(
                 # Override arrival rate to generate events in short simulation
                 # 1200 per hour * 0.00833 hours ≈ 10 transfers
                 config.demand.arrival_rate_per_hour = 1200.0
+
+                # Also override arrival rates for each transfer_origin
+                for origin in config.transfer_origins:
+                    origin["arrival_rate"] = 1200.0
+
                 logger.info(
                     "Running in TEST MODE - using accelerated simulation parameters "
-                    f"(30s duration, {config.demand.arrival_rate_per_hour} arrivals/hour)"
+                    f"(30s duration, 1200.0 arrivals/hour per origin)"
                 )
                 config.simulation.duration_hours = 0.0083  # 30 seconds (~0.5 minutes)
                 config.simulation.warm_up_hours = 0
