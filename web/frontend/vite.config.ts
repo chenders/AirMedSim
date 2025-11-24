@@ -6,6 +6,6 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
-    allowedHosts: ['airmed.maxandbramble.org'],
+    allowedHosts: ['airmed.maxandbramble.org', 'localhost', 'middledude'],
   },
 })
