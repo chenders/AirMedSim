@@ -6,11 +6,7 @@ import { AnimatedAmbulance } from "./AnimatedAmbulance";
 import { EventsPanel } from "./EventsPanel";
 import { ResizablePanel } from "./ResizablePanel";
 import { useSimulationPlayer } from "../hooks/useSimulationPlayer";
-import type {
-  Hospital,
-  SimulationResults,
-  Ambulance,
-} from "../types";
+import type { Hospital, SimulationResults, Ambulance } from "../types";
 
 interface SimulationViewerProps {
   results: SimulationResults;
