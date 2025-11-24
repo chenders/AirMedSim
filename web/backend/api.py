@@ -581,6 +581,8 @@ async def run_simulation(
                         replications = 1
                         # Override arrival rate to generate ~5 patient arrivals in 5 minutes
                         # 60 per hour * 0.0833 hours ≈ 5 transfers
+                        if "demand" not in config_dict:
+                            config_dict["demand"] = {}
                         config_dict["demand"]["arrival_rate_per_hour"] = 60.0
                         logger.info(
                             "Running in TEST MODE - using accelerated simulation parameters "
