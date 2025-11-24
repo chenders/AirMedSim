@@ -1,11 +1,5 @@
-import {
-  Map,
-  AdvancedMarker,
-  InfoWindow,
-  APIProvider,
-  useMap,
-} from "@vis.gl/react-google-maps";
-import { useState, useEffect } from "react";
+import { GoogleMap, Marker, InfoWindow } from "@react-google-maps/api";
+import { useState } from "react";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
 import { AnimatedAmbulance } from "./AnimatedAmbulance";
@@ -111,6 +105,20 @@ const darkMapStyles = [
   },
 ];
 
+const mapOptions: google.maps.MapOptions = {
+  disableDefaultUI: false,
+  zoomControl: true,
+  streetViewControl: false,
+  mapTypeControl: false,
+  fullscreenControl: true,
+  styles: darkMapStyles,
+};
+
+const containerStyle = {
+  width: "100%",
+  height: "100%",
+};
+
 /**
  * Determine marker color based on hospital type
  */
@@ -127,117 +135,18 @@ function getHospitalColor(hospital: Hospital): string {
 }
 
 /**
- * Inner component to apply dark theme using useMap hook
+ * Create a custom marker icon (colored circle with white border)
  */
-function DarkMapContent({
-  hospitals,
-  selectedHospital,
-  setSelectedHospital,
-  ambulanceStates,
-}: {
-  hospitals: Hospital[];
-  selectedHospital: Hospital | null;
-  setSelectedHospital: (hospital: Hospital | null) => void;
-  ambulanceStates: Map<string, AmbulanceState>;
-}) {
-  const map = useMap();
-
-  // Apply dark theme when map is ready
-  useEffect(() => {
-    if (map) {
-      // Apply dark styles immediately
-      map.setOptions({
-        styles: darkMapStyles,
-      });
-
-      // Also apply after a delay to override any cloud-based styles
-      const timeoutId = setTimeout(() => {
-        map.setOptions({
-          styles: darkMapStyles,
-        });
-      }, 100);
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [map]);
-
-  return (
-    <>
-      {/* Hospital markers */}
-      {hospitals.map((hospital) => {
-        const color = getHospitalColor(hospital);
-        return (
-          <AdvancedMarker
-            key={hospital.id}
-            position={{
-              lat: hospital.latitude,
-              lng: hospital.longitude,
-            }}
-            onClick={() => setSelectedHospital(hospital)}
-            title={hospital.name}
-          >
-            <div
-              style={{
-                width: "16px",
-                height: "16px",
-                borderRadius: "50%",
-                backgroundColor: color,
-                border: "2px solid white",
-                cursor: "pointer",
-              }}
-            />
-          </AdvancedMarker>
-        );
-      })}
-
-      {/* Animated ambulance markers */}
-      {Array.from(ambulanceStates.values()).map((ambulanceState) => (
-        <AnimatedAmbulance
-          key={ambulanceState.id}
-          ambulanceState={ambulanceState}
-        />
-      ))}
-
-      {/* Hospital info window */}
-      {selectedHospital && (
-        <InfoWindow
-          position={{
-            lat: selectedHospital.latitude,
-            lng: selectedHospital.longitude,
-          }}
-          onCloseClick={() => setSelectedHospital(null)}
-        >
-          <div className="p-2 max-w-[300px] bg-gray-800 text-gray-100">
-            <h3 className="m-0 mb-3 text-gray-100 text-lg font-semibold">
-              {selectedHospital.name}
-            </h3>
-            <p className="my-2 text-gray-300 text-sm leading-relaxed">
-              <strong className="text-gray-200">City:</strong>{" "}
-              {selectedHospital.city || "Unknown"}
-            </p>
-            <p className="my-2 text-gray-300 text-sm leading-relaxed">
-              <strong className="text-gray-200">Type:</strong>{" "}
-              {selectedHospital.type}
-            </p>
-            <p className="my-2 text-gray-300 text-sm leading-relaxed">
-              <strong className="text-gray-200">Beds:</strong>{" "}
-              {selectedHospital.total_beds}
-            </p>
-            <p className="my-2 text-gray-300 text-sm leading-relaxed">
-              <strong className="text-gray-200">Emergency Services:</strong>{" "}
-              {selectedHospital.has_emergency ? "Yes" : "No"}
-            </p>
-            {selectedHospital.rating && (
-              <p className="my-2 text-gray-300 text-sm leading-relaxed">
-                <strong className="text-gray-200">Rating:</strong>{" "}
-                {selectedHospital.rating} / 5
-              </p>
-            )}
-          </div>
-        </InfoWindow>
-      )}
-    </>
-  );
+function createMarkerIcon(color: string): google.maps.Icon {
+  return {
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
+      <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="10" cy="10" r="8" fill="${color}" stroke="white" stroke-width="2"/>
+      </svg>
+    `)}`,
+    scaledSize: new google.maps.Size(20, 20),
+    anchor: new google.maps.Point(10, 10),
+  };
 }
 
 /**
@@ -253,7 +162,6 @@ export function SimulationViewer({
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
     null,
   );
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
   const {
     isPlaying,
@@ -270,106 +178,145 @@ export function SimulationViewer({
     seek,
   } = useSimulationPlayer(results, ambulances);
 
-  if (!apiKey) {
-    return (
-      <div className="p-8 text-center bg-yellow-50 border border-yellow-400 rounded-lg m-8">
-        <p className="my-2 text-yellow-800">
-          Error: Google Maps API key not configured.
-        </p>
-        <p className="my-2 text-yellow-800">
-          Please add VITE_GOOGLE_MAPS_API_KEY to your .env.local file.
+  return (
+    <div
+      className="relative w-full h-screen flex flex-col bg-gray-900"
+      data-testid="simulation-viewer"
+    >
+      {onClose && (
+        <button
+          className="absolute top-4 right-4 z-[1000] w-10 h-10 rounded-full border-none bg-gray-800/90 text-white text-2xl cursor-pointer flex items-center justify-center transition-all duration-200 ease-in-out shadow-lg hover:bg-gray-700 hover:scale-110 md:w-9 md:h-9 md:text-xl md:top-3 md:right-3 border border-gray-600"
+          onClick={onClose}
+          title="Close simulation"
+          data-testid="close-simulation-button"
+        >
+          ✕
+        </button>
+      )}
+
+      <div
+        className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-8 py-6 shadow-lg border-b border-gray-700 md:px-4 md:py-4"
+        data-testid="simulation-header"
+      >
+        <h2 className="m-0 mb-2 text-[1.75rem] md:text-2xl">
+          Simulation Playback
+        </h2>
+        <p
+          className="m-0 text-[0.95rem] opacity-90 md:text-sm"
+          data-testid="simulation-summary"
+        >
+          {results.summary.total_requests} requests |{" "}
+          {results.summary.completed} completed
         </p>
       </div>
-    );
-  }
 
-  return (
-    <APIProvider apiKey={apiKey}>
-      <div
-        className="relative w-full h-screen flex flex-col bg-gray-900"
-        data-testid="simulation-viewer"
-      >
-        {onClose && (
-          <button
-            className="absolute top-4 right-4 z-[1000] w-10 h-10 rounded-full border-none bg-gray-800/90 text-white text-2xl cursor-pointer flex items-center justify-center transition-all duration-200 ease-in-out shadow-lg hover:bg-gray-700 hover:scale-110 md:w-9 md:h-9 md:text-xl md:top-3 md:right-3 border border-gray-600"
-            onClick={onClose}
-            title="Close simulation"
-            data-testid="close-simulation-button"
-          >
-            ✕
-          </button>
-        )}
-
-        <div
-          className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-8 py-6 shadow-lg border-b border-gray-700 md:px-4 md:py-4"
-          data-testid="simulation-header"
+      <div className="flex-1 overflow-hidden">
+        <ResizablePanel
+          defaultRightWidth={400}
+          minRightWidth={300}
+          maxRightWidth={800}
+          storageKey="simulation-viewer"
         >
-          <h2 className="m-0 mb-2 text-[1.75rem] md:text-2xl">
-            Simulation Playback
-          </h2>
-          <p
-            className="m-0 text-[0.95rem] opacity-90 md:text-sm"
-            data-testid="simulation-summary"
-          >
-            {results.summary.total_requests} requests |{" "}
-            {results.summary.completed} completed
-          </p>
-        </div>
+          <div className="overflow-hidden bg-gray-950 h-full">
+            <GoogleMap
+              mapContainerStyle={containerStyle}
+              center={MONTANA_CENTER}
+              zoom={DEFAULT_ZOOM}
+              options={mapOptions}
+            >
+              {/* Hospital markers */}
+              {hospitals.map((hospital) => {
+                const color = getHospitalColor(hospital);
+                const icon = createMarkerIcon(color);
+                return (
+                  <Marker
+                    key={hospital.id}
+                    position={{
+                      lat: hospital.latitude,
+                      lng: hospital.longitude,
+                    }}
+                    onClick={() => setSelectedHospital(hospital)}
+                    title={hospital.name}
+                    icon={icon}
+                  />
+                );
+              })}
 
-        <div className="flex-1 overflow-hidden">
-          <ResizablePanel
-            defaultRightWidth={400}
-            minRightWidth={300}
-            maxRightWidth={800}
-            storageKey="simulation-viewer"
-          >
-            <div className="overflow-hidden bg-gray-950 h-full">
-              <Map
-                defaultCenter={MONTANA_CENTER}
-                defaultZoom={DEFAULT_ZOOM}
-                disableDefaultUI={false}
-                zoomControl={true}
-                streetViewControl={false}
-                mapTypeControl={false}
-                fullscreenControl={true}
-                style={{ width: "100%", height: "100%" }}
-              >
-                <DarkMapContent
-                  hospitals={hospitals}
-                  selectedHospital={selectedHospital}
-                  setSelectedHospital={setSelectedHospital}
-                  ambulanceStates={ambulanceStates}
+              {/* Animated ambulance markers */}
+              {Array.from(ambulanceStates.values()).map((ambulanceState) => (
+                <AnimatedAmbulance
+                  key={ambulanceState.id}
+                  ambulanceState={ambulanceState}
                 />
-              </Map>
-            </div>
+              ))}
 
-            <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex-1 overflow-y-auto p-6 md:p-3 bg-gray-800 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
-                <div className="flex flex-col gap-6">
-                  <PlaybackControls
-                    isPlaying={isPlaying}
-                    currentTime={currentTime}
-                    totalDuration={totalDuration}
-                    speed={speed}
-                    onPlay={play}
-                    onPause={pause}
-                    onReset={reset}
-                    onSpeedChange={setSpeed}
-                    onSeek={seek}
-                  />
+              {/* Hospital info window */}
+              {selectedHospital && (
+                <InfoWindow
+                  position={{
+                    lat: selectedHospital.latitude,
+                    lng: selectedHospital.longitude,
+                  }}
+                  onCloseClick={() => setSelectedHospital(null)}
+                >
+                  <div className="p-2 max-w-[300px] bg-gray-800 text-gray-100">
+                    <h3 className="m-0 mb-3 text-gray-100 text-lg font-semibold">
+                      {selectedHospital.name}
+                    </h3>
+                    <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                      <strong className="text-gray-200">City:</strong>{" "}
+                      {selectedHospital.city || "Unknown"}
+                    </p>
+                    <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                      <strong className="text-gray-200">Type:</strong>{" "}
+                      {selectedHospital.type}
+                    </p>
+                    <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                      <strong className="text-gray-200">Beds:</strong>{" "}
+                      {selectedHospital.total_beds}
+                    </p>
+                    <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                      <strong className="text-gray-200">Emergency Services:</strong>{" "}
+                      {selectedHospital.has_emergency ? "Yes" : "No"}
+                    </p>
+                    {selectedHospital.rating && (
+                      <p className="my-2 text-gray-300 text-sm leading-relaxed">
+                        <strong className="text-gray-200">Rating:</strong>{" "}
+                        {selectedHospital.rating} / 5
+                      </p>
+                    )}
+                  </div>
+                </InfoWindow>
+              )}
+            </GoogleMap>
+          </div>
 
-                  <MetricsDashboard
-                    metrics={metrics}
-                    currentTime={currentTime}
-                  />
+          <div className="flex flex-col h-full overflow-hidden">
+            <div className="flex-1 overflow-y-auto p-6 md:p-3 bg-gray-800 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
+              <div className="flex flex-col gap-6">
+                <PlaybackControls
+                  isPlaying={isPlaying}
+                  currentTime={currentTime}
+                  totalDuration={totalDuration}
+                  speed={speed}
+                  onPlay={play}
+                  onPause={pause}
+                  onReset={reset}
+                  onSpeedChange={setSpeed}
+                  onSeek={seek}
+                />
 
-                  <EventsPanel events={events} currentTime={currentTime} />
-                </div>
+                <MetricsDashboard
+                  metrics={metrics}
+                  currentTime={currentTime}
+                />
+
+                <EventsPanel events={events} currentTime={currentTime} />
               </div>
             </div>
-          </ResizablePanel>
-        </div>
+          </div>
+        </ResizablePanel>
       </div>
-    </APIProvider>
+    </div>
   );
 }
