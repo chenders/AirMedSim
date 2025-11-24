@@ -26,8 +26,6 @@ test.describe("AirMedSim Main Application", () => {
   });
 
   test("should display loading state initially", async ({ page }) => {
-    // Check for loading message (might be brief)
-    const loadingText = page.getByText("Loading Montana hospital network...");
     // The loading state might disappear quickly, so we just verify the page structure
     await expect(page.locator("header")).toBeVisible();
   });

@@ -393,7 +393,12 @@ class RoutingService:
                 traffic_multiplier = self.get_time_of_day_multiplier(
                     simulation_time_minutes
                 )
-                cached_route.duration_minutes *= traffic_multiplier
+                # Return new RouteInfo to avoid mutating cached object
+                return RouteInfo(
+                    distance_km=cached_route.distance_km,
+                    duration_minutes=cached_route.duration_minutes * traffic_multiplier,
+                    geometry=cached_route.geometry,
+                )
             return cached_route
 
         # Try OSRM if enabled
@@ -405,7 +410,12 @@ class RoutingService:
                     traffic_multiplier = self.get_time_of_day_multiplier(
                         simulation_time_minutes
                     )
-                    route.duration_minutes *= traffic_multiplier
+                    # Return new RouteInfo to avoid mutating the route object
+                    return RouteInfo(
+                        distance_km=route.distance_km,
+                        duration_minutes=route.duration_minutes * traffic_multiplier,
+                        geometry=route.geometry,
+                    )
                 return route
             else:
                 logger.debug("OSRM failed, falling back to haversine")
