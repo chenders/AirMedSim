@@ -294,3 +294,4 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - Whenever you install a new package or modify `pyproject.toml`, make sure to update the `poetry.lock` file by running `poetry lock`
 - Don't add or use psycopg2 unless you have verified that it's absolutely necessary, prefer using asyncpg
 - Don't add or use psycopg2 unless you have verified that it's absolutely necessary, prefer using asyncpg
+- When monitoring a CI run, please check its status at least once per minute

@@ -200,10 +200,10 @@ Uses `requestAnimationFrame` for 60fps animation with time compression (168-hour
 - [x] Database persistence tests (4 tests passing) ✅
 - [x] OSRM routing tests (12 integration tests) ✅
 - [x] Dispatch algorithm tests ✅
-- [ ] E2E test stability (3 test files skipped due to CI timeouts)
-  - `ambulance-types.spec.ts` - all tests skipped
-  - `ambulance-road-following.spec.ts` - all tests skipped
-  - `resizable-panel.spec.ts` - tests skipped
+- [ ] E2E test stability (main test suites now active; some tests still skipped)
+  - `ambulance-types.spec.ts` - main suite active; only "Ambulance Type Icon Differentiation" block skipped
+  - `ambulance-road-following.spec.ts` - main suite active
+  - `resizable-panel.spec.ts` - main suite active
   - 2 individual tests in `app.spec.ts` skipped
 - [ ] Dark mode Google Maps test update needed
 

@@ -117,7 +117,7 @@ test.describe("AirMedSim Main Application", () => {
 
   test("should handle simulation button click", async ({ page }) => {
     // CI mode is enabled in backend (api.py) when CI=true environment variable is set
-    // This reduces simulation duration to 30 seconds for faster test execution
+    // This reduces simulation duration to 5 minutes for faster test execution
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
@@ -131,7 +131,7 @@ test.describe("AirMedSim Main Application", () => {
     await loadSimButton.click();
 
     // Wait for either error or simulation viewer to appear
-    // In CI test mode, simulations are fast (30 seconds), but CI environment may be slower
+    // In CI test mode, simulations are fast (5 minutes), but CI environment may be slower
     // Allow 120s for simulation to complete and frontend to render results
     const errorOrViewer = page.locator(
       '[data-testid="simulation-error"], [data-testid="simulation-viewer"]',

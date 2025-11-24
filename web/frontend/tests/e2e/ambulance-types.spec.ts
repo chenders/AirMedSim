@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Ambulance Types Visualization", () => {
   // CI mode is enabled in backend (api.py) when CI=true environment variable is set
-  // This reduces simulation duration to 30 seconds for faster test execution
+  // This reduces simulation duration to 5 minutes for faster test execution
 
   test.beforeEach(async ({ page }) => {
     // Navigate to app
