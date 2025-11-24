@@ -387,6 +387,8 @@ jobs:
     - name: Build frontend
       working-directory: web/frontend
       run: npm run build
+      env:
+        VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
 
     - name: Initialize database
       working-directory: web/backend
@@ -419,6 +421,7 @@ jobs:
       env:
         CI: true
         VITE_API_URL: http://localhost:8000
+        VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
 
     - name: Stop backend API
       if: always()

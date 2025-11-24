@@ -16,6 +16,13 @@ RUN --mount=type=cache,target=/root/.npm \
 # Copy application code
 COPY . .
 
+# Environment variables for Vite
+# Note: VITE_* variables can be provided via:
+#   1. Runtime environment (docker-compose.yml environment section)
+#   2. .env file (mounted via volume in docker-compose.yml)
+# Both methods work with Vite dev server
+ENV VITE_GOOGLE_MAPS_API_KEY=${VITE_GOOGLE_MAPS_API_KEY:-}
+
 # Expose Vite dev server port
 EXPOSE 5173
 

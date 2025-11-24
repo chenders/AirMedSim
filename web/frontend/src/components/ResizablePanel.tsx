@@ -106,7 +106,7 @@ export function ResizablePanel({
       {/* Resize handle */}
       <div
         className={`w-1 h-full cursor-col-resize hover:bg-primary-500 transition-colors relative ${
-          isDragging ? "bg-primary-500" : "bg-gray-300"
+          isDragging ? "bg-primary-500" : "bg-gray-600"
         }`}
         onMouseDown={handleMouseDown}
       >

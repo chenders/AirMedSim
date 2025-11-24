@@ -45,7 +45,7 @@ export function PlaybackControls({
 
   return (
     <div
-      className="bg-gradient-primary p-6 rounded-xl shadow-md text-white mb-6"
+      className="bg-gray-700 p-6 rounded-xl shadow-lg border border-gray-600 text-white mb-6"
       data-testid="playback-controls"
     >
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap md:flex-col md:items-stretch">
@@ -94,7 +94,7 @@ export function PlaybackControls({
             value={speed}
             onChange={handleSpeedChange}
             data-testid="speed-select"
-            className="px-4 py-2 rounded-md border-2 border-white/30 bg-white/10 text-white text-base font-semibold cursor-pointer transition-all duration-200 ease-in-out hover:bg-white/20 hover:border-white/60 focus:outline-none focus:border-white/80 [&_option]:bg-primary-500 [&_option]:text-white"
+            className="px-4 py-2 rounded-md border-2 border-gray-500 bg-gray-600 text-white text-base font-semibold cursor-pointer transition-all duration-200 ease-in-out hover:bg-gray-500 hover:border-gray-400 focus:outline-none focus:border-gray-300 [&_option]:bg-gray-600 [&_option]:text-white"
           >
             <option value="0.5">0.5x</option>
             <option value="1">1x</option>

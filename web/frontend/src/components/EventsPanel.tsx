@@ -70,18 +70,18 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
   const getEventColor = (eventType: string): string => {
     switch (eventType) {
       case "transfer_requested":
-        return "text-blue-600";
+        return "text-blue-400";
       case "ambulance_dispatched":
-        return "text-yellow-600";
+        return "text-yellow-400";
       case "ambulance_arrived_at_scene":
       case "patient_loaded":
-        return "text-green-600";
+        return "text-green-400";
       case "ambulance_departed_scene":
-        return "text-orange-600";
+        return "text-orange-400";
       case "transfer_completed":
-        return "text-emerald-600";
+        return "text-emerald-400";
       case "ambulance_returned":
-        return "text-gray-600";
+        return "text-gray-400";
       default:
         return "text-gray-500";
     }
@@ -117,9 +117,9 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
 
   if (visibleEvents.length === 0) {
     return (
-      <div className="bg-white rounded-xl p-6 shadow-medium">
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Events</h3>
-        <p className="text-gray-500 text-sm text-center py-8">
+      <div className="bg-gray-700 rounded-xl p-6 shadow-lg border border-gray-600">
+        <h3 className="text-lg font-semibold text-gray-100 mb-4">Events</h3>
+        <p className="text-gray-400 text-sm text-center py-8">
           No events yet. Start playback to see simulation events.
         </p>
       </div>
@@ -127,10 +127,10 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
   }
 
   return (
-    <div className="bg-white rounded-xl p-6 shadow-medium flex flex-col h-full">
+    <div className="bg-gray-700 rounded-xl p-6 shadow-lg border border-gray-600 flex flex-col h-full">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-800">Events</h3>
-        <span className="text-sm text-gray-500">
+        <h3 className="text-lg font-semibold text-gray-100">Events</h3>
+        <span className="text-sm text-gray-400">
           {visibleEvents.length}{" "}
           {visibleEvents.length === 100 ? "(latest)" : ""}
         </span>
@@ -138,7 +138,7 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
 
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto space-y-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-400 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500"
+        className="flex-1 overflow-y-auto space-y-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500"
       >
         {visibleEvents.map((event, index) => {
           const icon = getEventIcon(event.event_type);
@@ -148,14 +148,14 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
           return (
             <div
               key={`${event.timestamp}-${event.event_type}-${index}`}
-              className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+              className="flex items-start gap-3 p-3 bg-gray-800 rounded-lg hover:bg-gray-750 transition-colors border border-gray-600"
             >
               <div className="flex-shrink-0 text-2xl leading-none mt-0.5">
                 {icon}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2 mb-1">
-                  <span className="text-xs font-mono text-gray-500">
+                  <span className="text-xs font-mono text-gray-400">
                     {formatTime(event.timestamp)}
                   </span>
                 </div>

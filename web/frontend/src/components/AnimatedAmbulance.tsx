@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AdvancedMarker } from "@vis.gl/react-google-maps";
+import { OverlayView } from "@react-google-maps/api";
 import type { AmbulanceState } from "../types";
 
 interface AnimatedAmbulanceProps {
@@ -122,16 +122,20 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
   const vehicleTypeLabel = getVehicleTypeLabel(ambulanceState.vehicle_type);
 
   return (
-    <AdvancedMarker
+    <OverlayView
       position={{
         lat: ambulanceState.position.lat,
         lng: ambulanceState.position.lng,
       }}
+      mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
     >
       <div
         ref={markerRef}
         className="relative flex flex-col items-center p-2 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-all duration-300 ease-in-out cursor-pointer min-w-[60px] border-2 border-white hover:scale-115 hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] hover:z-[1000]"
-        style={{ backgroundColor: statusColor }}
+        style={{
+          backgroundColor: statusColor,
+          transform: "translate(-50%, -50%)",
+        }}
         title={`${ambulanceState.id} (${vehicleTypeLabel}) - ${statusLabel}`}
       >
         <div className="text-2xl leading-none mb-1">{vehicleIcon}</div>
@@ -143,6 +147,6 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
           style={{ backgroundColor: statusColor }}
         />
       </div>
-    </AdvancedMarker>
+    </OverlayView>
   );
 }
