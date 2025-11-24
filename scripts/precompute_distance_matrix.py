@@ -231,9 +231,7 @@ async def main():
         logger.info(f"Database now contains {total} precomputed routes")
 
         # Export to JSON file for fast loading
-        json_path = (
-            Path(__file__).parent.parent / "data" / "distance_matrix.json"
-        )
+        json_path = Path(__file__).parent.parent / "data" / "distance_matrix.json"
         exported = await export_to_json(db, str(json_path))
         logger.info(f"Exported {exported} routes to {json_path}")
 
