@@ -200,7 +200,9 @@ class RoutingService:
         distance_km = R * c
         return distance_km
 
-    def get_time_of_day_multiplier(self, simulation_time_minutes: Optional[float] = None) -> float:
+    def get_time_of_day_multiplier(
+        self, simulation_time_minutes: Optional[float] = None
+    ) -> float:
         """
         Get traffic multiplier for the current time of day.
 
@@ -232,7 +234,10 @@ class RoutingService:
         return 1.0
 
     def calculate_travel_time(
-        self, distance_km: float, speed_mph: float = 50.0, simulation_time_minutes: Optional[float] = None
+        self,
+        distance_km: float,
+        speed_mph: float = 50.0,
+        simulation_time_minutes: Optional[float] = None,
     ) -> float:
         """
         Calculate travel time based on distance and speed.
@@ -259,7 +264,11 @@ class RoutingService:
         return adjusted_time
 
     def get_route_haversine(
-        self, origin: Location, destination: Location, speed_mph: float = 50.0, simulation_time_minutes: Optional[float] = None
+        self,
+        origin: Location,
+        destination: Location,
+        speed_mph: float = 50.0,
+        simulation_time_minutes: Optional[float] = None,
     ) -> RouteInfo:
         """
         Get route information using haversine distance.
@@ -282,7 +291,9 @@ class RoutingService:
         road_distance = straight_distance * self.road_distance_multiplier
 
         # Calculate travel time with traffic adjustment
-        duration = self.calculate_travel_time(road_distance, speed_mph, simulation_time_minutes)
+        duration = self.calculate_travel_time(
+            road_distance, speed_mph, simulation_time_minutes
+        )
 
         return RouteInfo(distance_km=road_distance, duration_minutes=duration)
 
@@ -354,7 +365,11 @@ class RoutingService:
             return None
 
     def get_route(
-        self, origin: Location, destination: Location, speed_mph: float = 50.0, simulation_time_minutes: Optional[float] = None
+        self,
+        origin: Location,
+        destination: Location,
+        speed_mph: float = 50.0,
+        simulation_time_minutes: Optional[float] = None,
     ) -> RouteInfo:
         """
         Get route information using best available method.
@@ -375,7 +390,9 @@ class RoutingService:
         if cached_route:
             # Apply traffic multiplier to cached route if simulation time provided
             if simulation_time_minutes is not None:
-                traffic_multiplier = self.get_time_of_day_multiplier(simulation_time_minutes)
+                traffic_multiplier = self.get_time_of_day_multiplier(
+                    simulation_time_minutes
+                )
                 cached_route.duration_minutes *= traffic_multiplier
             return cached_route
 
@@ -385,14 +402,18 @@ class RoutingService:
             if route:
                 # Apply traffic multiplier to OSRM route if simulation time provided
                 if simulation_time_minutes is not None:
-                    traffic_multiplier = self.get_time_of_day_multiplier(simulation_time_minutes)
+                    traffic_multiplier = self.get_time_of_day_multiplier(
+                        simulation_time_minutes
+                    )
                     route.duration_minutes *= traffic_multiplier
                 return route
             else:
                 logger.debug("OSRM failed, falling back to haversine")
 
         # Fall back to haversine (already applies traffic multiplier internally)
-        return self.get_route_haversine(origin, destination, speed_mph, simulation_time_minutes)
+        return self.get_route_haversine(
+            origin, destination, speed_mph, simulation_time_minutes
+        )
 
     def get_distance_matrix(
         self,

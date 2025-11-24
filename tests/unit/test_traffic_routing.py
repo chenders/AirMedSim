@@ -131,8 +131,7 @@ class TestTrafficAwareRouting:
 
         multipliers = {"12-18": 1.3}  # Afternoon traffic
         routing = RoutingService(
-            time_of_day_multipliers=multipliers,
-            use_osrm=False  # Use haversine
+            time_of_day_multipliers=multipliers, use_osrm=False  # Use haversine
         )
 
         # Get route without traffic
@@ -178,8 +177,12 @@ class TestTrafficAwareRouting:
 
         # Test exact boundaries (hour 0, 6, 12)
         assert routing.get_time_of_day_multiplier(0) == 0.6  # Midnight
-        assert routing.get_time_of_day_multiplier(6 * 60) == 1.2  # 6 AM (start of 6-12 range)
-        assert routing.get_time_of_day_multiplier(12 * 60) == 1.0  # Noon (no matching range)
+        assert (
+            routing.get_time_of_day_multiplier(6 * 60) == 1.2
+        )  # 6 AM (start of 6-12 range)
+        assert (
+            routing.get_time_of_day_multiplier(12 * 60) == 1.0
+        )  # Noon (no matching range)
 
         # Test just before boundaries
         assert routing.get_time_of_day_multiplier(5 * 60 + 59) == 0.6  # 5:59 AM

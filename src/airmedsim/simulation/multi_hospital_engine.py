@@ -378,7 +378,10 @@ class MultiHospitalSimulation:
 
             # Get route information for visualization (calculate once, use throughout)
             route_to_dest = self.routing.get_route(
-                origin.location, destination.location, speed_mph=ambulance.speed_mph, simulation_time_minutes=self.env.now
+                origin.location,
+                destination.location,
+                speed_mph=ambulance.speed_mph,
+                simulation_time_minutes=self.env.now,
             )
 
             # Build event data
