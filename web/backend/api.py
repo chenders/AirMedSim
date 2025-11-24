@@ -574,17 +574,17 @@ async def run_simulation(
                     )
 
                     if is_test_mode:
-                        # Fast test mode: 30-second simulation, no warm-up, 1 replication
-                        # Use high arrival rate to generate events in short simulation
-                        duration_hours = 0.0083  # 30 seconds (~0.5 minutes)
+                        # Fast test mode: 5-minute simulation, no warm-up, 1 replication
+                        # Use moderate arrival rate to generate completed transfers
+                        duration_hours = 0.0833  # 5 minutes
                         warm_up_hours = 0
                         replications = 1
-                        # Override arrival rate to generate ~10 transfers in 30 seconds
-                        # 1200 per hour * 0.00833 hours ≈ 10 transfers
-                        config_dict["demand"]["arrival_rate_per_hour"] = 1200.0
+                        # Override arrival rate to generate ~5 patient arrivals in 5 minutes
+                        # 60 per hour * 0.0833 hours ≈ 5 transfers
+                        config_dict["demand"]["arrival_rate_per_hour"] = 60.0
                         logger.info(
                             "Running in TEST MODE - using accelerated simulation parameters "
-                            f"(30s duration, {config_dict['demand']['arrival_rate_per_hour']} arrivals/hour)"
+                            f"(5 min duration, {config_dict['demand']['arrival_rate_per_hour']} arrivals/hour)"
                         )
                     else:
                         # Normal mode: use config values
@@ -666,19 +666,20 @@ async def run_simulation(
                 os.getenv("CI") == "true" or os.getenv("PLAYWRIGHT_TEST") == "true"
             )
             if is_test_mode:
-                # Override arrival rate to generate events in short simulation
-                # 1200 per hour * 0.00833 hours ≈ 10 transfers
-                config.demand.arrival_rate_per_hour = 1200.0
+                # Override arrival rate and duration to generate completed transfers
+                # 60 per hour * 0.0833 hours (5 minutes) ≈ 5 patient arrivals
+                # With 5 minutes of sim time, most should complete transfers
+                config.demand.arrival_rate_per_hour = 60.0
 
                 # Also override arrival rates for each transfer_origin
                 for origin in config.transfer_origins:
-                    origin["arrival_rate"] = 1200.0
+                    origin["arrival_rate"] = 60.0
 
                 logger.info(
                     "Running in TEST MODE - using accelerated simulation parameters "
-                    f"(30s duration, 1200.0 arrivals/hour per origin)"
+                    f"(5 min duration, 60.0 arrivals/hour per origin)"
                 )
-                config.simulation.duration_hours = 0.0083  # 30 seconds (~0.5 minutes)
+                config.simulation.duration_hours = 0.0833  # 5 minutes
                 config.simulation.warm_up_hours = 0
                 config.simulation.replications = 1
 
