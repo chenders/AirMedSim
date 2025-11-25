@@ -255,7 +255,10 @@ export function useSimulationPlayer(
             status = "idle";
             position = basePosition;
             progress = 0;
-          } else if (departedSceneEvent && time >= departedSceneEvent.timestamp) {
+          } else if (
+            departedSceneEvent &&
+            time >= departedSceneEvent.timestamp
+          ) {
             // PHASE 2: Traveling from ORIGIN to DESTINATION (with patient)
             status = "en_route_to_hospital";
 
@@ -331,8 +334,10 @@ export function useSimulationPlayer(
             if (hasCoords) {
               // Interpolate from BASE to ORIGIN
               position = {
-                lat: basePosition.lat + (originLat! - basePosition.lat) * progress,
-                lng: basePosition.lng + (originLng! - basePosition.lng) * progress,
+                lat:
+                  basePosition.lat + (originLat! - basePosition.lat) * progress,
+                lng:
+                  basePosition.lng + (originLng! - basePosition.lng) * progress,
               };
             }
           }
