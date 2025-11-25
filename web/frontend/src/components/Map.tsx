@@ -82,7 +82,9 @@ export function Map({
         const color = getHospitalColor(hospital);
         const icon = createMarkerIcon(color);
 
-        console.log(`Creating marker for ${hospital.name} at (${hospital.latitude}, ${hospital.longitude})`);
+        console.log(
+          `Creating marker for ${hospital.name} at (${hospital.latitude}, ${hospital.longitude})`,
+        );
 
         return (
           <MarkerF
