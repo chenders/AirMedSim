@@ -233,7 +233,22 @@ export function ScenarioBuilder({
   const normalizePriorities = () => {
     const { critical, urgent, stable } = config.demand.priority_distribution;
     const sum = critical + urgent + stable;
-    if (sum === 0) return;
+
+    // If all values are zero, reset to default distribution
+    if (sum === 0) {
+      setConfig((prev) => ({
+        ...prev,
+        demand: {
+          ...prev.demand,
+          priority_distribution: {
+            critical: 0.15,
+            urgent: 0.35,
+            stable: 0.5,
+          },
+        },
+      }));
+      return;
+    }
 
     setConfig((prev) => ({
       ...prev,

@@ -112,41 +112,49 @@ export function ScenarioComparison() {
       prev.map((run) => ({ ...run, status: "running" as const })),
     );
 
-    for (const scenario of selectedScenarios) {
-      try {
-        // Run simulation
+    // Run all scenarios in parallel using Promise.allSettled
+    const results = await Promise.allSettled(
+      selectedScenarios.map(async (scenario) => {
         const result = await apiClient.runScenario(
           scenario.config_name,
           scenario.dispatch_strategy,
           true,
         );
-
-        // Get KPIs for the run
         const kpis = await apiClient.getAnalyticsKPIs(result.run_id);
+        return { scenario, result, kpis };
+      }),
+    );
 
-        // Update this scenario with results
+    // Update scenarios with results
+    results.forEach((result) => {
+      if (result.status === "fulfilled") {
+        const { scenario, result: simResult, kpis } = result.value;
         setSelectedScenarios((prev) =>
           prev.map((run) =>
             run.id === scenario.id
-              ? { ...run, status: "completed", run_id: result.run_id, kpis }
+              ? { ...run, status: "completed", run_id: simResult.run_id, kpis }
               : run,
           ),
         );
-      } catch (err) {
-        console.error(`Failed to run scenario ${scenario.config_name}:`, err);
-        setSelectedScenarios((prev) =>
-          prev.map((run) =>
-            run.id === scenario.id
-              ? {
-                  ...run,
-                  status: "error",
-                  error: err instanceof Error ? err.message : "Unknown error",
-                }
-              : run,
-          ),
-        );
+      } else {
+        // For rejected promises, we need to find which scenario failed
+        // by checking which ones aren't completed yet
+        const errorMessage =
+          result.reason instanceof Error
+            ? result.reason.message
+            : "Unknown error";
+        console.error("Scenario failed:", errorMessage);
       }
-    }
+    });
+
+    // Mark any remaining "running" scenarios as errors (failed without throwing)
+    setSelectedScenarios((prev) =>
+      prev.map((run) =>
+        run.status === "running"
+          ? { ...run, status: "error", error: "Execution failed" }
+          : run,
+      ),
+    );
 
     setRunning(false);
   };
