@@ -59,7 +59,7 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
       }
     };
     loadSummary();
-  }, []);
+  }, [selectedRunId]);
 
   // Load KPIs when run ID changes
   useEffect(() => {
@@ -105,12 +105,12 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
   const handleExport = async (format: "json" | "csv") => {
     if (!selectedRunId) return;
     try {
-      const data = await apiClient.exportAnalytics(selectedRunId, format);
+      const response = await apiClient.exportAnalytics(selectedRunId, format);
       const blob = new Blob(
         [
-          typeof data.data === "string"
-            ? data.data
-            : JSON.stringify(data, null, 2),
+          typeof response.data === "string"
+            ? response.data
+            : JSON.stringify(response.data, null, 2),
         ],
         {
           type: format === "csv" ? "text/csv" : "application/json",
@@ -119,7 +119,7 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = data.filename || `analytics_${selectedRunId}.${format}`;
+      a.download = response.filename;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -294,10 +294,12 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
               <div className="text-3xl font-bold">{kpis.counts.refused}</div>
               <div className="text-sm opacity-90">Refused</div>
               <div className="text-xs opacity-75 mt-1">
-                {(
-                  (kpis.counts.refused / kpis.counts.total_requests) *
-                  100
-                ).toFixed(1)}
+                {kpis.counts.total_requests > 0
+                  ? (
+                      (kpis.counts.refused / kpis.counts.total_requests) *
+                      100
+                    ).toFixed(1)
+                  : "0.0"}
                 % of requests
               </div>
             </div>

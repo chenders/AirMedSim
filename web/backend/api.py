@@ -763,7 +763,7 @@ async def run_simulation(
 
 
 @app.get("/api/costs/parameters")
-async def get_cost_parameters():
+async def get_cost_parameters() -> JSONResponse:
     """
     Get current cost parameters for economic analysis.
 
@@ -774,7 +774,7 @@ async def get_cost_parameters():
 
 
 @app.post("/api/costs/analyze/{run_id}")
-async def analyze_costs(run_id: int, custom_params: dict | None = None):
+async def analyze_costs(run_id: int, custom_params: dict[str, float] | None = None) -> JSONResponse:
     """
     Calculate cost breakdown for a specific simulation run.
 
@@ -850,7 +850,7 @@ async def analyze_costs(run_id: int, custom_params: dict | None = None):
 
 
 @app.post("/api/costs/compare")
-async def compare_costs(run_id_baseline: int, run_id_alternative: int):
+async def compare_costs(run_id_baseline: int, run_id_alternative: int) -> JSONResponse:
     """
     Compare costs between two simulation runs.
 
@@ -920,7 +920,7 @@ async def compare_costs(run_id_baseline: int, run_id_alternative: int):
 
 
 @app.get("/api/analytics/kpis/{run_id}")
-async def get_analytics_kpis(run_id: int):
+async def get_analytics_kpis(run_id: int) -> JSONResponse:
     """
     Get comprehensive KPIs for a simulation run.
 
@@ -1037,7 +1037,7 @@ async def get_analytics_kpis(run_id: int):
 
 
 @app.get("/api/analytics/summary")
-async def get_analytics_summary(limit: int = 10):
+async def get_analytics_summary(limit: int = 10) -> JSONResponse:
     """
     Get summary analytics across recent simulation runs.
 
@@ -1078,7 +1078,7 @@ async def get_analytics_summary(limit: int = 10):
 
 
 @app.get("/api/analytics/export/{run_id}")
-async def export_analytics(run_id: int, format: str = "json"):
+async def export_analytics(run_id: int, format: str = "json") -> JSONResponse:
     """
     Export simulation analytics data.
 
@@ -1117,15 +1117,19 @@ async def export_analytics(run_id: int, format: str = "json"):
                 }
             )
         else:
-            # JSON format - return full results
+            # JSON format - return full results with consistent structure
+            json_data = {
+                "run_id": run_id,
+                "config_name": result.get("config_name"),
+                "dispatch_strategy": result.get("dispatch_strategy"),
+                "summary": results_json.get("summary", {}),
+                "transfers": results_json.get("transfers", []),
+            }
             return JSONResponse(
                 content={
                     "format": "json",
-                    "run_id": run_id,
-                    "config_name": result.get("config_name"),
-                    "dispatch_strategy": result.get("dispatch_strategy"),
-                    "summary": results_json.get("summary", {}),
-                    "transfers": results_json.get("transfers", []),
+                    "data": json_data,
+                    "filename": f"simulation_{run_id}_analytics.json",
                 }
             )
 

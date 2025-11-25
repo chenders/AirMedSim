@@ -155,7 +155,7 @@ export const apiClient = {
   async exportAnalytics(
     runId: number,
     format: "json" | "csv" = "json",
-  ): Promise<{ format: string; data: string; filename?: string }> {
+  ): Promise<{ format: string; data: string | object; filename: string }> {
     const response = await api.get(`/api/analytics/export/${runId}`, {
       params: { format },
     });
