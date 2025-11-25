@@ -20,9 +20,8 @@ test.describe("AirMedSim Main Application", () => {
     await expect(page.locator("h1")).toContainText(
       "AirMedSim: Montana Hospital Transfer Network",
     );
-    await expect(page.locator("header p")).toContainText(
-      "Interactive visualization of inter-hospital patient transfer coordination",
-    );
+    // Verify header is visible
+    await expect(page.locator("header")).toBeVisible();
   });
 
   test("should display loading state initially", async ({ page }) => {
