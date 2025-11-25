@@ -7,10 +7,11 @@ import { LoadScript } from "@react-google-maps/api";
 import { Map } from "./components/Map";
 import { SimulationViewer } from "./components/SimulationViewer";
 import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
+import { ScenariosPage } from "./components/ScenariosPage";
 import { apiClient } from "./services/api";
 import type { Hospital, SimulationResults, SimulationConfig } from "./types";
 
-type TabView = "map" | "analytics";
+type TabView = "map" | "analytics" | "scenarios";
 
 function App() {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
@@ -135,6 +136,16 @@ function App() {
                 }`}
               >
                 📊 Analytics
+              </button>
+              <button
+                onClick={() => setActiveTab("scenarios")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  activeTab === "scenarios"
+                    ? "bg-primary-600 text-white"
+                    : "text-gray-300 hover:text-white hover:bg-gray-600"
+                }`}
+              >
+                🔬 What-If
               </button>
             </div>
           </div>
@@ -379,6 +390,13 @@ function App() {
           {activeTab === "analytics" && (
             <div className="flex-1 p-6 overflow-y-auto">
               <AnalyticsDashboard />
+            </div>
+          )}
+
+          {/* Scenarios Tab Content */}
+          {activeTab === "scenarios" && (
+            <div className="flex-1 p-6 overflow-y-auto">
+              <ScenariosPage />
             </div>
           )}
         </div>
