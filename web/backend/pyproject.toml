@@ -6,7 +6,9 @@ authors = ["AirMedSim Team"]
 package-mode = false
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = "^3.12"
+# Local airmedsim package from src/ directory
+airmedsim = {path = "../..", develop = true}
 simpy = "^4.1.1"
 numpy = "^1.26.0"
 pandas = "^2.1.0"
