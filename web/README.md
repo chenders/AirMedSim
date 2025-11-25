@@ -85,13 +85,22 @@ web/
     └── .env.local          # Google Maps API key
 ```
 
-## Next Steps
+## Implemented Features
 
-- [ ] Add simulation playback with animated ambulances
-- [ ] Real-time metrics dashboard with charts
-- [ ] Play/pause/speed controls
-- [ ] Scenario comparison view
+- ✅ Simulation playback with animated ambulances (smooth interpolation)
+- ✅ Real-time metrics dashboard with charts (Recharts)
+- ✅ Play/pause/speed controls (0.5x to 20x)
+- ✅ Multiple ambulance types with visual icons (🚁 🚑 🚐)
+- ✅ Analytics dashboard with KPI statistics
+- ✅ PDF report generation (executive, detailed, comparison)
+- ✅ Resizable panels with localStorage persistence
+
+## Planned Enhancements
+
+- [ ] Scenario comparison view (side-by-side)
 - [ ] Export screenshots and recordings
+- [ ] WebSocket for real-time streaming
+- [ ] What-if scenario builder
 
 ## Development
 
