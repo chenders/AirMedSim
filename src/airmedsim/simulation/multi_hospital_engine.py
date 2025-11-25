@@ -449,6 +449,20 @@ class MultiHospitalSimulation:
             transfer.update_state(TransferState.ARRIVED_AT_ORIGIN, arrival_origin_time)
             ambulance.current_location = origin.location
 
+            # Log ambulance arrival at scene
+            self.metrics.record_event(
+                "ambulance_arrived_at_scene",
+                timestamp=arrival_origin_time,
+                transfer_id=transfer.id,
+                ambulance_id=ambulance.id,
+                origin=origin.id or origin.name,
+                origin_name=origin.name,
+                origin_lat=origin.location.latitude,
+                origin_lng=origin.location.longitude,
+                response_time=arrival_origin_time - dispatch_time,  # Time from dispatch to arrival
+                travel_time_to_origin=travel_time_to_origin,
+            )
+
             # Scene time (load patient)
             scene_time = max(
                 0,
@@ -459,9 +473,44 @@ class MultiHospitalSimulation:
             )
             yield self.env.timeout(scene_time)
 
+            # Log patient loaded
+            loaded_time = self.env.now
+            self.metrics.record_event(
+                "patient_loaded",
+                timestamp=loaded_time,
+                transfer_id=transfer.id,
+                ambulance_id=ambulance.id,
+                patient_id=transfer.patient.id,
+                origin=origin.id or origin.name,
+                origin_name=origin.name,
+                scene_time=scene_time,
+            )
+
             # Depart from origin
             departure_time = self.env.now
             transfer.update_state(TransferState.IN_TRANSIT, departure_time)
+
+            # Log ambulance departed scene event with route geometry for visualization
+            self.metrics.record_event(
+                "ambulance_departed_scene",
+                timestamp=departure_time,
+                transfer_id=transfer.id,
+                ambulance_id=ambulance.id,
+                patient_id=transfer.patient.id,
+                origin=origin.id or origin.name,
+                origin_name=origin.name,
+                destination=destination.id,
+                destination_name=destination.name,
+                origin_lat=origin.location.latitude,
+                origin_lng=origin.location.longitude,
+                destination_lat=destination.location.latitude,
+                destination_lng=destination.location.longitude,
+                route_geometry=route_to_dest.geometry
+                if hasattr(route_to_dest, "geometry")
+                else None,
+                estimated_travel_time=route_to_dest.duration_minutes,
+                transport_distance_km=route_to_dest.distance_km,
+            )
 
             # Travel to destination (using route_to_dest calculated earlier)
             # Apply weather multiplier to travel time
