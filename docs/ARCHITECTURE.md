@@ -105,6 +105,26 @@ GET /api/results/{filename}
   - Returns simulation results
   - Includes events and summary statistics
   - Response: { summary: Summary, events: Event[] }
+
+POST /api/simulation/run
+  - Runs a new simulation with provided configuration
+  - Returns simulation results with events and KPIs
+
+GET /api/simulation/runs
+  - Lists all saved simulation runs from database
+  - Returns run metadata, status, and summary
+
+GET /api/reports/executive/{run_id}
+  - Downloads executive summary PDF report
+  - Includes KPI charts and recommendations
+
+GET /api/reports/detailed/{run_id}
+  - Downloads detailed analysis PDF report
+  - Includes transfer-level data and timing breakdowns
+
+POST /api/reports/comparison
+  - Downloads comparison PDF for multiple simulation runs
+  - Body: list of run IDs to compare
 ```
 
 **Data Models:**
@@ -123,8 +143,10 @@ class Hospital(BaseModel):
 class Ambulance(BaseModel):
     id: str
     base_hospital: str
-    vehicle_type: str  # 'helicopter' | 'ground'
+    vehicle_type: str  # 'BLS' | 'ALS' | 'CCT' | 'Air'
     capacity: int
+    speed_mph: float   # 45 BLS, 55 ALS, 50 CCT, 150 Air
+    range_miles: Optional[float]  # Air ambulances: 175 miles
 
 class Event(BaseModel):
     time: float
@@ -215,14 +237,15 @@ Terminal 1: cd web/backend && poetry run uvicorn api:app --reload
 Terminal 2: cd web/frontend && npm run dev
 ```
 
-### Production (Future)
+### Production
 
 ```
 Docker Compose:
   - Nginx reverse proxy
   - FastAPI backend (Gunicorn + Uvicorn workers)
   - React frontend (static build)
-  - PostgreSQL database (planned)
+  - PostgreSQL database with asyncpg
+  - OSRM routing server (Montana road network)
 ```
 
 ## Technology Choices Rationale
@@ -308,26 +331,47 @@ Docker Compose:
 - Validation against analytical models
 - Sensitivity analysis
 
+## Implemented Enhancements
+
+**Completed Architecture Features:**
+
+1. **Database Integration** ✅
+   - PostgreSQL for persistent storage with asyncpg
+   - Event sourcing for simulation history
+   - Materialized views for analytics (mv_simulation_kpis, mv_hospital_utilization)
+   - Alembic migrations for schema versioning
+
+2. **Weather Integration** ✅
+   - NOAA API client for real-time weather data
+   - Travel time multipliers (wet 1.15x, snow 1.5x, ice 2.0x)
+   - Air transport restrictions (icing, visibility, wind)
+
+3. **Advanced Analytics** ✅
+   - Time-series demand forecasting (SMA, ETS, ARIMA)
+   - Statistical comparison with K-S tests
+   - Multi-objective policy optimization
+   - PDF report generation (WeasyPrint + Jinja2)
+
+4. **Multiple Resource Types** ✅
+   - BLS/ALS/CCT ground ambulances
+   - Air ambulances with operational radius
+   - Capability-based dispatch algorithms
+
 ## Future Enhancements
 
 **Planned Architecture Changes:**
 
-1. **Database Integration**
-   - PostgreSQL for persistent storage
-   - Event sourcing for simulation history
-   - Materialized views for analytics
-
-2. **Real-time Collaboration**
-   - WebSocket for live updates
+1. **Real-time Collaboration**
+   - WebSocket for live simulation streaming
    - Multi-user simulation runs
    - Shared scenarios
 
-3. **Advanced Analytics**
-   - Time-series analysis
-   - Statistical comparison tools
-   - Optimization algorithms
+2. **Advanced ML Models**
+   - LSTM for complex seasonal patterns
+   - Anomaly detection for demand spikes
+   - Automated parameter calibration
 
-4. **Microservices**
+3. **Microservices** (for scale)
    - Separate simulation engine service
    - Dedicated data ingestion service
    - Independent scaling
@@ -343,6 +387,12 @@ pandas>=2.1.0
 simpy>=4.0.0
 python-dotenv>=1.0.0
 httpx>=0.25.0
+sqlalchemy[asyncio]>=2.0.0
+asyncpg>=0.29.0
+alembic>=1.13.0
+weasyprint>=61.0        # PDF generation
+jinja2>=3.1.0           # Template rendering
+matplotlib>=3.8.0       # Chart generation
 ```
 
 **Frontend:**
@@ -353,6 +403,8 @@ typescript@5.6.2
 tailwindcss@3.4.18
 @playwright/test@1.49.1
 vite@6.0.5
+recharts@2.15.0         # Data visualization
+react-resizable-panels  # Resizable layout
 ```
 
 ## Configuration

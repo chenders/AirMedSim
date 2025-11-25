@@ -39,15 +39,19 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - **Discrete-event simulation** with priority queuing
 - **Real hospital data** from CMS datasets for Montana
 - **Realistic routing** with OSRM road network calculations
+- **Weather integration** with NOAA API for real-time conditions affecting transport
+- **Multiple ambulance types** (BLS, ALS, CCT ground + air ambulances)
 - **Configurable scenarios** for testing different strategies
 - **Performance analytics** with detailed metrics tracking
 
 ### Web Visualization
 - **Interactive map** showing Montana hospital network
-- **Real-time playback** of simulation events
-- **Animated ambulance movements** with status indicators
+- **Real-time playback** of simulation events with adjustable speed (0.5x-20x)
+- **Animated ambulance movements** with vehicle type icons (🚁 🚑 🚐)
 - **Metrics dashboard** tracking key performance indicators
-- **Custom Tailwind UI** with responsive design
+- **Analytics dashboard** with KPI charts and statistics
+- **PDF report generation** (executive summary, detailed analysis, comparison reports)
+- **Custom Tailwind UI** with responsive design and resizable panels
 
 ### Data Pipeline
 - **Automated data collection** from CMS hospital datasets
@@ -319,16 +323,21 @@ poetry run pytest tests/integration/ -v
 - Hospital data pipeline with real CMS data
 - Core simulation engine with discrete-event logic
 - OSRM integration for realistic road network routing
+- Weather integration with NOAA API (travel time impacts, air transport restrictions)
+- Multiple ambulance types (BLS/ALS/CCT ground, air ambulances with operational radius)
 - FastAPI backend with REST endpoints
 - React frontend with interactive map visualization
-- Simulation playback with animated ambulance tracking
-- Performance metrics dashboard
-- Tailwind CSS custom theme
-- E2E test suite with Playwright
-- Comprehensive unit and integration tests
+- Simulation playback with animated ambulance tracking (0.5x-20x speed)
+- Performance metrics dashboard with real-time KPIs
+- Analytics dashboard with charts and statistics (Recharts)
+- PDF report generation (executive summary, detailed analysis, comparison reports)
+- Tailwind CSS custom theme with resizable panels
+- E2E test suite with Playwright (15+ test files)
+- Comprehensive unit and integration tests (244+ tests, 65% coverage)
 - Historical data validation with statistical tests
 - Sensitivity analysis framework with confidence intervals
-- Database persistence for simulation results
+- PostgreSQL database persistence with async operations (asyncpg)
+- Alembic migrations for schema versioning
 - Multi-region support with comparative analysis
 - Region templates for rural and urban networks
 - Policy optimization with multi-objective analysis
@@ -340,16 +349,15 @@ poetry run pytest tests/integration/ -v
 
 ### In Progress 🚧
 - Advanced LSTM models for complex seasonal patterns
-- Real-time data feeds for live forecasting
 - Anomaly detection for unusual demand patterns
-- Advanced analytics and reporting
-- Performance optimization
+- E2E test stability improvements for CI environment
 
 ### Planned 📋
 - What-if scenario analysis
 - Automated parameter calibration
 - Integration with real-time EMS data feeds
-- ML-enhanced operational dashboard
+- WebSocket support for real-time simulation streaming
+- Crew scheduling constraints modeling
 
 ## Contributing
 

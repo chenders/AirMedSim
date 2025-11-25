@@ -187,24 +187,31 @@ poetry run pytest src/airmedsim/tests/ -v
 ### Implemented ✅
 - Hospital data pipeline with real CMS data
 - Core simulation engine with discrete-event logic
+- OSRM integration for realistic road network routing
+- Weather integration with NOAA API
+- Multiple ambulance types (BLS/ALS/CCT ground, air)
 - FastAPI backend with REST endpoints
 - React frontend with interactive map visualization
-- Simulation playback with animated ambulance tracking
-- Performance metrics dashboard
-- Tailwind CSS custom theme
-- E2E test suite with Playwright
+- Simulation playback with animated ambulance tracking (0.5x-20x speed)
+- Performance metrics dashboard with real-time KPIs
+- Analytics dashboard with charts (Recharts)
+- PDF report generation (executive, detailed, comparison)
+- Tailwind CSS custom theme with resizable panels
+- E2E test suite with Playwright (15+ test files)
+- PostgreSQL database persistence with asyncpg
+- Multi-region support with comparative analysis
+- Policy optimization with multi-objective analysis
+- Machine learning demand forecasting (SMA, ETS, ARIMA)
 
 ### In Progress 🚧
-- Additional coordination strategies
-- Advanced analytics and reporting
-- Performance optimization
-- Comprehensive test coverage
+- Advanced LSTM models for complex seasonal patterns
+- Anomaly detection for unusual demand patterns
+- E2E test stability improvements for CI
 
 ### Planned 📋
-- Multi-region simulation support
 - What-if scenario analysis
-- Cost-benefit modeling
-- Policy recommendation engine
+- WebSocket for real-time streaming
+- Crew scheduling constraints
 
 ## Contributing
 

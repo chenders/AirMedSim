@@ -45,6 +45,10 @@ cd web/backend && poetry run pytest tests/ -v
 - ✅ GET /api/config - Configuration loading
 - ✅ GET /api/results - Results file serving
 - ✅ POST /api/simulation/run - Simulation execution
+- ✅ GET /api/simulation/runs - List saved simulations
+- ✅ GET /api/reports/executive/{run_id} - PDF executive report
+- ✅ GET /api/reports/detailed/{run_id} - PDF detailed report
+- ✅ POST /api/reports/comparison - PDF comparison report
 - ✅ CORS configuration
 - ✅ Error handling and validation
 
@@ -311,10 +315,11 @@ npm run dev
 
 ## Coverage Goals
 
-- **Backend:** >80% code coverage
-- **Frontend:** All critical user paths tested
+- **Backend:** 65% current (target >80%)
+- **Frontend:** All critical user paths tested (15+ E2E test files)
 - **API:** All endpoints have tests
 - **Integration:** Full simulation runs successfully
+- **Total Tests:** 244+ passing tests
 
 ## Performance Benchmarks
 
