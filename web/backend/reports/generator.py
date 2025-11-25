@@ -9,6 +9,8 @@ import base64
 from enum import Enum
 from pathlib import Path
 from datetime import datetime
+from typing import Any
+
 import matplotlib
 
 matplotlib.use("Agg")  # Non-interactive backend for server-side rendering
@@ -47,14 +49,14 @@ class ReportGenerator:
         self.env.filters["format_number"] = self._format_number
 
     @staticmethod
-    def _format_currency(value: float) -> str:
+    def _format_currency(value: float | None) -> str:
         """Format value as USD currency."""
         if value is None:
             return "N/A"
         return f"${value:,.0f}"
 
     @staticmethod
-    def _format_duration(hours: float) -> str:
+    def _format_duration(hours: float | None) -> str:
         """Format hours as human-readable duration."""
         if hours is None:
             return "N/A"
@@ -67,14 +69,14 @@ class ReportGenerator:
         return f"{h}h {m}m"
 
     @staticmethod
-    def _format_percent(value: float) -> str:
+    def _format_percent(value: float | None) -> str:
         """Format value as percentage."""
         if value is None:
             return "N/A"
         return f"{value:.1f}%"
 
     @staticmethod
-    def _format_number(value: float, decimals: int = 0) -> str:
+    def _format_number(value: float | None, decimals: int = 0) -> str:
         """Format number with thousands separator."""
         if value is None:
             return "N/A"
@@ -82,7 +84,7 @@ class ReportGenerator:
             return f"{value:,.0f}"
         return f"{value:,.{decimals}f}"
 
-    def _generate_timing_chart(self, kpis: dict) -> str:
+    def _generate_timing_chart(self, kpis: dict[str, Any]) -> str:
         """Generate timing breakdown bar chart as base64 image."""
         timing = kpis.get("timing", {})
 
@@ -145,7 +147,7 @@ class ReportGenerator:
         plt.tight_layout()
         return self._fig_to_base64(fig)
 
-    def _generate_priority_chart(self, kpis: dict) -> str:
+    def _generate_priority_chart(self, kpis: dict[str, Any]) -> str:
         """Generate priority distribution pie chart as base64 image."""
         priority = kpis.get("priority_breakdown", {})
 
@@ -170,7 +172,7 @@ class ReportGenerator:
         plt.tight_layout()
         return self._fig_to_base64(fig)
 
-    def _generate_utilization_chart(self, kpis: dict) -> str:
+    def _generate_utilization_chart(self, kpis: dict[str, Any]) -> str:
         """Generate resource utilization chart as base64 image."""
         utilization = kpis.get("utilization", {})
 
