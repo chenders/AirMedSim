@@ -3,10 +3,10 @@
 
 # Optional features (all disabled by default for simple simulations)
 features:
-  weather_enabled: false      # NOAA weather API integration
-  osrm_enabled: false         # OSRM routing for realistic road networks
-  traffic_enabled: false      # Time-of-day traffic multipliers
-  crew_scheduling_enabled: false  # Crew shift/availability constraints (not yet implemented)
+  weather_enabled: true      # NOAA weather API integration
+  osrm_enabled: true         # OSRM routing for realistic road networks
+  traffic_enabled: true      # Time-of-day traffic multipliers
+  crew_scheduling_enabled: true  # Crew shift/availability constraints (not yet implemented)
 
 simulation:
   duration_hours: 24  # Simulation duration
@@ -66,5 +66,8 @@ operations:
 # For Phase 1, use simple straight-line distance
 # Will be replaced with OSRM in Phase 2
 routing:
-  method: "straight_line"  # Options: straight_line, osrm
-  distance_multiplier: 1.3  # Adjust straight-line to account for roads
+  method: "osrm"  # Options: straight_line, osrm
+  osrm_host: "http://localhost:5001"
+  distance_multiplier: 1.4
+dispatch:
+  strategy: closest_available
