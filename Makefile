@@ -82,7 +82,7 @@ test-watch:  ## Run tests in watch mode (requires pytest-watch)
 	poetry run ptw
 
 format:  ## Format code with Black
-	poetry run black src/ tests/ run_simulation.py
+	poetry run black src/ tests/ run_simulation.py && cd web/frontend && npm run format
 
 format-check:  ## Check code formatting without modifying files
 	poetry run black --check src/ tests/ run_simulation.py

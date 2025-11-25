@@ -165,9 +165,7 @@ export const apiClient = {
   /**
    * List simulation results from database
    */
-  async listResults(
-    limit: number = 10,
-  ): Promise<{
+  async listResults(limit: number = 10): Promise<{
     results: Array<{
       id: number;
       config_name: string;
