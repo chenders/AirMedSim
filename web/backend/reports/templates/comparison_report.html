@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AirMedSim Comparison Report</title>
+</head>
+<body>
+    <div class="header">
+        <h1>AirMedSim Simulation Comparison Report</h1>
+        <div class="meta">
+            Comparing {{ runs | length }} simulation runs |
+            Report Generated: {{ generated_at }}
+        </div>
+    </div>
+
+    <h2>Performance Overview</h2>
+
+    {% if comparison_chart %}
+    <div class="chart-container">
+        <img src="data:image/png;base64,{{ comparison_chart }}" alt="Comparison Chart">
+    </div>
+    {% endif %}
+
+    <h2>Run Comparison</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Run</th>
+                <th>Strategy</th>
+                <th>Requests</th>
+                <th>Completed</th>
+                <th>Rate</th>
+                <th>Avg Wait</th>
+                <th>Avg Transport</th>
+                <th>P95 Total</th>
+                {% if runs[0].total_cost > 0 %}
+                <th>Total Cost</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for run in runs %}
+            <tr class="{% if best_completion and run.run_id == best_completion.run_id %}winner{% endif %}">
+                <td><strong>#{{ run.run_id }}</strong></td>
+                <td>{{ run.dispatch_strategy }}</td>
+                <td>{{ run.total_requests | format_number }}</td>
+                <td>{{ run.completed | format_number }}</td>
+                <td>
+                    {% if best_completion and run.run_id == best_completion.run_id %}
+                    <strong>{{ run.completion_rate | format_percent }}</strong> ★
+                    {% else %}
+                    {{ run.completion_rate | format_percent }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if best_wait_time and run.run_id == best_wait_time.run_id %}
+                    <strong>{{ run.avg_wait_time | format_duration }}</strong> ★
+                    {% else %}
+                    {{ run.avg_wait_time | format_duration }}
+                    {% endif %}
+                </td>
+                <td>{{ run.avg_transport_time | format_duration }}</td>
+                <td>{{ run.p95_total_time | format_duration }}</td>
+                {% if runs[0].total_cost > 0 %}
+                <td>
+                    {% if best_cost and run.run_id == best_cost.run_id %}
+                    <strong>{{ run.total_cost | format_currency }}</strong> ★
+                    {% else %}
+                    {{ run.total_cost | format_currency }}
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p class="meta">★ = Best performing run for that metric</p>
+
+    <h2>Key Findings</h2>
+
+    {% if best_completion %}
+    <div class="recommendation low">
+        <div class="recommendation-category">Completion Rate</div>
+        <div class="recommendation-title">Best: Run #{{ best_completion.run_id }} ({{ best_completion.dispatch_strategy }})</div>
+        <p>
+            Achieved {{ best_completion.completion_rate | format_percent }} completion rate,
+            completing {{ best_completion.completed }} of {{ best_completion.total_requests }} transfer requests.
+        </p>
+    </div>
+    {% endif %}
+
+    {% if best_wait_time %}
+    <div class="recommendation low">
+        <div class="recommendation-category">Wait Time</div>
+        <div class="recommendation-title">Best: Run #{{ best_wait_time.run_id }} ({{ best_wait_time.dispatch_strategy }})</div>
+        <p>
+            Achieved lowest average wait time of {{ best_wait_time.avg_wait_time | format_duration }},
+            minimizing patient waiting for transport.
+        </p>
+    </div>
+    {% endif %}
+
+    {% if best_cost and best_cost.total_cost > 0 %}
+    <div class="recommendation low">
+        <div class="recommendation-category">Cost Efficiency</div>
+        <div class="recommendation-title">Best: Run #{{ best_cost.run_id }} ({{ best_cost.dispatch_strategy }})</div>
+        <p>
+            Lowest total cost of {{ best_cost.total_cost | format_currency }} while maintaining
+            {{ best_cost.completion_rate | format_percent }} completion rate.
+        </p>
+    </div>
+    {% endif %}
+
+    <h2>Strategy Comparison Analysis</h2>
+
+    {% set strategies = runs | map(attribute='dispatch_strategy') | unique | list %}
+    {% if strategies | length > 1 %}
+    <table>
+        <thead>
+            <tr>
+                <th>Strategy</th>
+                <th>Runs</th>
+                <th>Avg Completion Rate</th>
+                <th>Avg Wait Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for strategy in strategies %}
+            {% set strategy_runs = runs | selectattr('dispatch_strategy', 'equalto', strategy) | list %}
+            <tr>
+                <td><strong>{{ strategy }}</strong></td>
+                <td>{{ strategy_runs | length }}</td>
+                <td>{{ (strategy_runs | map(attribute='completion_rate') | sum / strategy_runs | length) | format_percent }}</td>
+                <td>{{ (strategy_runs | map(attribute='avg_wait_time') | sum / strategy_runs | length) | format_duration }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <h2>Detailed Run Information</h2>
+
+    {% for run in runs %}
+    <h3>Run #{{ run.run_id }}: {{ run.dispatch_strategy }}</h3>
+    <table>
+        <tbody>
+            <tr>
+                <td><strong>Configuration</strong></td>
+                <td>{{ run.config_name }}</td>
+                <td><strong>Date</strong></td>
+                <td>{{ run.created_at }}</td>
+            </tr>
+            <tr>
+                <td><strong>Total Requests</strong></td>
+                <td>{{ run.total_requests | format_number }}</td>
+                <td><strong>Completed</strong></td>
+                <td>{{ run.completed | format_number }} ({{ run.completion_rate | format_percent }})</td>
+            </tr>
+            <tr>
+                <td><strong>Avg Wait Time</strong></td>
+                <td>{{ run.avg_wait_time | format_duration }}</td>
+                <td><strong>Avg Transport Time</strong></td>
+                <td>{{ run.avg_transport_time | format_duration }}</td>
+            </tr>
+            <tr>
+                <td><strong>P95 Total Time</strong></td>
+                <td>{{ run.p95_total_time | format_duration }}</td>
+                <td><strong>Total Cost</strong></td>
+                <td>{{ run.total_cost | format_currency if run.total_cost > 0 else 'N/A' }}</td>
+            </tr>
+        </tbody>
+    </table>
+    {% endfor %}
+
+    <h2>Recommendations</h2>
+
+    {% if best_completion and best_wait_time and best_completion.run_id == best_wait_time.run_id %}
+    <div class="recommendation low">
+        <div class="recommendation-category">Overall Winner</div>
+        <div class="recommendation-title">Run #{{ best_completion.run_id }} - {{ best_completion.dispatch_strategy }}</div>
+        <p>
+            This run achieved the best performance across multiple metrics. Consider adopting the
+            <strong>{{ best_completion.dispatch_strategy }}</strong> dispatch strategy for optimal results.
+        </p>
+    </div>
+    {% else %}
+    <div class="recommendation">
+        <div class="recommendation-category">Trade-off Analysis</div>
+        <div class="recommendation-title">No Clear Winner</div>
+        <p>
+            Different runs excel at different metrics. Consider your priorities:
+            <ul>
+                {% if best_completion %}
+                <li>For <strong>maximum completions</strong>: Use {{ best_completion.dispatch_strategy }} (Run #{{ best_completion.run_id }})</li>
+                {% endif %}
+                {% if best_wait_time %}
+                <li>For <strong>minimum wait times</strong>: Use {{ best_wait_time.dispatch_strategy }} (Run #{{ best_wait_time.run_id }})</li>
+                {% endif %}
+                {% if best_cost and best_cost.total_cost > 0 %}
+                <li>For <strong>cost efficiency</strong>: Use {{ best_cost.dispatch_strategy }} (Run #{{ best_cost.run_id }})</li>
+                {% endif %}
+            </ul>
+        </p>
+    </div>
+    {% endif %}
+
+    <div class="meta" style="margin-top: 3em; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 1em;">
+        Generated by AirMedSim - Inter-Hospital Patient Transfer Simulation System
+    </div>
+</body>
+</html>

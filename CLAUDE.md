@@ -88,6 +88,31 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - Interactive: Click markers for details, time scrubber for replay
 - WCAG 2.1 AA compliance, colorblind-friendly palettes (ColorBrewer)
 
+## PDF Report Generation
+
+**Library**: WeasyPrint for HTML-to-PDF conversion with Jinja2 templates and Matplotlib for charts
+
+**Report Types**:
+- **Executive Summary**: High-level KPIs, timing charts, priority distribution, and actionable recommendations for leadership
+- **Detailed Analysis**: Complete transfer-level data with individual transfer records, timing breakdowns, and cost analysis
+- **Comparison Report**: Side-by-side comparison of multiple simulation runs with best performer highlighting
+
+**Features**:
+- Auto-generated charts (timing metrics, priority distribution, utilization, comparison bars)
+- Smart recommendations based on KPI thresholds (completion rate, wait times, utilization)
+- Professional PDF formatting with consistent styling
+- Export buttons in AnalyticsDashboard UI
+
+**API Endpoints**:
+- `GET /api/reports/executive/{run_id}` - Download executive summary PDF
+- `GET /api/reports/detailed/{run_id}` - Download detailed analysis PDF
+- `POST /api/reports/comparison` - Download comparison PDF for multiple runs (body: list of run IDs)
+
+**Dependencies** (in web/backend/pyproject.toml):
+- weasyprint: HTML-to-PDF conversion
+- jinja2: Template rendering
+- System packages in Dockerfile: libpango, libcairo, libfontconfig, libgdk-pixbuf
+
 ## Implementation Phases
 
 **Phase 1 (weeks 1-4)**: SimPy setup, basic Poisson arrivals, closest-available dispatch, straight-line distances. One complete transfer cycle end-to-end.

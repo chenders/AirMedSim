@@ -31,10 +31,18 @@ FROM python:3.11-slim
 WORKDIR /app
 
 # Install runtime system dependencies only (cached layer)
+# WeasyPrint requires: pango, fontconfig, cairo, gdk-pixbuf for PDF generation
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y \
     curl \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libharfbuzz0b \
+    libfontconfig1 \
+    libgdk-pixbuf-2.0-0 \
+    libcairo2 \
+    libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user for security
