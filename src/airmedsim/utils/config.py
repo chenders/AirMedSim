@@ -138,8 +138,7 @@ class Config:
         # Weather config
         weather_dict = self._raw_config.get("weather", {})
         self.weather = WeatherConfig(
-            enabled=weather_dict.get("enabled", False)
-            or self.features.weather_enabled,
+            enabled=weather_dict.get("enabled", False) or self.features.weather_enabled,
         )
 
         # Simulation config

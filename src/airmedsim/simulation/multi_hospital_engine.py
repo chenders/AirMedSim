@@ -142,9 +142,8 @@ class MultiHospitalSimulation:
 
         # Set up weather service (optional - only if enabled)
         # Check both features.weather_enabled and weather.enabled for backwards compatibility
-        weather_config_enabled = (
-            hasattr(self.config, "weather")
-            and getattr(self.config.weather, "enabled", False)
+        weather_config_enabled = hasattr(self.config, "weather") and getattr(
+            self.config.weather, "enabled", False
         )
         if weather_enabled or weather_config_enabled:
             self.weather = NOAAWeatherClient()
