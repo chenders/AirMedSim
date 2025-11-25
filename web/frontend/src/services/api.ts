@@ -281,8 +281,19 @@ export const apiClient = {
    * Run multiple scenarios for comparison
    */
   async runMultipleScenarios(
-    scenarios: Array<{ config_name: string; dispatch_strategy: DispatchStrategy }>,
-  ): Promise<Array<SimulationResults & { run_id: number; config_name: string; dispatch_strategy: string }>> {
+    scenarios: Array<{
+      config_name: string;
+      dispatch_strategy: DispatchStrategy;
+    }>,
+  ): Promise<
+    Array<
+      SimulationResults & {
+        run_id: number;
+        config_name: string;
+        dispatch_strategy: string;
+      }
+    >
+  > {
     const results = [];
     for (const scenario of scenarios) {
       const result = await api.post("/api/simulation/run", null, {
