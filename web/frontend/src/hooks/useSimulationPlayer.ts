@@ -173,11 +173,16 @@ export function useSimulationPlayer(
           .filter((e) => e.ambulance_id === ambConfig.id && e.timestamp <= time)
           .sort((a, b) => a.timestamp - b.timestamp);
 
+        const basePosition: Position = {
+          lat: ambConfig.base_lat,
+          lng: ambConfig.base_lon,
+        };
+
         if (ambEvents.length === 0) {
           // Ambulance is idle at base
           updatedAmbulances.set(ambConfig.id, {
             id: ambConfig.id,
-            position: { lat: ambConfig.base_lat, lng: ambConfig.base_lon },
+            position: basePosition,
             status: "idle",
             progress: 0,
             path: [],
@@ -188,23 +193,13 @@ export function useSimulationPlayer(
         // Get the most recent event for this ambulance
         const lastEvent = ambEvents[ambEvents.length - 1];
 
-        // Find the next event after current time (if any) - reserved for predictive positioning
-        // const nextEvent = eventsRef.current.find(
-        //   (e) => e.ambulance_id === ambConfig.id && e.timestamp > time,
-        // );
-
-        // Determine status and position based on events
-        let status: AmbulanceState["status"] = "idle";
-        let position: Position = {
-          lat: ambConfig.base_lat,
-          lng: ambConfig.base_lon,
-        };
-        let progress = 0;
-        let path: Position[] = [];
-
-        // Find the most recent dispatch event (may not be the lastEvent)
-        // Use reverse iteration since findLast() isn't available in all browsers
+        // Find key events for the current/most recent transfer
         let dispatchEvent: SimulationEvent | undefined;
+        let arrivedAtSceneEvent: SimulationEvent | undefined;
+        let departedSceneEvent: SimulationEvent | undefined;
+        let completionEvent: SimulationEvent | undefined;
+
+        // Find the most recent dispatch event
         for (let i = ambEvents.length - 1; i >= 0; i--) {
           if (ambEvents[i].event_type === "ambulance_dispatched") {
             dispatchEvent = ambEvents[i];
@@ -213,89 +208,141 @@ export function useSimulationPlayer(
         }
 
         if (dispatchEvent) {
-          // Find the completion event for this transfer
-          const completionEvent = eventsRef.current.find(
+          const transferId = dispatchEvent.transfer_id;
+
+          // Find subsequent events for this transfer
+          arrivedAtSceneEvent = eventsRef.current.find(
             (e) =>
-              e.event_type === "transfer_completed" &&
-              e.transfer_id === dispatchEvent.transfer_id &&
-              e.timestamp > dispatchEvent.timestamp,
+              e.event_type === "ambulance_arrived_at_scene" &&
+              e.transfer_id === transferId &&
+              e.timestamp > dispatchEvent!.timestamp,
           );
 
-          // Check if we're currently in transit (after dispatch, before/during completion)
-          if (
-            time >= dispatchEvent.timestamp &&
-            (!completionEvent || time < completionEvent.timestamp)
+          departedSceneEvent = eventsRef.current.find(
+            (e) =>
+              e.event_type === "ambulance_departed_scene" &&
+              e.transfer_id === transferId &&
+              e.timestamp > dispatchEvent!.timestamp,
+          );
+
+          completionEvent = eventsRef.current.find(
+            (e) =>
+              e.event_type === "transfer_completed" &&
+              e.transfer_id === transferId &&
+              e.timestamp > dispatchEvent!.timestamp,
+          );
+        }
+
+        // Determine status and position based on which phase we're in
+        let status: AmbulanceState["status"] = "idle";
+        let position: Position = basePosition;
+        let progress = 0;
+        let path: Position[] = [];
+
+        if (dispatchEvent && time >= dispatchEvent.timestamp) {
+          // Transfer is active - determine which phase
+
+          // Get origin and destination coordinates
+          const originLat = dispatchEvent.origin_lat;
+          const originLng = dispatchEvent.origin_lng;
+          const destLat = dispatchEvent.destination_lat;
+          const destLng = dispatchEvent.destination_lng;
+
+          const hasCoords =
+            originLat != null &&
+            originLng != null &&
+            destLat != null &&
+            destLng != null;
+
+          if (completionEvent && time >= completionEvent.timestamp) {
+            // Transfer complete - ambulance returns to base (or is idle)
+            status = "idle";
+            position = basePosition;
+            progress = 0;
+          } else if (
+            departedSceneEvent &&
+            time >= departedSceneEvent.timestamp
           ) {
-            // Ambulance is en route
+            // PHASE 2: Traveling from ORIGIN to DESTINATION (with patient)
             status = "en_route_to_hospital";
 
-            const endTime = completionEvent
+            const phaseStart = departedSceneEvent.timestamp;
+            const phaseEnd = completionEvent
               ? completionEvent.timestamp
-              : dispatchEvent.timestamp + 60;
-            progress =
-              (time - dispatchEvent.timestamp) /
-              (endTime - dispatchEvent.timestamp);
+              : phaseStart + 60; // fallback 1 hour
+            progress = Math.min(
+              1,
+              (time - phaseStart) / (phaseEnd - phaseStart),
+            );
 
-            // If we have coordinates, interpolate position along the route
-            if (
-              dispatchEvent.origin_lat &&
-              dispatchEvent.origin_lng &&
-              dispatchEvent.destination_lat &&
-              dispatchEvent.destination_lng
-            ) {
-              const originLat = dispatchEvent.origin_lat;
-              const originLng = dispatchEvent.origin_lng;
-              const destLat = dispatchEvent.destination_lat;
-              const destLng = dispatchEvent.destination_lng;
-
-              // Check if we have route geometry (actual road path)
+            if (hasCoords) {
+              // Check for route geometry in the departed_scene event
+              const routeGeom = departedSceneEvent.route_geometry;
               if (
-                dispatchEvent.route_geometry &&
-                typeof dispatchEvent.route_geometry === "object" &&
-                "coordinates" in dispatchEvent.route_geometry
+                routeGeom &&
+                typeof routeGeom === "object" &&
+                "coordinates" in routeGeom
               ) {
-                // Use route geometry for realistic road-following animation
-                const coords = dispatchEvent.route_geometry.coordinates;
+                const coords = routeGeom.coordinates;
                 if (coords && coords.length > 1) {
-                  // Find position along the route based on progress
                   const targetIndex = Math.min(
                     Math.floor(progress * (coords.length - 1)),
                     coords.length - 2,
                   );
                   const segmentProgress =
                     progress * (coords.length - 1) - targetIndex;
-
                   const [lng1, lat1] = coords[targetIndex];
                   const [lng2, lat2] = coords[targetIndex + 1];
-
                   position = {
                     lat: lat1 + (lat2 - lat1) * segmentProgress,
                     lng: lng1 + (lng2 - lng1) * segmentProgress,
                   };
-
-                  // Store the full path for potential polyline visualization
                   path = coords.map(([lng, lat]) => ({ lat, lng }));
                 } else {
-                  // Fallback to linear if coords are invalid
                   position = {
-                    lat: originLat + (destLat - originLat) * progress,
-                    lng: originLng + (destLng - originLng) * progress,
+                    lat: originLat! + (destLat! - originLat!) * progress,
+                    lng: originLng! + (destLng! - originLng!) * progress,
                   };
                 }
               } else {
-                // Linear interpolation between origin and destination (fallback)
+                // Linear interpolation origin -> destination
                 position = {
-                  lat: originLat + (destLat - originLat) * progress,
-                  lng: originLng + (destLng - originLng) * progress,
+                  lat: originLat! + (destLat! - originLat!) * progress,
+                  lng: originLng! + (destLng! - originLng!) * progress,
                 };
               }
-            } else {
-              // Fallback: keep at base if coordinates not available
-              console.warn(
-                `[${ambConfig.id}] No coordinates in dispatch event`,
-                dispatchEvent,
-              );
-              position = { lat: ambConfig.base_lat, lng: ambConfig.base_lon };
+            }
+          } else if (
+            arrivedAtSceneEvent &&
+            time >= arrivedAtSceneEvent.timestamp
+          ) {
+            // AT SCENE: Loading patient
+            status = "at_scene";
+            progress = 1;
+            if (hasCoords) {
+              position = { lat: originLat!, lng: originLng! };
+            }
+          } else {
+            // PHASE 1: Traveling from BASE to ORIGIN (to pick up patient)
+            status = "en_route_to_scene";
+
+            const phaseStart = dispatchEvent.timestamp;
+            const phaseEnd = arrivedAtSceneEvent
+              ? arrivedAtSceneEvent.timestamp
+              : phaseStart + 30; // fallback 30 min
+            progress = Math.min(
+              1,
+              (time - phaseStart) / (phaseEnd - phaseStart),
+            );
+
+            if (hasCoords) {
+              // Interpolate from BASE to ORIGIN
+              position = {
+                lat:
+                  basePosition.lat + (originLat! - basePosition.lat) * progress,
+                lng:
+                  basePosition.lng + (originLng! - basePosition.lng) * progress,
+              };
             }
           }
         }
