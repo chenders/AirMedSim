@@ -69,8 +69,6 @@ export function Map({
     null,
   );
 
-  console.log(`Rendering ${hospitals.length} hospital markers`);
-
   return (
     <GoogleMap
       mapContainerStyle={containerStyle}
@@ -81,10 +79,6 @@ export function Map({
       {hospitals.map((hospital) => {
         const color = getHospitalColor(hospital);
         const icon = createMarkerIcon(color);
-
-        console.log(
-          `Creating marker for ${hospital.name} at (${hospital.latitude}, ${hospital.longitude})`,
-        );
 
         return (
           <MarkerF
