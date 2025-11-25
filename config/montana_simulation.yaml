@@ -1,3 +1,10 @@
+# Optional features - set to true to enable
+features:
+  weather_enabled: true      # NOAA weather API integration
+  osrm_enabled: true         # OSRM routing (requires OSRM server running)
+  traffic_enabled: true      # Time-of-day traffic multipliers
+  crew_scheduling_enabled: true  # Crew scheduling constraints (not yet implemented)
+
 simulation:
   duration_hours: 168
   warm_up_hours: 24
