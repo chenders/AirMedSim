@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AirMedSim Detailed Report - Run #{{ run_id }}</title>
+</head>
+<body>
+    <div class="header">
+        <h1>AirMedSim Detailed Analysis Report</h1>
+        <div class="meta">
+            <strong>Run #{{ run_id }}</strong> |
+            Configuration: {{ config_name }} |
+            Strategy: {{ dispatch_strategy }}<br>
+            Simulation Date: {{ created_at }} |
+            Report Generated: {{ generated_at }}
+        </div>
+    </div>
+
+    <h2>Summary Statistics</h2>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-value">{{ kpis.summary.total_requests | format_number }}</div>
+            <div class="kpi-label">Total Requests</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-value">{{ kpis.summary.completed | format_number }}</div>
+            <div class="kpi-label">Completed</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-value">{{ kpis.summary.completion_rate | format_percent }}</div>
+            <div class="kpi-label">Completion Rate</div>
+        </div>
+    </div>
+
+    <h2>Timing Analysis</h2>
+
+    {% if timing_chart %}
+    <div class="chart-container">
+        <img src="data:image/png;base64,{{ timing_chart }}" alt="Timing Breakdown Chart">
+    </div>
+    {% endif %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Metric</th>
+                <th>Average</th>
+                <th>Median</th>
+                <th>95th Percentile</th>
+                <th>Min</th>
+                <th>Max</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Wait Time</td>
+                <td>{{ kpis.timing.avg_wait_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.median_wait_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.p95_wait_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.min_wait_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.max_wait_time_hours | format_duration }}</td>
+            </tr>
+            <tr>
+                <td>Transport Time</td>
+                <td>{{ kpis.timing.avg_transport_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.median_transport_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.p95_transport_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.min_transport_time_hours | format_duration }}</td>
+                <td>{{ kpis.timing.max_transport_time_hours | format_duration }}</td>
+            </tr>
+            <tr>
+                <td><strong>Total Time</strong></td>
+                <td><strong>{{ (kpis.timing.avg_wait_time_hours + kpis.timing.avg_transport_time_hours) | format_duration }}</strong></td>
+                <td><strong>{{ (kpis.timing.median_wait_time_hours + kpis.timing.median_transport_time_hours) | format_duration }}</strong></td>
+                <td><strong>{{ kpis.timing.p95_total_time_hours | format_duration }}</strong></td>
+                <td>-</td>
+                <td>-</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Resource Utilization</h2>
+
+    {% if utilization_chart %}
+    <div class="chart-container">
+        <img src="data:image/png;base64,{{ utilization_chart }}" alt="Resource Utilization Chart">
+    </div>
+    {% endif %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Resource</th>
+                <th>Average Utilization</th>
+                <th>Peak Usage</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Ambulances</td>
+                <td>{{ kpis.utilization.avg_ambulance_utilization | format_percent }}</td>
+                <td>{{ kpis.utilization.peak_ambulances_in_use | format_number }}</td>
+            </tr>
+            <tr>
+                <td>Hospital Beds</td>
+                <td>{{ kpis.utilization.avg_hospital_bed_utilization | format_percent }}</td>
+                <td>-</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Priority Breakdown</h2>
+
+    {% if priority_chart %}
+    <div class="chart-container">
+        <img src="data:image/png;base64,{{ priority_chart }}" alt="Priority Distribution Chart">
+    </div>
+    {% endif %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Priority Level</th>
+                <th>Count</th>
+                <th>Percentage</th>
+                <th>Avg Wait Time</th>
+                <th>Avg Transport Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for level, data in kpis.priority_breakdown.items() %}
+            <tr>
+                <td>
+                    <span class="badge {% if level == 'critical' %}badge-danger{% elif level == 'urgent' %}badge-warning{% else %}badge-success{% endif %}">
+                        {{ level | capitalize }}
+                    </span>
+                </td>
+                <td>{{ data.count | format_number }}</td>
+                <td>{{ data.percentage | format_percent }}</td>
+                <td>{{ data.avg_wait_time_hours | format_duration }}</td>
+                <td>{{ data.avg_transport_time_hours | format_duration }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if kpis.costs and kpis.costs.total_cost %}
+    <h2>Cost Analysis</h2>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-value">{{ kpis.costs.total_cost | format_currency }}</div>
+            <div class="kpi-label">Total Cost</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-value">{{ kpis.costs.cost_per_transfer | format_currency }}</div>
+            <div class="kpi-label">Cost per Transfer</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-value">{{ kpis.costs.cost_per_completed | format_currency }}</div>
+            <div class="kpi-label">Cost per Completed</div>
+        </div>
+    </div>
+
+    {% if kpis.costs.breakdown %}
+    <h3>Cost Breakdown</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Percentage</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for category, amount in kpis.costs.breakdown.items() %}
+            <tr>
+                <td>{{ category | replace('_', ' ') | title }}</td>
+                <td>{{ amount | format_currency }}</td>
+                <td>{{ (amount / kpis.costs.total_cost * 100) | format_percent }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    {% endif %}
+
+    <h2>Recommendations</h2>
+
+    {% for rec in recommendations %}
+    <div class="recommendation {{ rec.priority }}">
+        <div class="recommendation-category">{{ rec.category }} | {{ rec.priority | upper }} PRIORITY</div>
+        <div class="recommendation-title">{{ rec.title }} ({{ rec.metric }})</div>
+        <p>{{ rec.description }}</p>
+    </div>
+    {% endfor %}
+
+    <div class="page-break"></div>
+
+    <h2>Individual Transfer Details</h2>
+    <p class="meta">Showing {{ showing_transfers }} of {{ total_transfers }} transfers</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Priority</th>
+                <th>Origin</th>
+                <th>Destination</th>
+                <th>Wait Time</th>
+                <th>Transport</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in transfers %}
+            <tr>
+                <td>{{ t.id }}</td>
+                <td>
+                    <span class="badge {% if t.priority == 'critical' %}badge-danger{% elif t.priority == 'urgent' %}badge-warning{% else %}badge-success{% endif %}">
+                        {{ t.priority | capitalize }}
+                    </span>
+                </td>
+                <td>{{ t.origin[:20] }}{% if t.origin|length > 20 %}...{% endif %}</td>
+                <td>{{ t.destination[:20] }}{% if t.destination|length > 20 %}...{% endif %}</td>
+                <td>{{ t.wait_time | format_duration }}</td>
+                <td>{{ t.transport_time | format_duration }}</td>
+                <td>{{ t.status }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if total_transfers > showing_transfers %}
+    <p class="meta" style="text-align: center; margin-top: 1em;">
+        ... and {{ total_transfers - showing_transfers }} more transfers (export CSV for complete data)
+    </p>
+    {% endif %}
+
+    <div class="meta" style="margin-top: 3em; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 1em;">
+        Generated by AirMedSim - Inter-Hospital Patient Transfer Simulation System
+    </div>
+</body>
+</html>

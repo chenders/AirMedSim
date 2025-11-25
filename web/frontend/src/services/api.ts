@@ -171,4 +171,53 @@ export const apiClient = {
     });
     return response.data;
   },
+
+  // ==========================================================================
+  // PDF Report Generation APIs
+  // ==========================================================================
+
+  /**
+   * Download executive summary PDF report
+   */
+  async downloadExecutiveReport(runId: number): Promise<void> {
+    const response = await api.get(`/api/reports/executive/${runId}`, {
+      responseType: "blob",
+    });
+    downloadBlob(response.data, `executive_report_run_${runId}.pdf`);
+  },
+
+  /**
+   * Download detailed analysis PDF report
+   */
+  async downloadDetailedReport(runId: number): Promise<void> {
+    const response = await api.get(`/api/reports/detailed/${runId}`, {
+      responseType: "blob",
+    });
+    downloadBlob(response.data, `detailed_report_run_${runId}.pdf`);
+  },
+
+  /**
+   * Download comparison PDF report for multiple runs
+   */
+  async downloadComparisonReport(runIds: number[]): Promise<void> {
+    const response = await api.post("/api/reports/comparison", runIds, {
+      responseType: "blob",
+    });
+    const filename = `comparison_report_runs_${runIds.join("_")}.pdf`;
+    downloadBlob(response.data, filename);
+  },
 };
+
+/**
+ * Helper function to trigger file download from blob
+ */
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
+}

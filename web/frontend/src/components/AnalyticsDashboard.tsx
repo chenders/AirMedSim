@@ -102,6 +102,8 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
   };
 
+  const [exportingPdf, setExportingPdf] = useState<string | null>(null);
+
   const handleExport = async (format: "json" | "csv") => {
     if (!selectedRunId) return;
     try {
@@ -124,6 +126,40 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Export failed:", err);
+    }
+  };
+
+  const handlePdfExport = async (type: "executive" | "detailed") => {
+    if (!selectedRunId) return;
+    setExportingPdf(type);
+    try {
+      if (type === "executive") {
+        await apiClient.downloadExecutiveReport(selectedRunId);
+      } else {
+        await apiClient.downloadDetailedReport(selectedRunId);
+      }
+    } catch (err) {
+      console.error("PDF export failed:", err);
+      alert("Failed to generate PDF report. Please try again.");
+    } finally {
+      setExportingPdf(null);
+    }
+  };
+
+  const handleComparisonExport = async () => {
+    const selectedIds = summaryRuns.slice(0, 5).map((r) => r.run_id);
+    if (selectedIds.length < 2) {
+      alert("Need at least 2 runs for comparison report");
+      return;
+    }
+    setExportingPdf("comparison");
+    try {
+      await apiClient.downloadComparisonReport(selectedIds);
+    } catch (err) {
+      console.error("Comparison PDF export failed:", err);
+      alert("Failed to generate comparison report. Please try again.");
+    } finally {
+      setExportingPdf(null);
     }
   };
 
@@ -205,7 +241,7 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
               </option>
             ))}
           </select>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <button
               onClick={() => handleExport("json")}
               disabled={!selectedRunId}
@@ -219,6 +255,30 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
               className="px-3 py-2 bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Export CSV
+            </button>
+            <button
+              onClick={() => handlePdfExport("executive")}
+              disabled={!selectedRunId || exportingPdf !== null}
+              className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {exportingPdf === "executive" ? "Generating..." : "PDF Summary"}
+            </button>
+            <button
+              onClick={() => handlePdfExport("detailed")}
+              disabled={!selectedRunId || exportingPdf !== null}
+              className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {exportingPdf === "detailed" ? "Generating..." : "PDF Detailed"}
+            </button>
+            <button
+              onClick={handleComparisonExport}
+              disabled={summaryRuns.length < 2 || exportingPdf !== null}
+              className="px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Compare up to 5 most recent runs"
+            >
+              {exportingPdf === "comparison"
+                ? "Generating..."
+                : "PDF Comparison"}
             </button>
           </div>
         </div>
