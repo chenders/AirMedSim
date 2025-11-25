@@ -74,17 +74,17 @@ class MultiHospitalSimulation:
         self.dispatch_strategy = dispatch_strategy
 
         # Simulation environment
-        self.env: simpy.Environment = None
-        self.metrics: SimulationMetrics = None
-        self.rng: np.random.Generator = None
+        self.env: simpy.Environment | None = None
+        self.metrics: SimulationMetrics | None = None
+        self.rng: np.random.Generator | None = None
 
         # Resources
         self.ambulances: list[Ambulance] = []
         self.ambulance_resources: dict[str, simpy.Resource] = {}
 
         # Services
-        self.routing: RoutingService = None
-        self.dispatcher: DispatchAlgorithm = None
+        self.routing: RoutingService | None = None
+        self.dispatcher: DispatchAlgorithm | None = None
         self.weather: NOAAWeatherClient | None = None
 
         # Transfer origins (will be configured from config or generated)
@@ -242,16 +242,19 @@ class MultiHospitalSimulation:
 
     def generate_patient(self) -> Patient:
         """Generate patient with random characteristics."""
+        assert self.rng is not None, "Simulation not set up - call setup() first"
         priorities = list(Priority)
         priority_probs = [
             self.config.demand.priority_distribution.get(p.name, 0.0)
             for p in priorities
         ]
-        priority = self.rng.choice(priorities, p=priority_probs)
+        priority_idx = self.rng.choice(len(priorities), p=priority_probs)
+        priority = priorities[priority_idx]
 
         conditions = list(self.config.demand.condition_distribution.keys())
         condition_probs = list(self.config.demand.condition_distribution.values())
-        condition = self.rng.choice(conditions, p=condition_probs)
+        condition_idx = self.rng.choice(len(conditions), p=condition_probs)
+        condition = conditions[condition_idx]
 
         return Patient(priority=priority, condition=condition)
 
@@ -303,6 +306,9 @@ class MultiHospitalSimulation:
         Args:
             origin: Transfer origin location
         """
+        assert self.env is not None, "Simulation not set up"
+        assert self.rng is not None, "Simulation not set up"
+        assert self.metrics is not None, "Simulation not set up"
         while True:
             # Wait for next arrival
             lambda_per_hour = origin.arrival_rate_per_hour
@@ -342,6 +348,11 @@ class MultiHospitalSimulation:
             transfer: Transfer request
             origin: Origin location
         """
+        assert self.env is not None, "Simulation not set up"
+        assert self.rng is not None, "Simulation not set up"
+        assert self.metrics is not None, "Simulation not set up"
+        assert self.dispatcher is not None, "Simulation not set up"
+        assert self.routing is not None, "Simulation not set up"
         request_time = self.env.now
 
         # Step 1: Select destination hospital
@@ -443,7 +454,8 @@ class MultiHospitalSimulation:
                     }
                 )
 
-            self.metrics.record_event("ambulance_dispatched", **event_data)
+            event_timestamp = float(event_data.pop("timestamp"))  # type: ignore[arg-type]
+            self.metrics.record_event("ambulance_dispatched", event_timestamp, **event_data)
 
             # Dispatch delay
             dispatch_delay = max(
@@ -614,6 +626,10 @@ class MultiHospitalSimulation:
         """Run the multi-hospital simulation."""
         # Setup
         self.setup()
+
+        # These are guaranteed to be set after setup()
+        assert self.env is not None, "Simulation not set up"
+        assert self.metrics is not None, "Simulation not set up"
 
         # Start arrival processes for each origin
         for origin in self.transfer_origins:

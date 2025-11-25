@@ -86,11 +86,11 @@ class TransferSimulation:
 
         # Resources
         self.ambulances: List[Ambulance] = []
-        self.ambulance_resource: simpy.Resource = None
+        self.ambulance_resource: simpy.Resource | None = None
         self.hospitals: List[Hospital] = []
 
         # Random number generator (for reproducibility)
-        self.rng: np.random.Generator = None
+        self.rng: np.random.Generator | None = None
 
     def setup(self):
         """Set up the simulation environment and resources."""
@@ -149,18 +149,21 @@ class TransferSimulation:
         Returns:
             Patient object with assigned priority and condition
         """
+        assert self.rng is not None, "Simulation not set up - call setup() first"
         # Sample priority from distribution
         priorities = list(Priority)
         priority_probs = [
             self.config.demand.priority_distribution.get(p.name, 0.0)
             for p in priorities
         ]
-        priority = self.rng.choice(priorities, p=priority_probs)
+        priority_idx = self.rng.choice(len(priorities), p=priority_probs)
+        priority = priorities[priority_idx]
 
         # Sample condition from distribution
         conditions = list(self.config.demand.condition_distribution.keys())
         condition_probs = list(self.config.demand.condition_distribution.values())
-        condition = self.rng.choice(conditions, p=condition_probs)
+        condition_idx = self.rng.choice(len(conditions), p=condition_probs)
+        condition = conditions[condition_idx]
 
         return Patient(priority=priority, condition=condition)
 
@@ -171,6 +174,9 @@ class TransferSimulation:
         Patients arrive according to exponential inter-arrival times.
         Each arrival creates a transfer request and starts the transfer process.
         """
+        assert self.env is not None, "Simulation not set up - call setup() first"
+        assert self.rng is not None, "Simulation not set up - call setup() first"
+        assert self.metrics is not None, "Simulation not set up - call setup() first"
         while True:
             # Wait for next arrival (exponential inter-arrival time)
             lambda_per_hour = self.config.demand.arrival_rate_per_hour
@@ -217,6 +223,10 @@ class TransferSimulation:
         4. Delivers patient
         5. Releases ambulance resource
         """
+        assert self.env is not None, "Simulation not set up - call setup() first"
+        assert self.ambulance_resource is not None, "Simulation not set up - call setup() first"
+        assert self.rng is not None, "Simulation not set up - call setup() first"
+        assert self.metrics is not None, "Simulation not set up - call setup() first"
         # Request ambulance resource
         request_time = self.env.now
         with self.ambulance_resource.request() as ambulance_request:
@@ -320,6 +330,10 @@ class TransferSimulation:
         """
         # Set up simulation
         self.setup()
+
+        # These are guaranteed to be set after setup()
+        assert self.env is not None
+        assert self.metrics is not None
 
         # Start patient arrival process
         self.env.process(self.patient_arrival_process())

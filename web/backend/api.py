@@ -774,7 +774,9 @@ async def get_cost_parameters() -> JSONResponse:
 
 
 @app.post("/api/costs/analyze/{run_id}")
-async def analyze_costs(run_id: int, custom_params: dict[str, float] | None = None) -> JSONResponse:
+async def analyze_costs(
+    run_id: int, custom_params: dict[str, float] | None = None
+) -> JSONResponse:
     """
     Calculate cost breakdown for a specific simulation run.
 
@@ -830,7 +832,9 @@ async def analyze_costs(run_id: int, custom_params: dict[str, float] | None = No
             cost_params=cost_params,
         )
 
-        logger.info(f"Cost analysis completed for run {run_id}: net_benefit=${breakdown.net_benefit:,.2f}")
+        logger.info(
+            f"Cost analysis completed for run {run_id}: net_benefit=${breakdown.net_benefit:,.2f}"
+        )
 
         return JSONResponse(
             content={
@@ -945,7 +949,9 @@ async def get_analytics_kpis(run_id: int) -> JSONResponse:
         refused = total_requests - completed
 
         # Completion rate
-        completion_rate = (completed / total_requests * 100) if total_requests > 0 else 0
+        completion_rate = (
+            (completed / total_requests * 100) if total_requests > 0 else 0
+        )
 
         # Calculate percentiles from transfer data
         wait_times = []
@@ -960,9 +966,9 @@ async def get_analytics_kpis(run_id: int) -> JSONResponse:
             if t.get("total_time") is not None:
                 total_times.append(t["total_time"])
 
-        def percentile(data: list, p: float) -> float:
+        def percentile(data: list[float], p: float) -> float:
             if not data:
-                return 0
+                return 0.0
             sorted_data = sorted(data)
             k = (len(sorted_data) - 1) * p / 100
             f = int(k)
@@ -1058,17 +1064,21 @@ async def get_analytics_summary(limit: int = 10) -> JSONResponse:
             total = summary.get("total_requests", len(transfers))
             completed = summary.get("completed", 0)
 
-            summaries.append({
-                "run_id": result.get("id"),
-                "config_name": result.get("config_name"),
-                "dispatch_strategy": result.get("dispatch_strategy"),
-                "created_at": result.get("created_at"),
-                "total_requests": total,
-                "completed": completed,
-                "completion_rate": round((completed / total * 100) if total > 0 else 0, 1),
-                "avg_wait_time_hours": summary.get("avg_wait_time", 0),
-                "avg_transport_time_hours": summary.get("avg_transport_time", 0),
-            })
+            summaries.append(
+                {
+                    "run_id": result.get("id"),
+                    "config_name": result.get("config_name"),
+                    "dispatch_strategy": result.get("dispatch_strategy"),
+                    "created_at": result.get("created_at"),
+                    "total_requests": total,
+                    "completed": completed,
+                    "completion_rate": round(
+                        (completed / total * 100) if total > 0 else 0, 1
+                    ),
+                    "avg_wait_time_hours": summary.get("avg_wait_time", 0),
+                    "avg_transport_time_hours": summary.get("avg_transport_time", 0),
+                }
+            )
 
         return JSONResponse(content={"runs": summaries, "count": len(summaries)})
 

@@ -8,6 +8,7 @@ with the actual Montana hospital network.
 
 import sys
 from pathlib import Path
+from typing import Any, Dict
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -116,7 +117,7 @@ def generate_montana_config(
         )
 
     # Build config dictionary
-    config = {
+    config: Dict[str, Any] = {
         "simulation": {
             "duration_hours": 168,  # 1 week
             "warm_up_hours": 24,  # 1 day warm-up

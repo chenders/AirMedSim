@@ -7,7 +7,7 @@ to validate simulation reliability and identify key drivers of performance.
 
 import logging
 import numpy as np
-from typing import List, Dict, Any, Optional, Callable
+from typing import List, Dict, Any, Optional, Callable, Sequence, Union
 from dataclasses import dataclass, field
 from scipy import stats
 import copy
@@ -165,7 +165,7 @@ def analyze_replications(
     completed = [r.completed_transfers for r in results]
     total = [r.total_requests for r in results]
 
-    def calc_stats(values: List[float]) -> Dict[str, float]:
+    def calc_stats(values: Sequence[Union[int, float]]) -> Dict[str, float]:
         """Calculate statistical summary for a metric."""
         if not values:
             return {}

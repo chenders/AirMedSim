@@ -25,12 +25,12 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
     """
     # Calculate median times (convert from minutes to hours)
     wait_times = [
-        t.get_wait_time() / 60.0 for t in metrics.transfer_requests if t.get_wait_time()
+        wt / 60.0 for t in metrics.transfer_requests if (wt := t.get_wait_time()) is not None
     ]
     transport_times = [
-        t.get_transport_time() / 60.0
+        tt / 60.0
         for t in metrics.transfer_requests
-        if t.get_transport_time()
+        if (tt := t.get_transport_time()) is not None
     ]
 
     median_wait = float(np.median(wait_times)) if wait_times else None
@@ -90,11 +90,9 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
                 "destination_hospital_id": t.destination_hospital.id
                 if t.destination_hospital
                 else None,
-                "wait_time": t.get_wait_time() / 60.0 if t.get_wait_time() else None,
-                "transport_time": t.get_transport_time() / 60.0
-                if t.get_transport_time()
-                else None,
-                "total_time": t.get_total_time() / 60.0 if t.get_total_time() else None,
+                "wait_time": wt / 60.0 if (wt := t.get_wait_time()) else None,
+                "transport_time": tt / 60.0 if (tt := t.get_transport_time()) else None,
+                "total_time": tot / 60.0 if (tot := t.get_total_time()) else None,
             }
             for t in metrics.transfer_requests
         ],

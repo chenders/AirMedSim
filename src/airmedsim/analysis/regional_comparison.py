@@ -105,7 +105,7 @@ class RegionalComparison:
 
         return self.rankings[metric]
 
-    def get_best_region(self, metric: str, lower_is_better: bool = True) -> str:
+    def get_best_region(self, metric: str, lower_is_better: bool = True) -> str | None:
         """
         Get the best-performing region for a specific metric.
 
@@ -136,6 +136,9 @@ class RegionalComparison:
         if baseline_region_id is None:
             # Use best-performing region as baseline
             baseline_region_id = self.get_best_region(metric, lower_is_better=True)
+
+        if baseline_region_id is None:
+            return {}  # No regions to compare
 
         baseline_value = getattr(self.regions[baseline_region_id], metric)
 
@@ -178,21 +181,18 @@ def calculate_region_metrics(
     """
     # Extract time metrics
     wait_times: list[float] = [
-        t.get_wait_time()
-        for t in simulation_metrics.transfer_requests
-        if t.get_wait_time() is not None
+        wt for t in simulation_metrics.transfer_requests
+        if (wt := t.get_wait_time()) is not None
     ]
 
     transport_times: list[float] = [
-        t.get_transport_time()
-        for t in simulation_metrics.transfer_requests
-        if t.get_transport_time() is not None
+        tt for t in simulation_metrics.transfer_requests
+        if (tt := t.get_transport_time()) is not None
     ]
 
     total_times: list[float] = [
-        t.get_total_time()
-        for t in simulation_metrics.transfer_requests
-        if t.get_total_time() is not None
+        tot for t in simulation_metrics.transfer_requests
+        if (tot := t.get_total_time()) is not None
     ]
 
     distances: list[float] = [
@@ -230,18 +230,18 @@ def calculate_region_metrics(
         completed_transfers=completed,
         refused_transfers=refused,
         completion_rate=completion_rate,
-        mean_wait_time=np.mean(wait_times) if wait_times else 0.0,
-        median_wait_time=np.median(wait_times) if wait_times else 0.0,
-        p95_wait_time=np.percentile(wait_times, 95) if wait_times else 0.0,
-        mean_transport_time=np.mean(transport_times) if transport_times else 0.0,
-        median_transport_time=np.median(transport_times) if transport_times else 0.0,
-        mean_total_time=np.mean(total_times) if total_times else 0.0,
+        mean_wait_time=float(np.mean(wait_times)) if wait_times else 0.0,
+        median_wait_time=float(np.median(wait_times)) if wait_times else 0.0,
+        p95_wait_time=float(np.percentile(wait_times, 95)) if wait_times else 0.0,
+        mean_transport_time=float(np.mean(transport_times)) if transport_times else 0.0,
+        median_transport_time=float(np.median(transport_times)) if transport_times else 0.0,
+        mean_total_time=float(np.mean(total_times)) if total_times else 0.0,
         ambulance_utilization=ambulance_util,
         hospital_utilization=hospital_util,
-        mean_distance_miles=np.mean(distances) if distances else 0.0,
-        median_distance_miles=np.median(distances) if distances else 0.0,
-        std_wait_time=np.std(wait_times) if wait_times else 0.0,
-        std_transport_time=np.std(transport_times) if transport_times else 0.0,
+        mean_distance_miles=float(np.mean(distances)) if distances else 0.0,
+        median_distance_miles=float(np.median(distances)) if distances else 0.0,
+        std_wait_time=float(np.std(wait_times)) if wait_times else 0.0,
+        std_transport_time=float(np.std(transport_times)) if transport_times else 0.0,
     )
 
 
@@ -262,9 +262,9 @@ def compare_regions(
     logger.info(f"Comparing {len(region_results)} regions")
 
     # Calculate metrics for each region
-    region_metrics = {}
-    for region_id, (config, metrics) in region_results.items():
-        region_metrics[region_id] = calculate_region_metrics(config, metrics)
+    region_metrics: Dict[str, RegionPerformanceMetrics] = {}
+    for region_id, (config, sim_metrics) in region_results.items():
+        region_metrics[region_id] = calculate_region_metrics(config, sim_metrics)
 
     # Create comparison
     comparison = RegionalComparison(
