@@ -39,7 +39,9 @@ const PRIORITY_COLORS = {
 export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
   const [kpis, setKpis] = useState<AnalyticsKPIs | null>(null);
   const [summaryRuns, setSummaryRuns] = useState<AnalyticsSummaryRun[]>([]);
-  const [selectedRunId, setSelectedRunId] = useState<number | null>(runId || null);
+  const [selectedRunId, setSelectedRunId] = useState<number | null>(
+    runId || null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,9 +106,16 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
     if (!selectedRunId) return;
     try {
       const data = await apiClient.exportAnalytics(selectedRunId, format);
-      const blob = new Blob([typeof data.data === "string" ? data.data : JSON.stringify(data, null, 2)], {
-        type: format === "csv" ? "text/csv" : "application/json",
-      });
+      const blob = new Blob(
+        [
+          typeof data.data === "string"
+            ? data.data
+            : JSON.stringify(data, null, 2),
+        ],
+        {
+          type: format === "csv" ? "text/csv" : "application/json",
+        },
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -137,17 +146,41 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
   // Prepare chart data
   const priorityData = kpis
     ? [
-        { name: "Critical", value: kpis.priority_breakdown.critical, color: PRIORITY_COLORS.critical },
-        { name: "Urgent", value: kpis.priority_breakdown.urgent, color: PRIORITY_COLORS.urgent },
-        { name: "Stable", value: kpis.priority_breakdown.stable, color: PRIORITY_COLORS.stable },
+        {
+          name: "Critical",
+          value: kpis.priority_breakdown.critical,
+          color: PRIORITY_COLORS.critical,
+        },
+        {
+          name: "Urgent",
+          value: kpis.priority_breakdown.urgent,
+          color: PRIORITY_COLORS.urgent,
+        },
+        {
+          name: "Stable",
+          value: kpis.priority_breakdown.stable,
+          color: PRIORITY_COLORS.stable,
+        },
       ]
     : [];
 
   const costData = kpis
     ? [
-        { name: "Total Costs", value: kpis.costs.total_costs, fill: COLORS.danger },
-        { name: "Total Benefits", value: kpis.costs.total_benefits, fill: COLORS.success },
-        { name: "Net Benefit", value: kpis.costs.net_benefit, fill: COLORS.primary },
+        {
+          name: "Total Costs",
+          value: kpis.costs.total_costs,
+          fill: COLORS.danger,
+        },
+        {
+          name: "Total Benefits",
+          value: kpis.costs.total_benefits,
+          fill: COLORS.success,
+        },
+        {
+          name: "Net Benefit",
+          value: kpis.costs.net_benefit,
+          fill: COLORS.primary,
+        },
       ]
     : [];
 
@@ -155,7 +188,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
     <div className="bg-gray-800 rounded-xl p-6 shadow-lg border border-gray-700">
       {/* Header */}
       <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
-        <h2 className="text-2xl font-bold text-gray-100">Analytics Dashboard</h2>
+        <h2 className="text-2xl font-bold text-gray-100">
+          Analytics Dashboard
+        </h2>
         <div className="flex items-center gap-4">
           <select
             value={selectedRunId || ""}
@@ -165,7 +200,8 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
             <option value="">Select a run...</option>
             {summaryRuns.map((run) => (
               <option key={run.run_id} value={run.run_id}>
-                Run #{run.run_id} - {run.dispatch_strategy} ({new Date(run.created_at).toLocaleDateString()})
+                Run #{run.run_id} - {run.dispatch_strategy} (
+                {new Date(run.created_at).toLocaleDateString()})
               </option>
             ))}
           </select>
@@ -198,7 +234,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
             {/* Completion Rate */}
             <div className="bg-gradient-to-br from-green-600 to-green-700 rounded-lg p-4 text-white">
-              <div className="text-3xl font-bold">{kpis.counts.completion_rate}%</div>
+              <div className="text-3xl font-bold">
+                {kpis.counts.completion_rate}%
+              </div>
               <div className="text-sm opacity-90">Completion Rate</div>
               <div className="text-xs opacity-75 mt-1">
                 {kpis.counts.completed} / {kpis.counts.total_requests}
@@ -207,7 +245,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
 
             {/* P95 Wait Time */}
             <div className="bg-gradient-to-br from-yellow-600 to-yellow-700 rounded-lg p-4 text-white">
-              <div className="text-3xl font-bold">{formatDuration(kpis.timing.p95_wait_time_hours)}</div>
+              <div className="text-3xl font-bold">
+                {formatDuration(kpis.timing.p95_wait_time_hours)}
+              </div>
               <div className="text-sm opacity-90">P95 Wait Time</div>
               <div className="text-xs opacity-75 mt-1">
                 Avg: {formatDuration(kpis.timing.avg_wait_time_hours)}
@@ -216,7 +256,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
 
             {/* P95 Transport Time */}
             <div className="bg-gradient-to-br from-cyan-600 to-cyan-700 rounded-lg p-4 text-white">
-              <div className="text-3xl font-bold">{formatDuration(kpis.timing.p95_transport_time_hours)}</div>
+              <div className="text-3xl font-bold">
+                {formatDuration(kpis.timing.p95_transport_time_hours)}
+              </div>
               <div className="text-sm opacity-90">P95 Transport</div>
               <div className="text-xs opacity-75 mt-1">
                 Avg: {formatDuration(kpis.timing.avg_transport_time_hours)}
@@ -225,7 +267,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
 
             {/* Cost per Transfer */}
             <div className="bg-gradient-to-br from-purple-600 to-purple-700 rounded-lg p-4 text-white">
-              <div className="text-3xl font-bold">{formatCurrency(kpis.costs.cost_per_transfer)}</div>
+              <div className="text-3xl font-bold">
+                {formatCurrency(kpis.costs.cost_per_transfer)}
+              </div>
               <div className="text-sm opacity-90">Cost/Transfer</div>
               <div className="text-xs opacity-75 mt-1">
                 Total: {formatCurrency(kpis.costs.total_costs)}
@@ -233,8 +277,12 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
             </div>
 
             {/* Net Benefit */}
-            <div className={`bg-gradient-to-br ${kpis.costs.net_benefit >= 0 ? "from-green-600 to-green-700" : "from-red-600 to-red-700"} rounded-lg p-4 text-white`}>
-              <div className="text-3xl font-bold">{formatCurrency(kpis.costs.net_benefit)}</div>
+            <div
+              className={`bg-gradient-to-br ${kpis.costs.net_benefit >= 0 ? "from-green-600 to-green-700" : "from-red-600 to-red-700"} rounded-lg p-4 text-white`}
+            >
+              <div className="text-3xl font-bold">
+                {formatCurrency(kpis.costs.net_benefit)}
+              </div>
               <div className="text-sm opacity-90">Net Benefit</div>
               <div className="text-xs opacity-75 mt-1">
                 ROI: {kpis.costs.roi_percent.toFixed(1)}%
@@ -246,7 +294,11 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
               <div className="text-3xl font-bold">{kpis.counts.refused}</div>
               <div className="text-sm opacity-90">Refused</div>
               <div className="text-xs opacity-75 mt-1">
-                {((kpis.counts.refused / kpis.counts.total_requests) * 100).toFixed(1)}% of requests
+                {(
+                  (kpis.counts.refused / kpis.counts.total_requests) *
+                  100
+                ).toFixed(1)}
+                % of requests
               </div>
             </div>
           </div>
@@ -255,7 +307,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
             {/* Priority Breakdown Pie Chart */}
             <div className="bg-gray-700 rounded-lg p-4 border border-gray-600">
-              <h3 className="text-lg font-semibold text-gray-200 mb-4">Priority Breakdown</h3>
+              <h3 className="text-lg font-semibold text-gray-200 mb-4">
+                Priority Breakdown
+              </h3>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart>
                   <Pie
@@ -266,7 +320,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
                     outerRadius={100}
                     paddingAngle={2}
                     dataKey="value"
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    label={({ name, percent }) =>
+                      `${name} ${(percent * 100).toFixed(0)}%`
+                    }
                   >
                     {priorityData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
@@ -285,7 +341,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
 
             {/* Cost/Benefit Bar Chart */}
             <div className="bg-gray-700 rounded-lg p-4 border border-gray-600">
-              <h3 className="text-lg font-semibold text-gray-200 mb-4">Cost Analysis</h3>
+              <h3 className="text-lg font-semibold text-gray-200 mb-4">
+                Cost Analysis
+              </h3>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={costData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
@@ -294,7 +352,12 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
                     tickFormatter={(v) => formatCurrency(v)}
                     stroke="#9ca3af"
                   />
-                  <YAxis type="category" dataKey="name" stroke="#9ca3af" width={100} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    stroke="#9ca3af"
+                    width={100}
+                  />
                   <Tooltip
                     formatter={(value: number) => formatCurrency(value)}
                     contentStyle={{
@@ -311,7 +374,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
 
           {/* Timing Details Table */}
           <div className="bg-gray-700 rounded-lg p-4 border border-gray-600">
-            <h3 className="text-lg font-semibold text-gray-200 mb-4">Timing Metrics</h3>
+            <h3 className="text-lg font-semibold text-gray-200 mb-4">
+              Timing Metrics
+            </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -325,25 +390,45 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
                 <tbody className="text-gray-200">
                   <tr className="border-b border-gray-600">
                     <td className="py-2 px-3">Wait Time</td>
-                    <td className="text-right py-2 px-3">{formatDuration(kpis.timing.avg_wait_time_hours)}</td>
-                    <td className="text-right py-2 px-3">{formatDuration(kpis.timing.median_wait_time_hours)}</td>
-                    <td className="text-right py-2 px-3">{formatDuration(kpis.timing.p95_wait_time_hours)}</td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(kpis.timing.avg_wait_time_hours)}
+                    </td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(kpis.timing.median_wait_time_hours)}
+                    </td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(kpis.timing.p95_wait_time_hours)}
+                    </td>
                   </tr>
                   <tr className="border-b border-gray-600">
                     <td className="py-2 px-3">Transport Time</td>
-                    <td className="text-right py-2 px-3">{formatDuration(kpis.timing.avg_transport_time_hours)}</td>
-                    <td className="text-right py-2 px-3">{formatDuration(kpis.timing.median_transport_time_hours)}</td>
-                    <td className="text-right py-2 px-3">{formatDuration(kpis.timing.p95_transport_time_hours)}</td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(kpis.timing.avg_transport_time_hours)}
+                    </td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(kpis.timing.median_transport_time_hours)}
+                    </td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(kpis.timing.p95_transport_time_hours)}
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-2 px-3">Total Time</td>
                     <td className="text-right py-2 px-3">
-                      {formatDuration(kpis.timing.avg_wait_time_hours + kpis.timing.avg_transport_time_hours)}
+                      {formatDuration(
+                        kpis.timing.avg_wait_time_hours +
+                          kpis.timing.avg_transport_time_hours,
+                      )}
                     </td>
                     <td className="text-right py-2 px-3">
-                      {formatDuration(kpis.timing.median_wait_time_hours + kpis.timing.median_transport_time_hours)}
+                      {formatDuration(
+                        kpis.timing.median_wait_time_hours +
+                          kpis.timing.median_transport_time_hours,
+                      )}
                     </td>
-                    <td className="text-right py-2 px-3">{formatDuration(kpis.timing.p95_total_time_hours)}</td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(kpis.timing.p95_total_time_hours)}
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -355,7 +440,9 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
       {/* Run Comparison Table */}
       {summaryRuns.length > 0 && (
         <div className="mt-8 bg-gray-700 rounded-lg p-4 border border-gray-600">
-          <h3 className="text-lg font-semibold text-gray-200 mb-4">Recent Simulation Runs</h3>
+          <h3 className="text-lg font-semibold text-gray-200 mb-4">
+            Recent Simulation Runs
+          </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -383,10 +470,18 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
                     <td className="text-right py-2 px-3">
                       {run.completed} / {run.total_requests}
                     </td>
-                    <td className="text-right py-2 px-3">{run.completion_rate}%</td>
-                    <td className="text-right py-2 px-3">{formatDuration(run.avg_wait_time_hours)}</td>
-                    <td className="text-right py-2 px-3">{formatDuration(run.avg_transport_time_hours)}</td>
-                    <td className="py-2 px-3">{new Date(run.created_at).toLocaleDateString()}</td>
+                    <td className="text-right py-2 px-3">
+                      {run.completion_rate}%
+                    </td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(run.avg_wait_time_hours)}
+                    </td>
+                    <td className="text-right py-2 px-3">
+                      {formatDuration(run.avg_transport_time_hours)}
+                    </td>
+                    <td className="py-2 px-3">
+                      {new Date(run.created_at).toLocaleDateString()}
+                    </td>
                   </tr>
                 ))}
               </tbody>

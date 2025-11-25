@@ -167,7 +167,15 @@ export const apiClient = {
    */
   async listResults(
     limit: number = 10,
-  ): Promise<{ results: Array<{ id: number; config_name: string; dispatch_strategy: string; created_at: string }>; count: number }> {
+  ): Promise<{
+    results: Array<{
+      id: number;
+      config_name: string;
+      dispatch_strategy: string;
+      created_at: string;
+    }>;
+    count: number;
+  }> {
     const response = await api.get("/api/results", {
       params: { limit },
     });
