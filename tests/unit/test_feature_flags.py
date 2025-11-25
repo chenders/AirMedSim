@@ -9,9 +9,9 @@ Tests that the simulation correctly enables/disables:
 """
 
 import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 
-from airmedsim.utils.config import Config, FeaturesConfig, WeatherConfig
+from airmedsim.utils.config import Config
 from airmedsim.simulation.multi_hospital_engine import MultiHospitalSimulation
 from airmedsim.simulation.dispatch import DispatchStrategy
 from airmedsim.core.entities import Hospital, Location
