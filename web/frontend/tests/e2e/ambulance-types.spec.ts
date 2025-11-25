@@ -57,7 +57,8 @@ test.describe("Ambulance Types Visualization", () => {
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Trigger a simulation run
-    const loadButton = page.getByRole("button", { name: /load simulation/i });
+    const loadButton = page.locator('[data-testid="load-simulation-button"]');
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation to complete
@@ -77,7 +78,8 @@ test.describe("Ambulance Types Visualization", () => {
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole("button", { name: /load simulation/i });
+    const loadButton = page.locator('[data-testid="load-simulation-button"]');
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer
@@ -110,13 +112,16 @@ test.describe("Ambulance Types Visualization", () => {
     expect(title).toMatch(/AMB|AIR/);
   });
 
-  test.skip("should show vehicle type in ambulance tooltip", async ({ page }) => {
+  test.skip("should show vehicle type in ambulance tooltip", async ({
+    page,
+  }) => {
     // TODO: Test timing out in CI - needs investigation
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole("button", { name: /load simulation/i });
+    const loadButton = page.locator('[data-testid="load-simulation-button"]');
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer
@@ -155,7 +160,8 @@ test.describe("Ambulance Types Visualization", () => {
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole("button", { name: /load simulation/i });
+    const loadButton = page.locator('[data-testid="load-simulation-button"]');
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer
@@ -184,7 +190,8 @@ test.describe("Ambulance Types Visualization", () => {
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Load simulation
-    const loadButton = page.getByRole("button", { name: /load simulation/i });
+    const loadButton = page.locator('[data-testid="load-simulation-button"]');
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer
@@ -224,7 +231,8 @@ test.describe.skip("Ambulance Type Icon Differentiation", () => {
     await page.waitForLoadState("networkidle");
 
     // Load simulation
-    const loadButton = page.getByRole("button", { name: /load simulation/i });
+    const loadButton = page.locator('[data-testid="load-simulation-button"]');
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for viewer

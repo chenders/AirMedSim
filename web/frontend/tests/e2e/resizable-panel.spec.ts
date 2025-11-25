@@ -20,7 +20,8 @@ test.describe("ResizablePanel Width Control", () => {
     await page.evaluate(() => localStorage.clear());
 
     // Load simulation to get to viewer
-    const loadButton = page.getByRole("button", { name: /load simulation/i });
+    const loadButton = page.locator('[data-testid="load-simulation-button"]');
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer
@@ -181,7 +182,9 @@ test.describe("ResizablePanel Width Control", () => {
     expect(parsedWidth).toBeCloseTo(resizedWidth, 0);
   });
 
-  test.skip("should restore width from localStorage on reload", async ({ page }) => {
+  test.skip("should restore width from localStorage on reload", async ({
+    page,
+  }) => {
     // TODO: Test timing out in CI - needs investigation
     const resizeHandle = page.locator(".cursor-col-resize").first();
     const rightPanel = page.locator(".flex-shrink-0").last();
@@ -212,7 +215,8 @@ test.describe("ResizablePanel Width Control", () => {
     await page.waitForLoadState("networkidle");
 
     // Run simulation again
-    const runButton = page.getByRole("button", { name: /run simulation/i });
+    const runButton = page.locator('[data-testid="load-simulation-button"]');
+    await runButton.waitFor({ state: "visible", timeout: 30000 });
     await runButton.click();
     await page.waitForSelector('[data-testid="simulation-viewer"]', {
       timeout: 120000,
@@ -358,7 +362,8 @@ test.describe("ResizablePanel Edge Cases", () => {
     await page.goto("http://localhost:5173");
     await page.waitForLoadState("networkidle");
 
-    const runButton = page.getByRole("button", { name: /run simulation/i });
+    const runButton = page.locator('[data-testid="load-simulation-button"]');
+    await runButton.waitFor({ state: "visible", timeout: 30000 });
     await runButton.click();
     await page.waitForSelector('[data-testid="simulation-viewer"]', {
       timeout: 120000,
@@ -414,7 +419,8 @@ test.describe("ResizablePanel Edge Cases", () => {
       );
     });
 
-    const runButton = page.getByRole("button", { name: /run simulation/i });
+    const runButton = page.locator('[data-testid="load-simulation-button"]');
+    await runButton.waitFor({ state: "visible", timeout: 30000 });
     await runButton.click();
     await page.waitForSelector('[data-testid="simulation-viewer"]', {
       timeout: 120000,
@@ -440,7 +446,8 @@ test.describe("ResizablePanel Edge Cases", () => {
       localStorage.setItem("resizable-panel-width-simulation-viewer", "1000");
     });
 
-    const runButton = page.getByRole("button", { name: /run simulation/i });
+    const runButton = page.locator('[data-testid="load-simulation-button"]');
+    await runButton.waitFor({ state: "visible", timeout: 30000 });
     await runButton.click();
     await page.waitForSelector('[data-testid="simulation-viewer"]', {
       timeout: 120000,
@@ -466,7 +473,8 @@ test.describe("ResizablePanel Edge Cases", () => {
       localStorage.setItem("resizable-panel-width-simulation-viewer", "200");
     });
 
-    const runButton = page.getByRole("button", { name: /run simulation/i });
+    const runButton = page.locator('[data-testid="load-simulation-button"]');
+    await runButton.waitFor({ state: "visible", timeout: 30000 });
     await runButton.click();
     await page.waitForSelector('[data-testid="simulation-viewer"]', {
       timeout: 120000,
