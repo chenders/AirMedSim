@@ -2,7 +2,7 @@
  * Main map component displaying Montana hospital network
  */
 
-import { GoogleMap, Marker, InfoWindow } from "@react-google-maps/api";
+import { GoogleMap, MarkerF, InfoWindow } from "@react-google-maps/api";
 import { useState } from "react";
 import type { Hospital } from "../types";
 import { darkMapStyles } from "../constants/mapStyles";
@@ -69,6 +69,8 @@ export function Map({
     null,
   );
 
+  console.log(`Rendering ${hospitals.length} hospital markers`);
+
   return (
     <GoogleMap
       mapContainerStyle={containerStyle}
@@ -80,8 +82,12 @@ export function Map({
         const color = getHospitalColor(hospital);
         const icon = createMarkerIcon(color);
 
+        console.log(
+          `Creating marker for ${hospital.name} at (${hospital.latitude}, ${hospital.longitude})`,
+        );
+
         return (
-          <Marker
+          <MarkerF
             key={hospital.id}
             position={{ lat: hospital.latitude, lng: hospital.longitude }}
             onClick={() => setSelectedHospital(hospital)}

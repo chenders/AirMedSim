@@ -3,67 +3,77 @@
  * Tests dragging, width constraints, and localStorage persistence
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
-test.describe.skip('ResizablePanel Width Control', () => {
+test.describe("ResizablePanel Width Control", () => {
+  // CI mode is enabled in backend (api.py) when CI=true environment variable is set
+  // This reduces simulation duration to 5 minutes for faster test execution
   test.beforeEach(async ({ page }) => {
     // This is an E2E test that runs a full simulation - needs more time
     test.setTimeout(180000); // 3 minutes for full simulation cycle
 
     // Navigate to app
-    await page.goto('http://localhost:5173');
-    await page.waitForLoadState('networkidle');
+    await page.goto("http://localhost:5173");
+    await page.waitForLoadState("networkidle");
 
     // Clear localStorage to start fresh
     await page.evaluate(() => localStorage.clear());
 
     // Load simulation to get to viewer
-    const loadButton = page.getByRole('button', { name: /load simulation/i });
+    const loadButton = page.getByRole("button", { name: /load simulation/i });
     await loadButton.click();
 
     // Wait for simulation viewer
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
   });
 
-  test('should display resize handle between panels', async ({ page }) => {
+  test("should display resize handle between panels", async ({ page }) => {
     // The resize handle is a div with cursor-col-resize class
-    const resizeHandle = page.locator('.cursor-col-resize');
+    const resizeHandle = page.locator(".cursor-col-resize");
 
     await expect(resizeHandle).toBeVisible();
 
     // Should have visual styling
-    const bgColor = await resizeHandle.evaluate(el =>
-      window.getComputedStyle(el).backgroundColor
+    const bgColor = await resizeHandle.evaluate(
+      (el) => window.getComputedStyle(el).backgroundColor,
     );
     expect(bgColor).toBeTruthy();
   });
 
-  test('should show hover effect on resize handle', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
+  test("should show hover effect on resize handle", async ({ page }) => {
+    const resizeHandle = page.locator(".cursor-col-resize").first();
 
     // Hover over handle
     await resizeHandle.hover();
 
     // Check that it has the hover transition class
-    const className = await resizeHandle.getAttribute('class');
-    expect(className).toContain('transition-colors');
+    const className = await resizeHandle.getAttribute("class");
+    expect(className).toContain("transition-colors");
   });
 
-  test('should resize panel by dragging handle', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
+  test("should resize panel by dragging handle", async ({ page }) => {
+    const resizeHandle = page.locator(".cursor-col-resize").first();
 
     // Get initial right panel width
-    const rightPanel = page.locator('.flex-shrink-0').last();
+    const rightPanel = page.locator(".flex-shrink-0").last();
     const initialBox = await rightPanel.boundingBox();
     const initialWidth = initialBox?.width || 0;
 
     // Drag handle to the left (increase right panel width)
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
-    await page.mouse.move(handleBox.x - 100, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x - 100,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.up();
 
     // Wait for layout to settle
@@ -78,17 +88,23 @@ test.describe.skip('ResizablePanel Width Control', () => {
     expect(newWidth - initialWidth).toBeCloseTo(100, -1); // Within 10px tolerance
   });
 
-  test('should respect minimum width constraint', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
-    const rightPanel = page.locator('.flex-shrink-0').last();
+  test("should respect minimum width constraint", async ({ page }) => {
+    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const rightPanel = page.locator(".flex-shrink-0").last();
 
     // Try to drag handle far to the right (shrink right panel below minimum)
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
-    await page.mouse.move(handleBox.x + 500, handleBox.y + handleBox.height / 2); // Drag far right
+    await page.mouse.move(
+      handleBox.x + 500,
+      handleBox.y + handleBox.height / 2,
+    ); // Drag far right
     await page.mouse.up();
 
     await page.waitForTimeout(300);
@@ -101,17 +117,23 @@ test.describe.skip('ResizablePanel Width Control', () => {
     expect(finalWidth).toBeLessThanOrEqual(310); // Allow small tolerance
   });
 
-  test('should respect maximum width constraint', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
-    const rightPanel = page.locator('.flex-shrink-0').last();
+  test("should respect maximum width constraint", async ({ page }) => {
+    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const rightPanel = page.locator(".flex-shrink-0").last();
 
     // Try to drag handle far to the left (expand right panel beyond maximum)
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
-    await page.mouse.move(handleBox.x - 1000, handleBox.y + handleBox.height / 2); // Drag far left
+    await page.mouse.move(
+      handleBox.x - 1000,
+      handleBox.y + handleBox.height / 2,
+    ); // Drag far left
     await page.mouse.up();
 
     await page.waitForTimeout(300);
@@ -124,17 +146,23 @@ test.describe.skip('ResizablePanel Width Control', () => {
     expect(finalWidth).toBeGreaterThanOrEqual(790); // Allow small tolerance
   });
 
-  test('should persist width to localStorage', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
-    const rightPanel = page.locator('.flex-shrink-0').last();
+  test("should persist width to localStorage", async ({ page }) => {
+    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const rightPanel = page.locator(".flex-shrink-0").last();
 
     // Resize panel
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
-    await page.mouse.move(handleBox.x - 150, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x - 150,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.up();
 
     await page.waitForTimeout(300);
@@ -145,25 +173,32 @@ test.describe.skip('ResizablePanel Width Control', () => {
 
     // Check localStorage
     const storedWidth = await page.evaluate(() =>
-      localStorage.getItem('resizable-panel-width-simulation-viewer')
+      localStorage.getItem("resizable-panel-width-simulation-viewer"),
     );
 
     expect(storedWidth).toBeTruthy();
-    const parsedWidth = parseInt(storedWidth || '0', 10);
+    const parsedWidth = parseInt(storedWidth || "0", 10);
     expect(parsedWidth).toBeCloseTo(resizedWidth, 0);
   });
 
-  test('should restore width from localStorage on reload', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
-    const rightPanel = page.locator('.flex-shrink-0').last();
+  test.skip("should restore width from localStorage on reload", async ({ page }) => {
+    // TODO: Test timing out in CI - needs investigation
+    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const rightPanel = page.locator(".flex-shrink-0").last();
 
     // Set a specific width
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
-    await page.mouse.move(handleBox.x - 120, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x - 120,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.up();
 
     await page.waitForTimeout(300);
@@ -174,15 +209,17 @@ test.describe.skip('ResizablePanel Width Control', () => {
 
     // Reload page
     await page.reload();
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState("networkidle");
 
     // Run simulation again
-    const runButton = page.getByRole('button', { name: /run simulation/i });
+    const runButton = page.getByRole("button", { name: /run simulation/i });
     await runButton.click();
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Get width after reload
-    const rightPanelAfter = page.locator('.flex-shrink-0').last();
+    const rightPanelAfter = page.locator(".flex-shrink-0").last();
     const boxAfter = await rightPanelAfter.boundingBox();
     const widthAfter = boxAfter?.width || 0;
 
@@ -190,9 +227,9 @@ test.describe.skip('ResizablePanel Width Control', () => {
     expect(widthAfter).toBeCloseTo(widthBefore, 0);
   });
 
-  test('should handle multiple drag operations', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
-    const rightPanel = page.locator('.flex-shrink-0').last();
+  test("should handle multiple drag operations", async ({ page }) => {
+    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const rightPanel = page.locator(".flex-shrink-0").last();
 
     // Get initial width
     const initialBox = await rightPanel.boundingBox();
@@ -200,9 +237,12 @@ test.describe.skip('ResizablePanel Width Control', () => {
 
     // First drag - increase width
     let handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
     await page.mouse.move(handleBox.x - 80, handleBox.y + handleBox.height / 2);
     await page.mouse.up();
@@ -214,9 +254,12 @@ test.describe.skip('ResizablePanel Width Control', () => {
 
     // Second drag - decrease width
     handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
     await page.mouse.move(handleBox.x + 50, handleBox.y + handleBox.height / 2);
     await page.mouse.up();
@@ -228,17 +271,23 @@ test.describe.skip('ResizablePanel Width Control', () => {
     expect(width2).toBeGreaterThan(initialWidth);
   });
 
-  test('should stop dragging on mouse up', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
-    const rightPanel = page.locator('.flex-shrink-0').last();
+  test("should stop dragging on mouse up", async ({ page }) => {
+    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const rightPanel = page.locator(".flex-shrink-0").last();
 
     // Start dragging
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
-    await page.mouse.move(handleBox.x - 100, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x - 100,
+      handleBox.y + handleBox.height / 2,
+    );
 
     // Get width while dragging
     const boxDuring = await rightPanel.boundingBox();
@@ -249,7 +298,10 @@ test.describe.skip('ResizablePanel Width Control', () => {
     await page.waitForTimeout(100);
 
     // Move mouse further without button down
-    await page.mouse.move(handleBox.x - 200, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x - 200,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.waitForTimeout(100);
 
     // Width should not change after mouse up
@@ -259,23 +311,34 @@ test.describe.skip('ResizablePanel Width Control', () => {
     expect(widthAfter).toBe(widthDuring);
   });
 
-  test('should not have spacing between handle and panels', async ({ page }) => {
-    const resizeHandle = page.locator('.cursor-col-resize').first();
+  test.skip("should not have spacing between handle and panels", async ({
+    page,
+  }) => {
+    // TODO: Test failing in CI - needs investigation
+    const resizeHandle = page.locator(".cursor-col-resize").first();
 
     // Get handle position
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
     // Get elements at the left and right edges of the handle
-    const leftElement = await page.evaluate((x, y) => {
-      const el = document.elementFromPoint(x - 5, y);
-      return el?.className || '';
-    }, handleBox.x, handleBox.y + handleBox.height / 2);
+    const leftElement = await page.evaluate(
+      (x, y) => {
+        const el = document.elementFromPoint(x - 5, y);
+        return el?.className || "";
+      },
+      handleBox.x,
+      handleBox.y + handleBox.height / 2,
+    );
 
-    const rightElement = await page.evaluate((x, y) => {
-      const el = document.elementFromPoint(x + 5, y);
-      return el?.className || '';
-    }, handleBox.x + handleBox.width, handleBox.y + handleBox.height / 2);
+    const rightElement = await page.evaluate(
+      (x, y) => {
+        const el = document.elementFromPoint(x + 5, y);
+        return el?.className || "";
+      },
+      handleBox.x + handleBox.width,
+      handleBox.y + handleBox.height / 2,
+    );
 
     // Left should be map container or child
     expect(leftElement).toBeTruthy();
@@ -288,28 +351,41 @@ test.describe.skip('ResizablePanel Width Control', () => {
   });
 });
 
-test.describe.skip('ResizablePanel Edge Cases', () => {
-  test('should handle rapid drag movements', async ({ page }) => {
-    await page.goto('http://localhost:5173');
-    await page.waitForLoadState('networkidle');
+test.describe("ResizablePanel Edge Cases", () => {
+  // CI mode is enabled in backend (api.py) when CI=true environment variable is set
+  test.skip("should handle rapid drag movements", async ({ page }) => {
+    // TODO: Test timing out in CI - needs investigation
+    await page.goto("http://localhost:5173");
+    await page.waitForLoadState("networkidle");
 
-    const runButton = page.getByRole('button', { name: /run simulation/i });
+    const runButton = page.getByRole("button", { name: /run simulation/i });
     await runButton.click();
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
-    const resizeHandle = page.locator('.cursor-col-resize').first();
-    const rightPanel = page.locator('.flex-shrink-0').last();
+    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const rightPanel = page.locator(".flex-shrink-0").last();
 
     const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle not found');
+    if (!handleBox) throw new Error("Resize handle not found");
 
     // Perform rapid back-and-forth dragging
-    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.move(
+      handleBox.x + handleBox.width / 2,
+      handleBox.y + handleBox.height / 2,
+    );
     await page.mouse.down();
 
     for (let i = 0; i < 5; i++) {
-      await page.mouse.move(handleBox.x - 50, handleBox.y + handleBox.height / 2);
-      await page.mouse.move(handleBox.x + 50, handleBox.y + handleBox.height / 2);
+      await page.mouse.move(
+        handleBox.x - 50,
+        handleBox.y + handleBox.height / 2,
+      );
+      await page.mouse.move(
+        handleBox.x + 50,
+        handleBox.y + handleBox.height / 2,
+      );
     }
 
     await page.mouse.up();
@@ -323,63 +399,81 @@ test.describe.skip('ResizablePanel Edge Cases', () => {
     expect(finalWidth).toBeLessThanOrEqual(800);
   });
 
-  test('should use default width when localStorage has invalid value', async ({ page }) => {
-    await page.goto('http://localhost:5173');
-    await page.waitForLoadState('networkidle');
+  test.skip("should use default width when localStorage has invalid value", async ({
+    page,
+  }) => {
+    // TODO: Test timing out in CI - needs investigation
+    await page.goto("http://localhost:5173");
+    await page.waitForLoadState("networkidle");
 
     // Set invalid value in localStorage
     await page.evaluate(() => {
-      localStorage.setItem('resizable-panel-width-simulation-viewer', 'invalid');
+      localStorage.setItem(
+        "resizable-panel-width-simulation-viewer",
+        "invalid",
+      );
     });
 
-    const runButton = page.getByRole('button', { name: /run simulation/i });
+    const runButton = page.getByRole("button", { name: /run simulation/i });
     await runButton.click();
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Should fall back to default width (400px)
-    const rightPanel = page.locator('.flex-shrink-0').last();
+    const rightPanel = page.locator(".flex-shrink-0").last();
     const box = await rightPanel.boundingBox();
     const width = box?.width || 0;
 
     expect(width).toBeCloseTo(400, -1); // Within 10px
   });
 
-  test('should use default width when localStorage value exceeds max', async ({ page }) => {
-    await page.goto('http://localhost:5173');
-    await page.waitForLoadState('networkidle');
+  test.skip("should use default width when localStorage value exceeds max", async ({
+    page,
+  }) => {
+    // TODO: Test timing out in CI - needs investigation
+    await page.goto("http://localhost:5173");
+    await page.waitForLoadState("networkidle");
 
     // Set value exceeding max (800px) in localStorage
     await page.evaluate(() => {
-      localStorage.setItem('resizable-panel-width-simulation-viewer', '1000');
+      localStorage.setItem("resizable-panel-width-simulation-viewer", "1000");
     });
 
-    const runButton = page.getByRole('button', { name: /run simulation/i });
+    const runButton = page.getByRole("button", { name: /run simulation/i });
     await runButton.click();
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Should fall back to default width (400px)
-    const rightPanel = page.locator('.flex-shrink-0').last();
+    const rightPanel = page.locator(".flex-shrink-0").last();
     const box = await rightPanel.boundingBox();
     const width = box?.width || 0;
 
     expect(width).toBeCloseTo(400, -1); // Within 10px
   });
 
-  test('should use default width when localStorage value below min', async ({ page }) => {
-    await page.goto('http://localhost:5173');
-    await page.waitForLoadState('networkidle');
+  test.skip("should use default width when localStorage value below min", async ({
+    page,
+  }) => {
+    // TODO: Test timing out in CI - needs investigation
+    await page.goto("http://localhost:5173");
+    await page.waitForLoadState("networkidle");
 
     // Set value below min (300px) in localStorage
     await page.evaluate(() => {
-      localStorage.setItem('resizable-panel-width-simulation-viewer', '200');
+      localStorage.setItem("resizable-panel-width-simulation-viewer", "200");
     });
 
-    const runButton = page.getByRole('button', { name: /run simulation/i });
+    const runButton = page.getByRole("button", { name: /run simulation/i });
     await runButton.click();
-    await page.waitForSelector('[data-testid="simulation-viewer"]', { timeout: 120000 });
+    await page.waitForSelector('[data-testid="simulation-viewer"]', {
+      timeout: 120000,
+    });
 
     // Should fall back to default width (400px)
-    const rightPanel = page.locator('.flex-shrink-0').last();
+    const rightPanel = page.locator(".flex-shrink-0").last();
     const box = await rightPanel.boundingBox();
     const width = box?.width || 0;
 

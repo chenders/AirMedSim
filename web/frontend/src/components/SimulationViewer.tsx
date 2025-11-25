@@ -1,4 +1,4 @@
-import { GoogleMap, Marker, InfoWindow } from "@react-google-maps/api";
+import { GoogleMap, MarkerF, InfoWindow } from "@react-google-maps/api";
 import { useState } from "react";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
@@ -143,7 +143,7 @@ export function SimulationViewer({
                 const color = getHospitalColor(hospital);
                 const icon = createMarkerIcon(color);
                 return (
-                  <Marker
+                  <MarkerF
                     key={hospital.id}
                     position={{
                       lat: hospital.latitude,

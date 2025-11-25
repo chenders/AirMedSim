@@ -7,26 +7,32 @@
  * Start with: cd web/backend && poetry run uvicorn api:app
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
-test.describe.skip('Ambulance Road Following', () => {
-  // TODO: All tests in this file are skipped due to simulation timeout issues in CI
-  // The simulations take longer than expected in CI environment
-  // Need to investigate root cause before re-enabling
+test.describe("Ambulance Road Following", () => {
+  // CI mode is enabled in backend (api.py) when CI=true environment variable is set
+  // This reduces simulation duration to 5 minutes for faster test execution
+
+  // OSRM-dependent tests: These tests require OSRM routing server to be running.
+  // In CI, OSRM is not available (requires precomputed Montana OSM data), so skip these tests.
+  // To run locally: docker compose -f docker-compose.osrm.yml up
+  test.skip(!!process.env.CI, "OSRM not available in CI environment");
 
   test.beforeEach(async ({ page }) => {
     // Set longer timeout for simulation
     test.setTimeout(180000); // 3 minutes
 
-    await page.goto('/');
+    await page.goto("/");
     await page.waitForTimeout(500);
   });
 
-  test('should include route_geometry in simulation events', async ({ page }) => {
+  test("should include route_geometry in simulation events", async ({
+    page,
+  }) => {
     // Intercept the simulation API call
     let simulationResponse: any = null;
 
-    await page.route('**/api/simulation/run*', async (route) => {
+    await page.route("**/api/simulation/run*", async (route) => {
       const response = await route.fetch();
       simulationResponse = await response.json();
       route.fulfill({ response });
@@ -34,7 +40,7 @@ test.describe.skip('Ambulance Road Following', () => {
 
     // Load simulation
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation to load
@@ -46,14 +52,14 @@ test.describe.skip('Ambulance Road Following', () => {
     if (simulationResponse && simulationResponse.events) {
       // Find ambulance_dispatched events
       const dispatchEvents = simulationResponse.events.filter(
-        (e: any) => e.event_type === 'ambulance_dispatched'
+        (e: any) => e.event_type === "ambulance_dispatched",
       );
 
       expect(dispatchEvents.length).toBeGreaterThan(0);
 
       // Check if at least one event has route_geometry
       const eventsWithGeometry = dispatchEvents.filter(
-        (e: any) => e.route_geometry !== undefined && e.route_geometry !== null
+        (e: any) => e.route_geometry !== undefined && e.route_geometry !== null,
       );
 
       // Should have route geometry in events
@@ -62,8 +68,12 @@ test.describe.skip('Ambulance Road Following', () => {
       // Check geometry structure (should be GeoJSON with coordinates array)
       const firstEventWithGeometry = eventsWithGeometry[0];
       if (firstEventWithGeometry.route_geometry) {
-        expect(firstEventWithGeometry.route_geometry).toHaveProperty('coordinates');
-        expect(Array.isArray(firstEventWithGeometry.route_geometry.coordinates)).toBe(true);
+        expect(firstEventWithGeometry.route_geometry).toHaveProperty(
+          "coordinates",
+        );
+        expect(
+          Array.isArray(firstEventWithGeometry.route_geometry.coordinates),
+        ).toBe(true);
 
         // Coordinates should be an array of [lng, lat] pairs
         const coords = firstEventWithGeometry.route_geometry.coordinates;
@@ -72,27 +82,31 @@ test.describe.skip('Ambulance Road Following', () => {
         // Each coordinate should be [longitude, latitude]
         expect(Array.isArray(coords[0])).toBe(true);
         expect(coords[0].length).toBe(2);
-        expect(typeof coords[0][0]).toBe('number'); // longitude
-        expect(typeof coords[0][1]).toBe('number'); // latitude
+        expect(typeof coords[0][0]).toBe("number"); // longitude
+        expect(typeof coords[0][1]).toBe("number"); // latitude
       }
     }
   });
 
-  test('should animate ambulances along route coordinates', async ({ page }) => {
+  test("should animate ambulances along route coordinates", async ({
+    page,
+  }) => {
     // Load simulation
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer to appear
     const viewer = page.locator('[data-testid="simulation-viewer"]');
-    await viewer.waitFor({ state: 'visible', timeout: 120000 });
+    await viewer.waitFor({ state: "visible", timeout: 120000 });
 
     // Wait for simulation to start playing
     await page.waitForTimeout(2000);
 
     // Get initial ambulance positions
-    const ambulanceMarkers = page.locator('.relative.flex.flex-col.items-center'); // Ambulance marker selector
+    const ambulanceMarkers = page.locator(
+      ".relative.flex.flex-col.items-center",
+    ); // Ambulance marker selector
     const ambulanceCount = await ambulanceMarkers.count();
 
     if (ambulanceCount > 0) {
@@ -133,9 +147,11 @@ test.describe.skip('Ambulance Road Following', () => {
     }
   });
 
-  test('should fall back to linear interpolation if route_geometry missing', async ({ page }) => {
+  test("should fall back to linear interpolation if route_geometry missing", async ({
+    page,
+  }) => {
     // Mock simulation response without route_geometry
-    await page.route('**/api/simulation/run*', async (route) => {
+    await page.route("**/api/simulation/run*", async (route) => {
       const response = await route.fetch();
       const data = await response.json();
 
@@ -149,19 +165,20 @@ test.describe.skip('Ambulance Road Following', () => {
 
       route.fulfill({
         status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(data)
+        contentType: "application/json",
+        body: JSON.stringify(data),
       });
     });
 
     // Load simulation
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     // Wait for simulation viewer
     const viewer = page.locator('[data-testid="simulation-viewer"]');
-    const hasViewer = await viewer.waitFor({ state: 'visible', timeout: 120000 })
+    const hasViewer = await viewer
+      .waitFor({ state: "visible", timeout: 120000 })
       .then(() => true)
       .catch(() => false);
 
@@ -170,24 +187,29 @@ test.describe.skip('Ambulance Road Following', () => {
 
     // Ambulances should still move (using linear interpolation fallback)
     await page.waitForTimeout(2000);
-    const ambulanceMarkers = page.locator('.relative.flex.flex-col.items-center');
+    const ambulanceMarkers = page.locator(
+      ".relative.flex.flex-col.items-center",
+    );
     const ambulanceCount = await ambulanceMarkers.count();
 
     // Should have at least one ambulance visible
     expect(ambulanceCount).toBeGreaterThan(0);
   });
 
-  test('should handle route geometry with multiple coordinate pairs', async ({ page }) => {
+  test("should handle route geometry with multiple coordinate pairs", async ({
+    page,
+  }) => {
     let capturedGeometry: any = null;
 
-    await page.route('**/api/simulation/run*', async (route) => {
+    await page.route("**/api/simulation/run*", async (route) => {
       const response = await route.fetch();
       const data = await response.json();
 
       // Capture first route_geometry for inspection
       if (data.events) {
         const dispatchEvent = data.events.find(
-          (e: any) => e.event_type === 'ambulance_dispatched' && e.route_geometry
+          (e: any) =>
+            e.event_type === "ambulance_dispatched" && e.route_geometry,
         );
         if (dispatchEvent) {
           capturedGeometry = dispatchEvent.route_geometry;
@@ -198,7 +220,7 @@ test.describe.skip('Ambulance Road Following', () => {
     });
 
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
-    await loadButton.waitFor({ state: 'visible', timeout: 30000 });
+    await loadButton.waitFor({ state: "visible", timeout: 30000 });
     await loadButton.click();
 
     await page.waitForTimeout(10000);
@@ -218,7 +240,6 @@ test.describe.skip('Ambulance Road Following', () => {
       });
     }
   });
-
 });
 
 /**
@@ -240,8 +261,9 @@ function checkIfLinear(points: { x: number; y: number }[]): boolean {
   const firstSlope = slopes[0];
   const tolerance = 0.01;
 
-  return slopes.every(slope =>
-    Math.abs(slope - firstSlope) < tolerance ||
-    (isFinite(firstSlope) === false && isFinite(slope) === false)
+  return slopes.every(
+    (slope) =>
+      Math.abs(slope - firstSlope) < tolerance ||
+      (isFinite(firstSlope) === false && isFinite(slope) === false),
   );
 }
