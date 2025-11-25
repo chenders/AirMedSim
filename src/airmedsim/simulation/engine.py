@@ -224,7 +224,9 @@ class TransferSimulation:
         5. Releases ambulance resource
         """
         assert self.env is not None, "Simulation not set up - call setup() first"
-        assert self.ambulance_resource is not None, "Simulation not set up - call setup() first"
+        assert (
+            self.ambulance_resource is not None
+        ), "Simulation not set up - call setup() first"
         assert self.rng is not None, "Simulation not set up - call setup() first"
         assert self.metrics is not None, "Simulation not set up - call setup() first"
         # Request ambulance resource

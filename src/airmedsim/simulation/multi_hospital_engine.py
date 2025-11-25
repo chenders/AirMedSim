@@ -455,7 +455,9 @@ class MultiHospitalSimulation:
                 )
 
             event_timestamp = float(event_data.pop("timestamp"))  # type: ignore[arg-type]
-            self.metrics.record_event("ambulance_dispatched", event_timestamp, **event_data)
+            self.metrics.record_event(
+                "ambulance_dispatched", event_timestamp, **event_data
+            )
 
             # Dispatch delay
             dispatch_delay = max(

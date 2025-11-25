@@ -181,17 +181,20 @@ def calculate_region_metrics(
     """
     # Extract time metrics
     wait_times: list[float] = [
-        wt for t in simulation_metrics.transfer_requests
+        wt
+        for t in simulation_metrics.transfer_requests
         if (wt := t.get_wait_time()) is not None
     ]
 
     transport_times: list[float] = [
-        tt for t in simulation_metrics.transfer_requests
+        tt
+        for t in simulation_metrics.transfer_requests
         if (tt := t.get_transport_time()) is not None
     ]
 
     total_times: list[float] = [
-        tot for t in simulation_metrics.transfer_requests
+        tot
+        for t in simulation_metrics.transfer_requests
         if (tot := t.get_total_time()) is not None
     ]
 
@@ -234,7 +237,9 @@ def calculate_region_metrics(
         median_wait_time=float(np.median(wait_times)) if wait_times else 0.0,
         p95_wait_time=float(np.percentile(wait_times, 95)) if wait_times else 0.0,
         mean_transport_time=float(np.mean(transport_times)) if transport_times else 0.0,
-        median_transport_time=float(np.median(transport_times)) if transport_times else 0.0,
+        median_transport_time=float(np.median(transport_times))
+        if transport_times
+        else 0.0,
         mean_total_time=float(np.mean(total_times)) if total_times else 0.0,
         ambulance_utilization=ambulance_util,
         hospital_utilization=hospital_util,

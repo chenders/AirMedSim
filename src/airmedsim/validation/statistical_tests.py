@@ -280,29 +280,35 @@ def validate_simulation_against_historical(
     ]
 
     hist_wait_times: list[float] = [
-        wt for t in historical_completed
+        wt
+        for t in historical_completed
         if (wt := t.calculate_wait_time_minutes()) is not None
     ]
     hist_transport_times: list[float] = [
-        tt for t in historical_completed
+        tt
+        for t in historical_completed
         if (tt := t.calculate_transport_time_minutes()) is not None
     ]
     hist_total_times: list[float] = [
-        tot for t in historical_completed
+        tot
+        for t in historical_completed
         if (tot := t.calculate_total_time_minutes()) is not None
     ]
 
     # Extract simulation metrics
     sim_wait_times: list[float] = [
-        wt for t in simulation_metrics.transfer_requests
+        wt
+        for t in simulation_metrics.transfer_requests
         if (wt := t.get_wait_time()) is not None
     ]
     sim_transport_times: list[float] = [
-        tt for t in simulation_metrics.transfer_requests
+        tt
+        for t in simulation_metrics.transfer_requests
         if (tt := t.get_transport_time()) is not None
     ]
     sim_total_times: list[float] = [
-        tot for t in simulation_metrics.transfer_requests
+        tot
+        for t in simulation_metrics.transfer_requests
         if (tot := t.get_total_time()) is not None
     ]
 

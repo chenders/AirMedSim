@@ -25,7 +25,9 @@ def metrics_to_results_dict(metrics: SimulationMetrics) -> Dict[str, Any]:
     """
     # Calculate median times (convert from minutes to hours)
     wait_times = [
-        wt / 60.0 for t in metrics.transfer_requests if (wt := t.get_wait_time()) is not None
+        wt / 60.0
+        for t in metrics.transfer_requests
+        if (wt := t.get_wait_time()) is not None
     ]
     transport_times = [
         tt / 60.0
