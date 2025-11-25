@@ -248,7 +248,11 @@ export function useSimulationPlayer(
           const destLat = dispatchEvent.destination_lat;
           const destLng = dispatchEvent.destination_lng;
 
-          const hasCoords = originLat && originLng && destLat && destLng;
+          const hasCoords =
+            originLat != null &&
+            originLng != null &&
+            destLat != null &&
+            destLng != null;
 
           if (completionEvent && time >= completionEvent.timestamp) {
             // Transfer complete - ambulance returns to base (or is idle)

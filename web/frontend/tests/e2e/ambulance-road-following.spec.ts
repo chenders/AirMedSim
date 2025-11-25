@@ -50,15 +50,16 @@ test.describe("Ambulance Road Following", () => {
     expect(simulationResponse).not.toBeNull();
 
     if (simulationResponse && simulationResponse.events) {
-      // Find ambulance_dispatched events
-      const dispatchEvents = simulationResponse.events.filter(
-        (e: any) => e.event_type === "ambulance_dispatched",
+      // Route geometry is now included in ambulance_departed_scene events
+      // (the patient → hospital leg of the journey)
+      const departedSceneEvents = simulationResponse.events.filter(
+        (e: any) => e.event_type === "ambulance_departed_scene",
       );
 
-      expect(dispatchEvents.length).toBeGreaterThan(0);
+      expect(departedSceneEvents.length).toBeGreaterThan(0);
 
       // Check if at least one event has route_geometry
-      const eventsWithGeometry = dispatchEvents.filter(
+      const eventsWithGeometry = departedSceneEvents.filter(
         (e: any) => e.route_geometry !== undefined && e.route_geometry !== null,
       );
 
@@ -205,14 +206,15 @@ test.describe("Ambulance Road Following", () => {
       const response = await route.fetch();
       const data = await response.json();
 
-      // Capture first route_geometry for inspection
+      // Capture first route_geometry for inspection from departed_scene events
+      // (route geometry is now on the patient → hospital leg)
       if (data.events) {
-        const dispatchEvent = data.events.find(
+        const departedSceneEvent = data.events.find(
           (e: any) =>
-            e.event_type === "ambulance_dispatched" && e.route_geometry,
+            e.event_type === "ambulance_departed_scene" && e.route_geometry,
         );
-        if (dispatchEvent) {
-          capturedGeometry = dispatchEvent.route_geometry;
+        if (departedSceneEvent) {
+          capturedGeometry = departedSceneEvent.route_geometry;
         }
       }
 
