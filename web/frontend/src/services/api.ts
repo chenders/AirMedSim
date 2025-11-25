@@ -16,21 +16,25 @@ import type {
 
 // Dynamically determine API base URL based on current location
 const getApiBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
-  }
-
   const hostname = window.location.hostname;
   const protocol = window.location.protocol;
   const port = window.location.port;
 
-  // If accessing via standard ports (80/443) or no port specified,
-  // use same origin for API calls (assumes reverse proxy handles routing)
-  if (!port || port === "80" || port === "443") {
+  // Check if we're running on standard ports (production/staging)
+  const isStandardPort = !port || port === "80" || port === "443";
+
+  // For standard ports, always use same origin (reverse proxy handles routing)
+  // This ensures production builds use the correct host regardless of build-time env vars
+  if (isStandardPort) {
     return `${protocol}//${hostname}`;
   }
 
-  // For local development with non-standard ports, use port 9000 for API
+  // Only use VITE_API_URL for local development (non-standard ports)
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
+
+  // Fallback for local development: use port 9000 for API
   return `${protocol}//${hostname}:9000`;
 };
 
