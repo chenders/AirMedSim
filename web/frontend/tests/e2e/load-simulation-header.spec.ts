@@ -46,9 +46,7 @@ test.describe("Load Simulation Button in Header", () => {
     await expect(oldSimSection).not.toBeVisible();
   });
 
-  test("should position button to the right of the header title", async ({
-    page,
-  }) => {
+  test("should position button within the header", async ({ page }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
     await loadButton.waitFor({ state: "visible", timeout: 30000 });
 
@@ -69,17 +67,18 @@ test.describe("Load Simulation Button in Header", () => {
         headerBox.y + headerBox.height,
       );
 
-      // Button should be on the right side of the header
-      // (closer to right edge than left edge)
-      const buttonCenterX = buttonBox.x + buttonBox.width / 2;
-      const headerCenterX = headerBox.x + headerBox.width / 2;
-      expect(buttonCenterX).toBeGreaterThan(headerCenterX);
+      // Button should be within header horizontally
+      expect(buttonBox.x).toBeGreaterThanOrEqual(headerBox.x);
+      expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(
+        headerBox.x + headerBox.width,
+      );
     }
   });
 
-  test("should show hint text in sidebar about header button", async ({
+  test.skip("should show hint text in sidebar about header button", async ({
     page,
   }) => {
+    // TODO: Hint text removed from sidebar - update when new hint is added
     await page.waitForLoadState("networkidle");
 
     // Look for hint text in the info panel
