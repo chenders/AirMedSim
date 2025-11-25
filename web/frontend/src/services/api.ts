@@ -14,28 +14,16 @@ import type {
   AnalyticsSummaryRun,
 } from "../types";
 
+import { computeApiBaseUrl } from "./apiUrl";
+
 // Dynamically determine API base URL based on current location
 const getApiBaseUrl = () => {
-  const hostname = window.location.hostname;
-  const protocol = window.location.protocol;
-  const port = window.location.port;
-
-  // Check if we're running on standard ports (production/staging)
-  const isStandardPort = !port || port === "80" || port === "443";
-
-  // For standard ports, always use same origin (reverse proxy handles routing)
-  // This ensures production builds use the correct host regardless of build-time env vars
-  if (isStandardPort) {
-    return `${protocol}//${hostname}`;
-  }
-
-  // Only use VITE_API_URL for local development (non-standard ports)
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
-  }
-
-  // Fallback for local development: use port 9000 for API
-  return `${protocol}//${hostname}:9000`;
+  return computeApiBaseUrl(
+    window.location.hostname,
+    window.location.protocol,
+    window.location.port,
+    import.meta.env.VITE_API_URL,
+  );
 };
 
 const API_BASE_URL = getApiBaseUrl();
