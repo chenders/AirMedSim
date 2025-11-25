@@ -12,10 +12,6 @@ import asyncio
 import json
 import logging
 import os
-import sys
-
-# Add parent directory to path to import airmedsim
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 from airmedsim.data.cms_hospitals import load_montana_hospitals
 from airmedsim.data.database import AirMedSimDatabase
