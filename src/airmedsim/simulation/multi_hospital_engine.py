@@ -105,26 +105,48 @@ class MultiHospitalSimulation:
         # Initialize metrics
         self.metrics = SimulationMetrics()
 
-        # Set up routing service with time-of-day multipliers
+        # Check feature flags
+        features = getattr(self.config, "features", None)
+        osrm_enabled = getattr(features, "osrm_enabled", False) if features else False
+        traffic_enabled = (
+            getattr(features, "traffic_enabled", False) if features else False
+        )
+        weather_enabled = (
+            getattr(features, "weather_enabled", False) if features else False
+        )
+
+        # Log which features are enabled
+        logger.info(
+            f"Simulation features: OSRM={osrm_enabled}, "
+            f"Traffic={traffic_enabled}, Weather={weather_enabled}"
+        )
+
+        # Set up routing service with optional time-of-day multipliers
         time_of_day_multipliers = {}
-        if hasattr(self.config, "demand") and hasattr(
-            self.config.demand, "time_of_day_multipliers"
-        ):
-            time_of_day_multipliers = self.config.demand.time_of_day_multipliers
+        if traffic_enabled and hasattr(self.config, "demand"):
+            time_of_day_multipliers = getattr(
+                self.config.demand, "time_of_day_multipliers", {}
+            )
+
+        # Determine routing method - respect both features flag and routing config
+        use_osrm = osrm_enabled and self.config.routing.method == "osrm"
 
         self.routing = get_routing_service(
             osrm_host=self.config.routing.osrm_host,
-            use_osrm=self.config.routing.method == "osrm",
+            use_osrm=use_osrm,
             time_of_day_multipliers=time_of_day_multipliers,
         )
 
         # Set up dispatch algorithm
         self.dispatcher = get_dispatch_algorithm(self.dispatch_strategy)
 
-        # Set up weather service (optional - only if enabled in config)
-        if hasattr(self.config, "weather") and getattr(
-            self.config.weather, "enabled", False
-        ):
+        # Set up weather service (optional - only if enabled)
+        # Check both features.weather_enabled and weather.enabled for backwards compatibility
+        weather_config_enabled = (
+            hasattr(self.config, "weather")
+            and getattr(self.config.weather, "enabled", False)
+        )
+        if weather_enabled or weather_config_enabled:
             self.weather = NOAAWeatherClient()
             # Initialize with current weather for the simulation region
             # Use first hospital location as reference point
@@ -138,12 +160,15 @@ class MultiHospitalSimulation:
                     for hospital in self.hospitals:
                         impact = WeatherImpact.from_conditions(self.current_weather)
                         self.weather_impacts[hospital.id] = impact
+                    logger.info("Weather integration enabled and initialized")
                 except Exception as e:
                     logger.warning(
                         f"Could not fetch weather data: {e}. "
                         "Running simulation without weather effects."
                     )
                     self.weather = None
+        else:
+            logger.info("Weather integration disabled")
 
         # Create ambulances
         self.ambulances = []

@@ -6,8 +6,8 @@ Loads and validates configuration from YAML files.
 
 import yaml
 from pathlib import Path
-from typing import Any, Dict
-from dataclasses import dataclass
+from typing import Any, Dict, Optional
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -21,12 +21,41 @@ class SimulationConfig:
 
 
 @dataclass
+class FeaturesConfig:
+    """Feature flags for optional simulation components."""
+
+    # Weather integration (NOAA API)
+    weather_enabled: bool = False
+
+    # OSRM routing for realistic road networks
+    # When False, uses straight-line (haversine) distance with multiplier
+    osrm_enabled: bool = False
+
+    # Traffic-aware routing (time-of-day multipliers)
+    traffic_enabled: bool = False
+
+    # Crew scheduling constraints (shift limits, availability)
+    # Note: Not yet fully implemented in simulation engine
+    crew_scheduling_enabled: bool = False
+
+
+@dataclass
+class WeatherConfig:
+    """Weather API configuration."""
+
+    enabled: bool = False
+    # Future: could add api_key, cache_duration, etc.
+
+
+@dataclass
 class DemandConfig:
     """Patient arrival and demand parameters."""
 
     arrival_rate_per_hour: float
     priority_distribution: Dict[str, float]
     condition_distribution: Dict[str, float]
+    # Traffic multipliers by hour range (e.g., {"6-9": 1.3, "16-19": 1.4})
+    time_of_day_multipliers: Dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -45,7 +74,7 @@ class OperationsConfig:
 class RoutingConfig:
     """Routing and distance calculation parameters."""
 
-    method: str
+    method: str  # "straight_line" or "osrm"
     distance_multiplier: float = 1.3
     osrm_host: str = "http://localhost:5000"
 
@@ -97,6 +126,22 @@ class Config:
 
     def _validate_and_parse(self):
         """Validate and parse configuration into typed objects."""
+        # Features config (optional components)
+        features_dict = self._raw_config.get("features", {})
+        self.features = FeaturesConfig(
+            weather_enabled=features_dict.get("weather_enabled", False),
+            osrm_enabled=features_dict.get("osrm_enabled", False),
+            traffic_enabled=features_dict.get("traffic_enabled", False),
+            crew_scheduling_enabled=features_dict.get("crew_scheduling_enabled", False),
+        )
+
+        # Weather config
+        weather_dict = self._raw_config.get("weather", {})
+        self.weather = WeatherConfig(
+            enabled=weather_dict.get("enabled", False)
+            or self.features.weather_enabled,
+        )
+
         # Simulation config
         sim_dict = self._raw_config.get("simulation", {})
         self.simulation = SimulationConfig(
@@ -112,6 +157,9 @@ class Config:
             arrival_rate_per_hour=demand_dict.get("arrival_rate_per_hour", 1.0),
             priority_distribution=demand_dict.get("priority_distribution", {}),
             condition_distribution=demand_dict.get("condition_distribution", {}),
+            time_of_day_multipliers=demand_dict.get("time_of_day_multipliers", {})
+            if self.features.traffic_enabled
+            else {},
         )
 
         # Operations config
@@ -125,10 +173,14 @@ class Config:
             dispatch_time_std=ops_dict.get("dispatch_time_std", 1.0),
         )
 
-        # Routing config
+        # Routing config - respect features.osrm_enabled
         routing_dict = self._raw_config.get("routing", {})
+        routing_method = routing_dict.get("method", "straight_line")
+        # Override to straight_line if OSRM is disabled in features
+        if not self.features.osrm_enabled and routing_method == "osrm":
+            routing_method = "straight_line"
         self.routing = RoutingConfig(
-            method=routing_dict.get("method", "straight_line"),
+            method=routing_method,
             distance_multiplier=routing_dict.get("distance_multiplier", 1.3),
             osrm_host=routing_dict.get("osrm_host", "http://localhost:5000"),
         )

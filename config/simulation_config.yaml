@@ -1,6 +1,13 @@
 # AirMedSim Simulation Configuration
 # Phase 1: Basic single hospital, single ambulance setup
 
+# Optional features (all disabled by default for simple simulations)
+features:
+  weather_enabled: false      # NOAA weather API integration
+  osrm_enabled: false         # OSRM routing for realistic road networks
+  traffic_enabled: false      # Time-of-day traffic multipliers
+  crew_scheduling_enabled: false  # Crew shift/availability constraints (not yet implemented)
+
 simulation:
   duration_hours: 24  # Simulation duration
   warm_up_hours: 2    # Warm-up period (discarded from statistics)
