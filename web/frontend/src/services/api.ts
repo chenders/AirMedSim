@@ -3,7 +3,16 @@
  */
 
 import axios from "axios";
-import type { Hospital, SimulationResults, SimulationConfig } from "../types";
+import type {
+  Hospital,
+  SimulationResults,
+  SimulationConfig,
+  CostParameters,
+  CostAnalysisResult,
+  PolicyComparison,
+  AnalyticsKPIs,
+  AnalyticsSummaryRun,
+} from "../types";
 
 // Dynamically determine API base URL based on current location
 const getApiBaseUrl = () => {
@@ -74,6 +83,93 @@ export const apiClient = {
         config_name: configName,
         dispatch_strategy: dispatchStrategy,
       },
+    });
+    return response.data;
+  },
+
+  // ==========================================================================
+  // Analytics & Cost Analysis APIs
+  // ==========================================================================
+
+  /**
+   * Get cost parameters for economic analysis
+   */
+  async getCostParameters(): Promise<CostParameters> {
+    const response = await api.get("/api/costs/parameters");
+    return response.data.parameters;
+  },
+
+  /**
+   * Analyze costs for a specific simulation run
+   */
+  async analyzeCosts(
+    runId: number,
+    customParams?: Partial<CostParameters>,
+  ): Promise<CostAnalysisResult> {
+    const response = await api.post(
+      `/api/costs/analyze/${runId}`,
+      customParams || null,
+    );
+    return response.data;
+  },
+
+  /**
+   * Compare costs between two simulation runs
+   */
+  async compareCosts(
+    baselineRunId: number,
+    alternativeRunId: number,
+  ): Promise<{ comparison: PolicyComparison }> {
+    const response = await api.post("/api/costs/compare", null, {
+      params: {
+        run_id_baseline: baselineRunId,
+        run_id_alternative: alternativeRunId,
+      },
+    });
+    return response.data;
+  },
+
+  /**
+   * Get comprehensive KPIs for a simulation run
+   */
+  async getAnalyticsKPIs(runId: number): Promise<AnalyticsKPIs> {
+    const response = await api.get(`/api/analytics/kpis/${runId}`);
+    return response.data;
+  },
+
+  /**
+   * Get summary analytics across recent runs
+   */
+  async getAnalyticsSummary(
+    limit: number = 10,
+  ): Promise<{ runs: AnalyticsSummaryRun[]; count: number }> {
+    const response = await api.get("/api/analytics/summary", {
+      params: { limit },
+    });
+    return response.data;
+  },
+
+  /**
+   * Export analytics data
+   */
+  async exportAnalytics(
+    runId: number,
+    format: "json" | "csv" = "json",
+  ): Promise<{ format: string; data: string; filename?: string }> {
+    const response = await api.get(`/api/analytics/export/${runId}`, {
+      params: { format },
+    });
+    return response.data;
+  },
+
+  /**
+   * List simulation results from database
+   */
+  async listResults(
+    limit: number = 10,
+  ): Promise<{ results: Array<{ id: number; config_name: string; dispatch_strategy: string; created_at: string }>; count: number }> {
+    const response = await api.get("/api/results", {
+      params: { limit },
     });
     return response.data;
   },
