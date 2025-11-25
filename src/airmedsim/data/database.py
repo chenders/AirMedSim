@@ -564,7 +564,7 @@ class AirMedSimDatabase:
             FROM transfer_events
             WHERE run_id = :run_id
         """
-        params = {"run_id": run_id}
+        params: Dict[str, Any] = {"run_id": run_id}
 
         if event_type:
             query += " AND event_type = :event_type"
@@ -689,7 +689,7 @@ class AirMedSimDatabase:
             FROM ambulance_providers
             WHERE is_active = :is_active
         """
-        params = {"is_active": is_active}
+        params: Dict[str, Any] = {"is_active": is_active}
 
         if agency_type:
             query += " AND agency_type = :agency_type"
@@ -787,7 +787,7 @@ class AirMedSimDatabase:
             FROM transfer_states
             WHERE run_id = :run_id
         """
-        params = {"run_id": run_id}
+        params: Dict[str, Any] = {"run_id": run_id}
 
         if transfer_id:
             query += " AND transfer_id = :transfer_id"
@@ -1087,7 +1087,7 @@ class AirMedSimDatabase:
                    replications, created_at, updated_at, is_active
             FROM simulation_configs
         """
-        params = {}
+        params: Dict[str, Any] = {}
 
         if is_active:
             query += " WHERE is_active = true"

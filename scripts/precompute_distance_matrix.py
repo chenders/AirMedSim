@@ -15,6 +15,7 @@ from pathlib import Path
 import time
 import os
 import json
+from typing import Any, Dict
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -183,7 +184,7 @@ async def export_to_json(db: AirMedSimDatabase, output_path: str) -> int:
         return 0
 
     # Build nested dictionary structure: {from_id: {to_id: route_data}}
-    matrix = {}
+    matrix: Dict[str, Dict[str, Any]] = {}
     for row in rows:
         from_id = row[0]
         to_id = row[1]

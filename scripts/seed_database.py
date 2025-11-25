@@ -15,6 +15,7 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+from typing import Any, Dict, List
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -27,7 +28,7 @@ async def seed_ambulance_providers(db: AirMedSimDatabase):
     """Seed sample ambulance providers for Montana."""
     print("Seeding ambulance providers...")
 
-    providers = [
+    providers: List[Dict[str, Any]] = [
         {
             "name": "Missoula Emergency Medical Services",
             "agency_type": "ALS",

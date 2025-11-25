@@ -58,7 +58,7 @@ class UtilizationForecast:
 
     def get_average_utilization(self) -> float:
         """Get average utilization over forecast period."""
-        return np.mean(self.predicted_utilization)
+        return float(np.mean(self.predicted_utilization))
 
     def is_capacity_exceeded(self, threshold: float = 1.0) -> bool:
         """Check if utilization exceeds threshold."""
@@ -333,7 +333,7 @@ class UtilizationPredictor:
         Returns:
             Dictionary with capacity gap analysis
         """
-        gaps = {
+        gaps: Dict[str, List[Any]] = {
             "critical_resources": [],
             "warning_resources": [],
             "recommendations": [],

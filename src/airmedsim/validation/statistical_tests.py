@@ -30,7 +30,7 @@ class ValidationResult:
     p_value: float
     significant: bool
     alpha: float = 0.05
-    additional_stats: Dict[str, Any] = None
+    additional_stats: Dict[str, Any] | None = None
 
     def __post_init__(self):
         if self.additional_stats is None:
@@ -89,10 +89,10 @@ def compare_distributions_ks(
         )
 
     # Calculate statistics
-    hist_mean = np.mean(historical_clean)
-    sim_mean = np.mean(simulation_clean)
+    hist_mean = float(np.mean(historical_clean))
+    sim_mean = float(np.mean(simulation_clean))
     difference = sim_mean - hist_mean
-    percent_diff = (difference / hist_mean * 100) if hist_mean != 0 else 0
+    percent_diff = float((difference / hist_mean * 100) if hist_mean != 0 else 0)
 
     # Perform K-S test
     ks_stat, p_value = stats.ks_2samp(historical_clean, simulation_clean)
@@ -167,10 +167,10 @@ def compare_means_ttest(
         )
 
     # Calculate statistics
-    hist_mean = np.mean(historical_clean)
-    sim_mean = np.mean(simulation_clean)
+    hist_mean = float(np.mean(historical_clean))
+    sim_mean = float(np.mean(simulation_clean))
     difference = sim_mean - hist_mean
-    percent_diff = (difference / hist_mean * 100) if hist_mean != 0 else 0
+    percent_diff = float((difference / hist_mean * 100) if hist_mean != 0 else 0)
 
     # Perform t-test
     t_stat, p_value = stats.ttest_ind(simulation_clean, historical_clean)
@@ -245,7 +245,7 @@ def calculate_mape(
     if not errors:
         return 0.0
 
-    mape = np.mean(errors) * 100
+    mape = float(np.mean(errors) * 100)
     return mape
 
 
@@ -279,27 +279,37 @@ def validate_simulation_against_historical(
         t for t in historical_dataset.transfers if t.outcome.value == "completed"
     ]
 
-    hist_wait_times = [t.calculate_wait_time_minutes() for t in historical_completed]
-    hist_transport_times = [
-        t.calculate_transport_time_minutes() for t in historical_completed
+    hist_wait_times: list[float] = [
+        wt
+        for t in historical_completed
+        if (wt := t.calculate_wait_time_minutes()) is not None
     ]
-    hist_total_times = [t.calculate_total_time_minutes() for t in historical_completed]
+    hist_transport_times: list[float] = [
+        tt
+        for t in historical_completed
+        if (tt := t.calculate_transport_time_minutes()) is not None
+    ]
+    hist_total_times: list[float] = [
+        tot
+        for t in historical_completed
+        if (tot := t.calculate_total_time_minutes()) is not None
+    ]
 
     # Extract simulation metrics
-    sim_wait_times = [
-        t.get_wait_time()
+    sim_wait_times: list[float] = [
+        wt
         for t in simulation_metrics.transfer_requests
-        if t.get_wait_time() is not None
+        if (wt := t.get_wait_time()) is not None
     ]
-    sim_transport_times = [
-        t.get_transport_time()
+    sim_transport_times: list[float] = [
+        tt
         for t in simulation_metrics.transfer_requests
-        if t.get_transport_time() is not None
+        if (tt := t.get_transport_time()) is not None
     ]
-    sim_total_times = [
-        t.get_total_time()
+    sim_total_times: list[float] = [
+        tot
         for t in simulation_metrics.transfer_requests
-        if t.get_total_time() is not None
+        if (tot := t.get_total_time()) is not None
     ]
 
     # Test 1: Wait time distribution

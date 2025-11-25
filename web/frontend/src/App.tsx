@@ -6,8 +6,11 @@ import { useState, useEffect } from "react";
 import { LoadScript } from "@react-google-maps/api";
 import { Map } from "./components/Map";
 import { SimulationViewer } from "./components/SimulationViewer";
+import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
 import { apiClient } from "./services/api";
 import type { Hospital, SimulationResults, SimulationConfig } from "./types";
+
+type TabView = "map" | "analytics";
 
 function App() {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
@@ -19,6 +22,7 @@ function App() {
     useState<SimulationConfig | null>(null);
   const [loadingSimulation, setLoadingSimulation] = useState(false);
   const [simulationError, setSimulationError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabView>("map");
 
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -103,69 +107,93 @@ function App() {
   return (
     <LoadScript googleMapsApiKey={apiKey}>
       <div className="flex flex-col h-screen bg-gray-900">
-        <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-8 py-6 shadow-lg border-b border-gray-700 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">
-              🚑 AirMedSim: Montana Hospital Transfer Network
-            </h1>
-            <p className="text-base opacity-90">
-              Interactive visualization of inter-hospital patient transfer
-              coordination
-            </p>
+        <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-8 py-4 shadow-lg border-b border-gray-700">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h1 className="text-2xl font-bold">
+                🚑 AirMedSim: Montana Hospital Transfer Network
+              </h1>
+            </div>
+            {/* Navigation Tabs */}
+            <div className="flex items-center gap-2 bg-gray-700/50 rounded-lg p-1">
+              <button
+                onClick={() => setActiveTab("map")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  activeTab === "map"
+                    ? "bg-primary-600 text-white"
+                    : "text-gray-300 hover:text-white hover:bg-gray-600"
+                }`}
+              >
+                🗺️ Map View
+              </button>
+              <button
+                onClick={() => setActiveTab("analytics")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  activeTab === "analytics"
+                    ? "bg-primary-600 text-white"
+                    : "text-gray-300 hover:text-white hover:bg-gray-600"
+                }`}
+              >
+                📊 Analytics
+              </button>
+            </div>
           </div>
 
-          {/* Load Simulation button in header */}
-          {!loading && !error && hospitals.length > 0 && (
-            <div className="ml-8">
-              {simulationError && (
-                <div
-                  className="px-3 py-2 bg-red-900/30 border border-red-700/50 rounded-md mb-3 max-w-xs"
-                  data-testid="simulation-error"
-                >
-                  <p className="text-sm text-red-300">{simulationError}</p>
-                </div>
-              )}
-              <button
-                onClick={loadSimulation}
-                disabled={loadingSimulation}
-                data-testid="load-simulation-button"
-                className="px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold text-base
+          {/* Load Simulation button - only show on map tab */}
+          {activeTab === "map" &&
+            !loading &&
+            !error &&
+            hospitals.length > 0 && (
+              <div className="flex items-center gap-4">
+                {simulationError && (
+                  <div
+                    className="px-3 py-2 bg-red-900/30 border border-red-700/50 rounded-md max-w-xs"
+                    data-testid="simulation-error"
+                  >
+                    <p className="text-sm text-red-300">{simulationError}</p>
+                  </div>
+                )}
+                <button
+                  onClick={loadSimulation}
+                  disabled={loadingSimulation}
+                  data-testid="load-simulation-button"
+                  className="px-5 py-2 bg-primary-600 text-white rounded-lg font-semibold text-sm
                            transition-all duration-200 shadow-lg
                            hover:shadow-xl hover:-translate-y-0.5 hover:bg-primary-500
                            active:translate-y-0
                            disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none
                            flex items-center justify-center gap-2 whitespace-nowrap"
-              >
-                {loadingSimulation ? (
-                  <>
-                    <svg
-                      className="animate-spin h-5 w-5"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    <span>Loading...</span>
-                  </>
-                ) : (
-                  <span>▶ Load Simulation</span>
-                )}
-              </button>
-            </div>
-          )}
+                >
+                  {loadingSimulation ? (
+                    <>
+                      <svg
+                        className="animate-spin h-4 w-4"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      <span>Loading...</span>
+                    </>
+                  ) : (
+                    <span>▶ Run Simulation</span>
+                  )}
+                </button>
+              </div>
+            )}
         </header>
 
         <div className="flex-1 flex overflow-hidden">
@@ -198,150 +226,160 @@ function App() {
             </div>
           )}
 
-          {!loading && !error && hospitals.length > 0 && (
-            <>
-              <div className="flex-1 relative">
-                <Map hospitals={hospitals} />
-              </div>
-
-              <div
-                className="w-80 bg-gray-800 border-l border-gray-700 p-6 overflow-y-auto"
-                data-testid="info-panel"
-              >
-                <h2 className="text-xl font-bold text-gray-100 mb-4">
-                  Montana Hospital Network
-                </h2>
+          {!loading &&
+            !error &&
+            hospitals.length > 0 &&
+            activeTab === "map" && (
+              <>
+                <div className="flex-1 relative">
+                  <Map hospitals={hospitals} />
+                </div>
 
                 <div
-                  className="grid grid-cols-2 gap-4 mb-8"
-                  data-testid="hospital-stats"
+                  className="w-80 bg-gray-800 border-l border-gray-700 p-6 overflow-y-auto"
+                  data-testid="info-panel"
                 >
-                  <div
-                    className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
-                    data-testid="stat-total-hospitals"
-                  >
-                    <span
-                      className="text-3xl font-bold text-primary-400"
-                      data-testid="stat-value"
-                    >
-                      {hospitals.length}
-                    </span>
-                    <span
-                      className="text-xs text-gray-400"
-                      data-testid="stat-label"
-                    >
-                      Total Hospitals
-                    </span>
-                  </div>
-                  <div
-                    className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
-                    data-testid="stat-acute-care"
-                  >
-                    <span
-                      className="text-3xl font-bold text-primary-400"
-                      data-testid="stat-value"
-                    >
-                      {
-                        hospitals.filter(
-                          (h) => h.type === "Acute Care Hospitals",
-                        ).length
-                      }
-                    </span>
-                    <span
-                      className="text-xs text-gray-400"
-                      data-testid="stat-label"
-                    >
-                      Acute Care
-                    </span>
-                  </div>
-                  <div
-                    className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
-                    data-testid="stat-critical-access"
-                  >
-                    <span
-                      className="text-3xl font-bold text-primary-400"
-                      data-testid="stat-value"
-                    >
-                      {
-                        hospitals.filter(
-                          (h) => h.type === "Critical Access Hospitals",
-                        ).length
-                      }
-                    </span>
-                    <span
-                      className="text-xs text-gray-400"
-                      data-testid="stat-label"
-                    >
-                      Critical Access
-                    </span>
-                  </div>
-                  <div
-                    className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
-                    data-testid="stat-total-beds"
-                  >
-                    <span
-                      className="text-3xl font-bold text-primary-400"
-                      data-testid="stat-value"
-                    >
-                      {hospitals.reduce((sum, h) => sum + h.total_beds, 0)}
-                    </span>
-                    <span
-                      className="text-xs text-gray-400"
-                      data-testid="stat-label"
-                    >
-                      Total Beds
-                    </span>
-                  </div>
-                </div>
+                  <h2 className="text-xl font-bold text-gray-100 mb-4">
+                    Montana Hospital Network
+                  </h2>
 
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold text-gray-100 mb-3">
-                    Hospital Types
-                  </h3>
-                  <div className="flex items-center mb-3">
-                    <span
-                      className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
-                      style={{ backgroundColor: "#ef4444" }}
-                    ></span>
-                    <span className="text-sm text-gray-300">
-                      Acute Care (Regional Centers)
-                    </span>
+                  <div
+                    className="grid grid-cols-2 gap-4 mb-8"
+                    data-testid="hospital-stats"
+                  >
+                    <div
+                      className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
+                      data-testid="stat-total-hospitals"
+                    >
+                      <span
+                        className="text-3xl font-bold text-primary-400"
+                        data-testid="stat-value"
+                      >
+                        {hospitals.length}
+                      </span>
+                      <span
+                        className="text-xs text-gray-400"
+                        data-testid="stat-label"
+                      >
+                        Total Hospitals
+                      </span>
+                    </div>
+                    <div
+                      className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
+                      data-testid="stat-acute-care"
+                    >
+                      <span
+                        className="text-3xl font-bold text-primary-400"
+                        data-testid="stat-value"
+                      >
+                        {
+                          hospitals.filter(
+                            (h) => h.type === "Acute Care Hospitals",
+                          ).length
+                        }
+                      </span>
+                      <span
+                        className="text-xs text-gray-400"
+                        data-testid="stat-label"
+                      >
+                        Acute Care
+                      </span>
+                    </div>
+                    <div
+                      className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
+                      data-testid="stat-critical-access"
+                    >
+                      <span
+                        className="text-3xl font-bold text-primary-400"
+                        data-testid="stat-value"
+                      >
+                        {
+                          hospitals.filter(
+                            (h) => h.type === "Critical Access Hospitals",
+                          ).length
+                        }
+                      </span>
+                      <span
+                        className="text-xs text-gray-400"
+                        data-testid="stat-label"
+                      >
+                        Critical Access
+                      </span>
+                    </div>
+                    <div
+                      className="flex flex-col items-center p-4 bg-gray-700/50 rounded-lg border border-gray-600"
+                      data-testid="stat-total-beds"
+                    >
+                      <span
+                        className="text-3xl font-bold text-primary-400"
+                        data-testid="stat-value"
+                      >
+                        {hospitals.reduce((sum, h) => sum + h.total_beds, 0)}
+                      </span>
+                      <span
+                        className="text-xs text-gray-400"
+                        data-testid="stat-label"
+                      >
+                        Total Beds
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center mb-3">
-                    <span
-                      className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
-                      style={{ backgroundColor: "#3b82f6" }}
-                    ></span>
-                    <span className="text-sm text-gray-300">
-                      Critical Access (Rural)
-                    </span>
-                  </div>
-                  <div className="flex items-center mb-3">
-                    <span
-                      className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
-                      style={{ backgroundColor: "#10b981" }}
-                    ></span>
-                    <span className="text-sm text-gray-300">
-                      Veterans Administration
-                    </span>
-                  </div>
-                </div>
 
-                <div className="mb-6">
-                  <p className="text-sm text-gray-400">
-                    <strong className="text-gray-200">
-                      Click any hospital marker
-                    </strong>{" "}
-                    to view details
-                  </p>
-                  <p className="text-sm text-gray-500 mt-2">
-                    Use the{" "}
-                    <strong className="text-gray-300">Load Simulation</strong>{" "}
-                    button in the header to view animated transfer scenarios.
-                  </p>
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold text-gray-100 mb-3">
+                      Hospital Types
+                    </h3>
+                    <div className="flex items-center mb-3">
+                      <span
+                        className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
+                        style={{ backgroundColor: "#ef4444" }}
+                      ></span>
+                      <span className="text-sm text-gray-300">
+                        Acute Care (Regional Centers)
+                      </span>
+                    </div>
+                    <div className="flex items-center mb-3">
+                      <span
+                        className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
+                        style={{ backgroundColor: "#3b82f6" }}
+                      ></span>
+                      <span className="text-sm text-gray-300">
+                        Critical Access (Rural)
+                      </span>
+                    </div>
+                    <div className="flex items-center mb-3">
+                      <span
+                        className="w-4 h-4 rounded-full mr-3 border-2 border-gray-600"
+                        style={{ backgroundColor: "#10b981" }}
+                      ></span>
+                      <span className="text-sm text-gray-300">
+                        Veterans Administration
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mb-6">
+                    <p className="text-sm text-gray-400">
+                      <strong className="text-gray-200">
+                        Click any hospital marker
+                      </strong>{" "}
+                      to view details
+                    </p>
+                    <p className="text-sm text-gray-500 mt-2">
+                      Use the{" "}
+                      <strong className="text-gray-300">Run Simulation</strong>{" "}
+                      button in the header to view animated transfer scenarios.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </>
+              </>
+            )}
+
+          {/* Analytics Tab Content */}
+          {activeTab === "analytics" && (
+            <div className="flex-1 p-6 overflow-y-auto">
+              <AnalyticsDashboard />
+            </div>
           )}
         </div>
       </div>

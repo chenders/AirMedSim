@@ -73,7 +73,7 @@ class DataImporter:
         dataset_name: str,
         dataset_description: str,
         region: str = "Unknown",
-        sheet_name: str = 0,
+        sheet_name: str | int = 0,
         date_format: str = "%Y-%m-%d %H:%M:%S",
     ) -> HistoricalDataset:
         """Import historical data from Excel file."""
@@ -304,10 +304,11 @@ def create_sample_dataset(num_transfers: int = 100) -> HistoricalDataset:
             departed_scene_time=scene_depart,
             arrived_at_destination_time=dest_arrival,
             transfer_complete_time=complete,
-            patient_acuity=np.random.choice(
-                [PatientAcuity.CRITICAL, PatientAcuity.URGENT, PatientAcuity.STABLE],
-                p=[0.2, 0.5, 0.3],
-            ),
+            patient_acuity=[
+                PatientAcuity.CRITICAL,
+                PatientAcuity.URGENT,
+                PatientAcuity.STABLE,
+            ][np.random.choice(3, p=[0.2, 0.5, 0.3])],
             outcome=TransferOutcome.COMPLETED,
         )
 

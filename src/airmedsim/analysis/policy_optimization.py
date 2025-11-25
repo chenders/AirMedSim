@@ -199,21 +199,21 @@ def extract_metrics_from_simulation(
     """
     # Extract time metrics
     wait_times: list[float] = [
-        t.get_wait_time()
+        wt
         for t in simulation_metrics.transfer_requests
-        if t.get_wait_time() is not None
+        if (wt := t.get_wait_time()) is not None
     ]
 
     transport_times: list[float] = [
-        t.get_transport_time()
+        tt
         for t in simulation_metrics.transfer_requests
-        if t.get_transport_time() is not None
+        if (tt := t.get_transport_time()) is not None
     ]
 
     total_times: list[float] = [
-        t.get_total_time()
+        tot
         for t in simulation_metrics.transfer_requests
-        if t.get_total_time() is not None
+        if (tot := t.get_total_time()) is not None
     ]
 
     # Calculate metrics
@@ -225,16 +225,18 @@ def extract_metrics_from_simulation(
         "total_transfers": float(total_requests),
         "completed_transfers": float(completed),
         "completion_rate": completion_rate,
-        "mean_wait_time": np.mean(wait_times) if wait_times else 0.0,
-        "median_wait_time": np.median(wait_times) if wait_times else 0.0,
-        "p95_wait_time": np.percentile(wait_times, 95) if wait_times else 0.0,
-        "std_wait_time": np.std(wait_times) if wait_times else 0.0,
-        "mean_transport_time": np.mean(transport_times) if transport_times else 0.0,
+        "mean_wait_time": float(np.mean(wait_times)) if wait_times else 0.0,
+        "median_wait_time": float(np.median(wait_times)) if wait_times else 0.0,
+        "p95_wait_time": float(np.percentile(wait_times, 95)) if wait_times else 0.0,
+        "std_wait_time": float(np.std(wait_times)) if wait_times else 0.0,
+        "mean_transport_time": float(np.mean(transport_times))
+        if transport_times
+        else 0.0,
         "median_transport_time": (
-            np.median(transport_times) if transport_times else 0.0
+            float(np.median(transport_times)) if transport_times else 0.0
         ),
-        "mean_total_time": np.mean(total_times) if total_times else 0.0,
-        "p95_total_time": np.percentile(total_times, 95) if total_times else 0.0,
+        "mean_total_time": float(np.mean(total_times)) if total_times else 0.0,
+        "p95_total_time": float(np.percentile(total_times, 95)) if total_times else 0.0,
     }
 
     # Add utilization if available
@@ -422,7 +424,7 @@ def run_policy_experiment(
         averaged_metrics = {}
         for key in metrics_list[0].keys():
             values = [m[key] for m in metrics_list]
-            averaged_metrics[key] = np.mean(values)
+            averaged_metrics[key] = float(np.mean(values))
 
         # Evaluate policy
         performance = evaluate_policy(policy, averaged_metrics, experiment.objectives)

@@ -537,13 +537,13 @@ class OptimalPositioner:
             return 1.0
 
         # Calculate variance
-        variance = np.var(utilizations)
+        variance = float(np.var(utilizations))
 
         # Convert to score (lower variance = higher score)
         # Max variance ~0.2 for reasonable systems
         score = max(0.0, 1.0 - variance / 0.2)
 
-        return float(score)
+        return score
 
     def _estimate_coverage(self, service_areas: List[ServiceArea]) -> float:
         """

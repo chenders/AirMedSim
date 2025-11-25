@@ -82,16 +82,17 @@ test-watch:  ## Run tests in watch mode (requires pytest-watch)
 	poetry run ptw
 
 format:  ## Format code with Black
-	poetry run black src/ tests/ run_simulation.py
+	poetry run black src/ tests/ examples/ web/backend/ scripts/ run_simulation.py && cd web/frontend && npm run format
 
 format-check:  ## Check code formatting without modifying files
-	poetry run black --check src/ tests/ run_simulation.py
+	poetry run black --check src/ tests/ examples/ web/backend/ scripts/ run_simulation.py
 
 lint:  ## Run flake8 linter
-	poetry run flake8 src/ tests/ run_simulation.py
+	poetry run flake8 src/ tests/ examples/ web/backend/ scripts/ run_simulation.py
 
 type-check:  ## Run mypy type checker
-	poetry run mypy src/
+	poetry run mypy src/ tests/ examples/ scripts/ run_simulation.py --exclude web/backend/tests/
+	poetry run mypy web/backend/ --exclude web/backend/tests/
 
 check: format-check lint type-check  ## Run all code quality checks
 
