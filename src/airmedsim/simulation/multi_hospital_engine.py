@@ -459,7 +459,8 @@ class MultiHospitalSimulation:
                 origin_name=origin.name,
                 origin_lat=origin.location.latitude,
                 origin_lng=origin.location.longitude,
-                response_time=arrival_origin_time - dispatch_time,  # Time from dispatch to arrival
+                response_time=arrival_origin_time
+                - dispatch_time,  # Time from dispatch to arrival
                 travel_time_to_origin=travel_time_to_origin,
             )
 
