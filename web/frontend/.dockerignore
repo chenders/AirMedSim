@@ -1,0 +1,30 @@
+# Local development environment files - don't copy to production builds
+.env
+.env.local
+.env.*.local
+
+# Node modules will be installed fresh in the container
+node_modules
+
+# Build artifacts
+dist
+
+# Test files
+tests
+*.spec.ts
+*.test.ts
+playwright-report
+test-results
+
+# IDE and editor files
+.idea
+.vscode
+*.swp
+*.swo
+
+# Git
+.git
+.gitignore
+
+# Documentation
+*.md
