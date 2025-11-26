@@ -476,6 +476,35 @@ it("should work", () => {
 
 **Best Practice**: Be proactive about CI/CD monitoring - don't wait for the user to report failures
 
+### GitHub CLI (gh) Usage
+
+**IMPORTANT**: Always use `gh api` directly instead of high-level `gh` commands for modifying PRs/issues.
+
+The `gh pr edit` and similar commands can fail silently due to deprecated GitHub features (e.g., Projects Classic). Use the API directly for reliable operations:
+
+```bash
+# Update PR description - USE THIS
+gh api repos/OWNER/REPO/pulls/PR_NUMBER -X PATCH -f body="New description"
+
+# DON'T use: gh pr edit PR_NUMBER --body "New description"
+
+# Update PR title
+gh api repos/OWNER/REPO/pulls/PR_NUMBER -X PATCH -f title="New title"
+
+# Add labels
+gh api repos/OWNER/REPO/issues/PR_NUMBER/labels -X POST -f labels[]="bug"
+
+# Create PR comment
+gh api repos/OWNER/REPO/issues/PR_NUMBER/comments -X POST -f body="Comment text"
+```
+
+**Read operations** can still use high-level commands:
+```bash
+gh pr view 25 --json title,body
+gh pr list --state open
+gh issue list
+```
+
 ## Notes
 
 - This is a **Python 3.12** project
