@@ -346,6 +346,7 @@ poetry run pytest tests/integration/ -v
 - Resource utilization prediction with queueing theory
 - Optimal ambulance positioning with hybrid strategies
 - Proactive capacity management and bottleneck detection
+- What-if scenario analysis with scenario builder and comparison UI
 
 ### In Progress 🚧
 - Advanced LSTM models for complex seasonal patterns
@@ -353,7 +354,6 @@ poetry run pytest tests/integration/ -v
 - E2E test stability improvements for CI environment
 
 ### Planned 📋
-- What-if scenario analysis
 - Automated parameter calibration
 - Integration with real-time EMS data feeds
 - WebSocket support for real-time simulation streaming
