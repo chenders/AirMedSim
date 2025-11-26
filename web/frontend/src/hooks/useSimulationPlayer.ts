@@ -252,7 +252,7 @@ export function useSimulationPlayer(
           returnedEvent = eventsRef.current.find(
             (e) =>
               e.event_type === "ambulance_returned" &&
-              e.ambulance_id === ambConfig.id &&
+              e.transfer_id === transferId &&
               e.timestamp > dispatchEvent!.timestamp,
           );
         }

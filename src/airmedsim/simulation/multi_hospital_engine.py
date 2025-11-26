@@ -658,6 +658,7 @@ class MultiHospitalSimulation:
             self.metrics.record_event(
                 "ambulance_returned",
                 timestamp=self.env.now,
+                transfer_id=transfer.id,
                 ambulance_id=ambulance.id,
                 base_lat=ambulance.base_location.latitude,
                 base_lng=ambulance.base_location.longitude,

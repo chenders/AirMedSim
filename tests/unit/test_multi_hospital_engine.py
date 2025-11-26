@@ -579,6 +579,7 @@ class TestAmbulanceLifecycleEvents:
             assert len(returned_events) > 0
             # Check event has required fields
             event = returned_events[0]
+            assert "transfer_id" in event  # Required for precise event matching
             assert "ambulance_id" in event
             assert "base_lat" in event
             assert "base_lng" in event
