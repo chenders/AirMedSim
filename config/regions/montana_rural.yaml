@@ -106,6 +106,18 @@ resources:
       base_lat: 45.6696572
       base_lon: -111.020895
       speed_mph: 45.0
+    # Ground ALS - Eastern Montana (Miles City)
+    - id: AMB006
+      transport_mode: GROUND_ALS
+      base_lat: 46.3951681
+      base_lon: -105.8284869
+      speed_mph: 55.0
+    # Ground BLS - Northeast Montana (Sidney)
+    - id: AMB007
+      transport_mode: GROUND_BLS
+      base_lat: 47.7161483
+      base_lon: -104.173036
+      speed_mph: 45.0
 
   hospitals:
     - id: '270003'
@@ -197,6 +209,44 @@ resources:
       available_beds: 30
       trauma_level: null
       type: Acute Care Hospitals
+      has_emergency: true
+    # Eastern Montana Hospitals - Added to fix geographic coverage bug
+    # Without these, all dispatches appeared to come from the west
+    - id: '271347'
+      name: HOLY ROSARY HOSPITAL
+      lat: 46.3951681
+      lon: -105.8284869
+      total_beds: 25
+      available_beds: 5
+      trauma_level: null
+      type: Critical Access Hospitals
+      has_emergency: true
+    - id: '271332'
+      name: GLENDIVE MEDICAL CENTER
+      lat: 47.1177807
+      lon: -104.7041237
+      total_beds: 25
+      available_beds: 5
+      trauma_level: null
+      type: Critical Access Hospitals
+      has_emergency: true
+    - id: '271344'
+      name: SIDNEY HEALTH CENTER
+      lat: 47.7161483
+      lon: -104.173036
+      total_beds: 25
+      available_beds: 5
+      trauma_level: null
+      type: Critical Access Hospitals
+      has_emergency: true
+    - id: '271341'
+      name: TRINITY HOSPITAL
+      lat: 48.1015214
+      lon: -105.6418827
+      total_beds: 25
+      available_beds: 5
+      trauma_level: null
+      type: Critical Access Hospitals
       has_emergency: true
 
 transfer_origins:
