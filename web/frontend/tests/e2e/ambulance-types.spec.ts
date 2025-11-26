@@ -95,21 +95,19 @@ test.describe("Ambulance Types Visualization", () => {
     await page.waitForTimeout(2000);
 
     // Check for ambulance markers with different icons
-    // Note: We're checking the title attributes which contain vehicle type info
-    const markers = page.locator('[title*="AMB"]');
+    // Ambulance IDs follow patterns like ALS-BIL-01, BLS-MIS-01, AIR-GF-01, CCT-BIL-01
+    // The markers have title attribute containing vehicle type like "(Ground ALS)", "(Air Ambulance)"
+    const markers = page.locator('[title*="Ambulance"]');
     const count = await markers.count();
 
     // Should have ambulance markers
     expect(count).toBeGreaterThan(0);
 
-    // Check that at least one marker has vehicle type in title
-    const firstMarker = markers.first();
-    const title = await firstMarker.getAttribute("title");
-
-    // Title should include vehicle type like "AMB001 (Ground ALS)" or "AIR001 (Air Ambulance)"
-    // However, if backend doesn't populate vehicle_type, it will just show "Ambulance"
-    expect(title).toBeTruthy();
-    expect(title).toMatch(/AMB|AIR/);
+    // Check that we can find ambulances by their ID patterns in marker text content
+    // The ID (e.g., "ALS-BIL-01") appears as text inside the marker
+    const alsAmbulance = page.locator('[title*="Ground ALS"]');
+    const alsCount = await alsAmbulance.count();
+    expect(alsCount).toBeGreaterThan(0);
   });
 
   test.skip("should show vehicle type in ambulance tooltip", async ({
@@ -137,7 +135,8 @@ test.describe("Ambulance Types Visualization", () => {
     await page.waitForTimeout(2000);
 
     // Find ambulance markers
-    const markers = page.locator('[title*="AMB"]');
+    // Ambulance IDs follow patterns like ALS-BIL-01, BLS-MIS-01, AIR-GF-01, CCT-BIL-01
+    const markers = page.locator('[title*="Ambulance"]');
     if ((await markers.count()) > 0) {
       // Hover over first ambulance
       await markers.first().hover();
@@ -146,9 +145,8 @@ test.describe("Ambulance Types Visualization", () => {
       const title = await markers.first().getAttribute("title");
       expect(title).toBeTruthy();
 
-      // Should contain ambulance ID and status
-      // Vehicle type may not be populated if backend doesn't include it
-      expect(title).toMatch(/AMB\d+|AIR\d+/);
+      // Should contain ambulance ID pattern (ALS-, BLS-, AIR-, CCT-) and status
+      expect(title).toMatch(/ALS-|BLS-|AIR-|CCT-/);
       expect(title).toMatch(/Idle|Dispatched|En Route|Transporting|Returning/);
     }
   });
@@ -169,17 +167,17 @@ test.describe("Ambulance Types Visualization", () => {
       timeout: 120000,
     });
 
-    // Look for air ambulance markers (AIR001 or AIR002)
-    const airMarkers = page.locator('[title*="AIR0"]');
+    // Look for air ambulance markers (AIR-GF-01 or similar patterns)
+    // Air ambulances have "(Air Ambulance)" in their title
+    const airMarkers = page.locator('[title*="Air Ambulance"]');
 
     // If air ambulances exist in the view
     if ((await airMarkers.count()) > 0) {
       const title = await airMarkers.first().getAttribute("title");
 
-      // Should identify as Air Ambulance (or at minimum contain AIR0 for air ambulance ID)
-      // The vehicle_type field might not be populated if backend doesn't include it
+      // Should identify as Air Ambulance with AIR- prefix in ID
       expect(title).toBeTruthy();
-      expect(title).toMatch(/AIR0|Air Ambulance/);
+      expect(title).toMatch(/AIR-.*Air Ambulance/);
     }
   });
 
