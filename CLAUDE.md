@@ -90,6 +90,41 @@ The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
 
 **Containers**: Multi-stage Docker (python:3.11-slim), non-root user, security scanning (Snyk/Trivy), docker-compose for dev
 
+## Docker Services and Ports
+
+**Container Names and Services:**
+| Container Name | Service | Internal Port | External Port | Purpose |
+|---------------|---------|---------------|---------------|---------|
+| `airmedsim-backend` | backend | 8000 | 9002 | FastAPI backend API |
+| `airmedsim-frontend` | frontend | 5173 | 9003 | React/Vite frontend |
+| `airmedsim-db` | postgres | 5432 | 9004 | PostgreSQL database |
+| `airmedsim-nginx` | nginx | 9000 | 9000 | Reverse proxy |
+| `airmedsim-osrm` | osrm-montana | 5000 | 9001 | OSRM routing server |
+
+**Database Connection:**
+- Database: `airmedsim`
+- User: `airmedsim`
+- Password: `airmedsim_dev`
+- Connection string: `postgresql://airmedsim:airmedsim_dev@postgres:5432/airmedsim`
+
+**Common Docker Commands:**
+```bash
+# Check running containers
+docker compose ps
+
+# Access PostgreSQL database
+docker compose exec -T postgres psql -U airmedsim -d airmedsim -c "SELECT * FROM simulation_runs;"
+
+# Restart backend (after config changes)
+docker compose restart backend
+
+# View logs
+docker compose logs -f backend
+
+# Run database migrations
+docker compose exec backend alembic upgrade head
+```
+
 ## KPIs and Configuration
 
 **Time Metrics** (targets):
@@ -440,6 +475,35 @@ it("should work", () => {
 - Watch run progress: `gh run watch <run-id>`
 
 **Best Practice**: Be proactive about CI/CD monitoring - don't wait for the user to report failures
+
+### GitHub CLI (gh) Usage
+
+**IMPORTANT**: Always use `gh api` directly instead of high-level `gh` commands for modifying PRs/issues.
+
+The `gh pr edit` and similar commands can fail silently due to deprecated GitHub features (e.g., Projects Classic). Use the API directly for reliable operations:
+
+```bash
+# Update PR description - USE THIS
+gh api repos/OWNER/REPO/pulls/PR_NUMBER -X PATCH -f body="New description"
+
+# DON'T use: gh pr edit PR_NUMBER --body "New description"
+
+# Update PR title
+gh api repos/OWNER/REPO/pulls/PR_NUMBER -X PATCH -f title="New title"
+
+# Add labels
+gh api repos/OWNER/REPO/issues/PR_NUMBER/labels -X POST -f labels[]="bug"
+
+# Create PR comment
+gh api repos/OWNER/REPO/issues/PR_NUMBER/comments -X POST -f body="Comment text"
+```
+
+**Read operations** can still use high-level commands:
+```bash
+gh pr view 25 --json title,body
+gh pr list --state open
+gh issue list
+```
 
 ## Notes
 

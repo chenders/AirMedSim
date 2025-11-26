@@ -35,9 +35,10 @@ per-file-ignores =
     __init__.py:F401
     # Allow unused imports in alembic
     alembic/env.py:F401
-    # Allow unused imports and variables in test files (test fixtures, etc.)
-    tests/**/test_*.py:F401,F841
-    web/backend/tests/*.py:F401,F841
+    # Allow unused imports in test files (for pytest fixtures imported via conftest)
+    # Note: F841 (unused variables) is NOT exempted - use # noqa: F841 for fixtures
+    tests/**/test_*.py:F401
+    web/backend/tests/*.py:F401
     # Allow long lines in example/script files for readability (demonstration code)
     # Note: Unused imports/variables must follow same standards as production code
     examples/*.py:E501

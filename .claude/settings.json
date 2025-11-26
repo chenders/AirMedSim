@@ -11,7 +11,7 @@
           },
           {
             "type": "command",
-            "command": "bash -c 'if [[ \"{{file_path}}\" =~ \\.(ts|tsx|js|jsx|json|css|scss|html|md|yml|yaml)$ ]] && [[ \"{{file_path}}\" =~ ^web/frontend/ ]]; then cd web/frontend && npx prettier --write \"{{file_path}}\" 2>/dev/null || true; fi'",
+            "command": "bash scripts/format-frontend.sh \"{{file_path}}\"",
             "statusMessage": "Formatting file with Prettier..."
           }
         ]

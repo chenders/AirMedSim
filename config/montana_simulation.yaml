@@ -1,10 +1,14 @@
-# Optional features - set to true to enable
-features:
-  weather_enabled: true      # NOAA weather API integration
-  osrm_enabled: true         # OSRM routing (requires OSRM server running)
-  traffic_enabled: true      # Time-of-day traffic multipliers
-  crew_scheduling_enabled: true  # Crew scheduling constraints (not yet implemented)
+# Montana Statewide Simulation Configuration
+# Uses all 61 Montana hospitals from CMS data
+# - 11 Acute Care Hospitals as transfer destinations
+# - 50 Critical Access Hospitals as transfer origins
+# - 19 ambulances strategically positioned across the state
 
+features:
+  weather_enabled: true
+  osrm_enabled: true
+  traffic_enabled: true
+  crew_scheduling_enabled: true
 simulation:
   duration_hours: 168
   warm_up_hours: 24
@@ -24,60 +28,105 @@ demand:
     general: 0.4
 resources:
   ambulances:
-  # Ground ALS - Standard Advanced Life Support (Helena)
-  - id: AMB001
+  - id: ALS-BIL-01
     transport_mode: GROUND_ALS
-    base_lat: 46.5829746
-    base_lon: -111.9966801
-    speed_mph: 55.0
-  # Ground BLS - Basic Life Support (Billings)
-  - id: AMB002
-    transport_mode: GROUND_BLS
     base_lat: 45.789606
     base_lon: -108.5136577
-    speed_mph: 45.0
-  # Ground CCT - Critical Care Transport (Great Falls)
-  - id: AMB003
-    transport_mode: GROUND_CCT
+    speed_mph: 55.0
+  - id: ALS-BIL-02
+    transport_mode: GROUND_ALS
+    base_lat: 45.7925604
+    base_lon: -108.519395
+    speed_mph: 55.0
+  - id: ALS-GF-01
+    transport_mode: GROUND_ALS
     base_lat: 47.4906909
     base_lon: -111.2617623
-    speed_mph: 50.0
-  # Ground ALS - Standard (Missoula)
-  - id: AMB004
+    speed_mph: 55.0
+  - id: ALS-GF-02
+    transport_mode: GROUND_ALS
+    base_lat: 47.4894946
+    base_lon: -111.2566264
+    speed_mph: 55.0
+  - id: ALS-MIS-01
     transport_mode: GROUND_ALS
     base_lat: 46.8751479
     base_lon: -114.0002654
     speed_mph: 55.0
-  # Air Ambulance - Helicopter (Butte)
-  - id: AIR001
-    transport_mode: AIR
-    base_lat: 46.0086447
-    base_lon: -112.5449069
-    speed_mph: 150.0
-    max_range_miles: 175.0
-  # Air Ambulance - Helicopter (Kalispell)
-  - id: AIR002
-    transport_mode: AIR
-    base_lat: 48.2146042
-    base_lon: -114.3233174
-    speed_mph: 150.0
-    max_range_miles: 175.0
-  # Ground BLS - Basic (Bozeman)
-  - id: AMB005
-    transport_mode: GROUND_BLS
+  - id: ALS-MIS-02
+    transport_mode: GROUND_ALS
+    base_lat: 46.8469869
+    base_lon: -114.0478243
+    speed_mph: 55.0
+  - id: ALS-BOZ-01
+    transport_mode: GROUND_ALS
     base_lat: 45.6696572
     base_lon: -111.020895
+    speed_mph: 55.0
+  - id: ALS-HEL-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.5829746
+    base_lon: -111.9966801
+    speed_mph: 55.0
+  - id: ALS-KAL-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.2146042
+    base_lon: -114.3233174
+    speed_mph: 55.0
+  - id: ALS-BUT-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.0086447
+    base_lon: -112.5449069
+    speed_mph: 55.0
+  - id: BLS-BIL-01
+    transport_mode: GROUND_BLS
+    base_lat: 45.789606
+    base_lon: -108.5136577
     speed_mph: 45.0
+  - id: BLS-MIS-01
+    transport_mode: GROUND_BLS
+    base_lat: 46.8751479
+    base_lon: -114.0002654
+    speed_mph: 45.0
+  - id: BLS-MIL-01
+    transport_mode: GROUND_BLS
+    base_lat: 46.3951681
+    base_lon: -105.8284869
+    speed_mph: 45.0
+  - id: BLS-HAV-01
+    transport_mode: GROUND_BLS
+    base_lat: 48.5386253
+    base_lon: -109.6857779
+    speed_mph: 45.0
+  - id: CCT-BIL-01
+    transport_mode: GROUND_CCT
+    base_lat: 45.789606
+    base_lon: -108.5136577
+    speed_mph: 50.0
+  - id: CCT-GF-01
+    transport_mode: GROUND_CCT
+    base_lat: 47.4906909
+    base_lon: -111.2617623
+    speed_mph: 50.0
+  - id: AIR-BIL-01
+    transport_mode: AIR
+    base_lat: 45.789606
+    base_lon: -108.5136577
+    speed_mph: 150.0
+    max_range_miles: 200.0
+  - id: AIR-GF-01
+    transport_mode: AIR
+    base_lat: 47.4906909
+    base_lon: -111.2617623
+    speed_mph: 150.0
+    max_range_miles: 200.0
+  - id: AIR-MIS-01
+    transport_mode: AIR
+    base_lat: 46.8751479
+    base_lon: -114.0002654
+    speed_mph: 150.0
+    max_range_miles: 200.0
   hospitals:
-  - id: '270003'
-    name: ST PETERS HEALTH
-    lat: 46.5829746
-    lon: -111.9966801
-    total_beds: 150
-    available_beds: 30
-    trauma_level: null
-    type: Acute Care Hospitals
-    has_emergency: true
   - id: '270004'
     name: BILLINGS CLINIC
     lat: 45.789606
@@ -87,42 +136,7 @@ resources:
     trauma_level: null
     type: Acute Care Hospitals
     has_emergency: true
-  - id: '270012'
-    name: BENEFIS HOSPITALS INC
-    lat: 47.4906909
-    lon: -111.2617623
-    total_beds: 150
-    available_beds: 30
-    trauma_level: null
-    type: Acute Care Hospitals
-    has_emergency: true
-  - id: '270014'
-    name: ST. PATRICK HOSPITAL
-    lat: 46.8751479
-    lon: -114.0002654
-    total_beds: 150
-    available_beds: 30
-    trauma_level: null
-    type: Acute Care Hospitals
-    has_emergency: true
-  - id: '270017'
-    name: ST JAMES HOSPITAL
-    lat: 46.0086447
-    lon: -112.5449069
-    total_beds: 150
-    available_beds: 30
-    trauma_level: null
-    type: Acute Care Hospitals
-    has_emergency: true
-  - id: '270023'
-    name: COMMUNITY MEDICAL CENTER
-    lat: 46.8469869
-    lon: -114.0478243
-    total_beds: 150
-    available_beds: 30
-    trauma_level: null
-    type: Acute Care Hospitals
-    has_emergency: true
+    city: Billings
   - id: '270049'
     name: INTERMOUNTAIN HEALTH ST VINCENT REGIONAL HOSPITAL
     lat: 45.7925604
@@ -132,15 +146,7 @@ resources:
     trauma_level: null
     type: Acute Care Hospitals
     has_emergency: true
-  - id: '270051'
-    name: LOGAN HEALTH MEDICAL CENTER
-    lat: 48.2146042
-    lon: -114.3233174
-    total_beds: 150
-    available_beds: 30
-    trauma_level: null
-    type: Acute Care Hospitals
-    has_emergency: true
+    city: Billings
   - id: '270057'
     name: BOZEMAN HEALTH DEACONESS HOSPITAL
     lat: 45.6696572
@@ -150,6 +156,7 @@ resources:
     trauma_level: null
     type: Acute Care Hospitals
     has_emergency: true
+    city: Bozeman
   - id: '270086'
     name: GREAT FALLS CLINIC HOSPITAL
     lat: 47.4894946
@@ -159,57 +166,390 @@ resources:
     trauma_level: null
     type: Acute Care Hospitals
     has_emergency: true
+    city: Great Falls
+  - id: '270012'
+    name: BENEFIS HOSPITALS INC
+    lat: 47.4906909
+    lon: -111.2617623
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: Great Falls
+  - id: '270003'
+    name: ST PETERS HEALTH
+    lat: 46.5829746
+    lon: -111.9966801
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: Helena
+  - id: '270017'
+    name: ST JAMES HOSPITAL
+    lat: 46.0086447
+    lon: -112.5449069
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: Butte
+  - id: '270074'
+    name: P H S INDIAN HOSPITAL AT BROWNING - BLACKFEET
+    lat: 48.5657904
+    lon: -113.0191222
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: Browning
+  - id: '270014'
+    name: ST. PATRICK HOSPITAL
+    lat: 46.8751479
+    lon: -114.0002654
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: Missoula
+  - id: '270023'
+    name: COMMUNITY MEDICAL CENTER
+    lat: 46.8469869
+    lon: -114.0478243
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: Missoula
+  - id: '270051'
+    name: LOGAN HEALTH MEDICAL CENTER
+    lat: 48.2146042
+    lon: -114.3233174
+    total_beds: 150
+    available_beds: 30
+    trauma_level: null
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: Kalispell
+  # Eastern Montana Regional Hospitals (Critical Access serving as regional destinations)
+  # These provide coverage for the far eastern part of the state where no Acute Care hospitals exist
+  - id: '271347'
+    name: HOLY ROSARY HOSPITAL
+    lat: 46.3951681
+    lon: -105.8284869
+    total_beds: 25
+    available_beds: 5
+    trauma_level: null
+    type: Critical Access Hospitals
+    has_emergency: true
+    city: Miles City
+  - id: '271332'
+    name: GLENDIVE MEDICAL CENTER
+    lat: 47.1177807
+    lon: -104.7041237
+    total_beds: 25
+    available_beds: 5
+    trauma_level: null
+    type: Critical Access Hospitals
+    has_emergency: true
+    city: Glendive
+  - id: '271344'
+    name: SIDNEY HEALTH CENTER
+    lat: 47.7161483
+    lon: -104.173036
+    total_beds: 25
+    available_beds: 5
+    trauma_level: null
+    type: Critical Access Hospitals
+    has_emergency: true
+    city: Sidney
+  - id: '271341'
+    name: TRINITY HOSPITAL
+    lat: 48.1015214
+    lon: -105.6418827
+    total_beds: 25
+    available_beds: 5
+    trauma_level: null
+    type: Critical Access Hospitals
+    has_emergency: true
+    city: Wolf Point
+  - id: '271316'
+    name: FRANCES MAHON DEACONESS HOSPITAL
+    lat: 48.189537
+    lon: -106.6349192
+    total_beds: 25
+    available_beds: 5
+    trauma_level: null
+    type: Critical Access Hospitals
+    has_emergency: true
+    city: Glasgow
+  - id: '271348'
+    name: NORTHERN MONTANA HOSPITAL
+    lat: 48.5386253
+    lon: -109.6857779
+    total_beds: 25
+    available_beds: 5
+    trauma_level: null
+    type: Critical Access Hospitals
+    has_emergency: true
+    city: Havre
 transfer_origins:
-- id: '271300'
-  name: POPLAR COMMUNITY HOSPITAL
-  lat: 48.1148285
-  lon: -105.1945563
-  arrival_rate: 0.5
+- id: '271344'
+  name: SIDNEY HEALTH CENTER
+  lat: 47.7161483
+  lon: -104.173036
+  arrival_rate: 0.1
 - id: '271301'
   name: FALLON MEDICAL COMPLEX HOSPITAL
   lat: 46.365507
   lon: -104.2806669
-  arrival_rate: 0.5
-- id: '271302'
-  name: DAHL MEMORIAL HEALTHCARE ASSOCIATION INC
-  lat: 45.8881898
-  lon: -104.5497722
-  arrival_rate: 0.5
-- id: '271303'
-  name: GRANITE COUNTY MEDICAL CENTER
-  lat: 46.3300549
-  lon: -113.2942844
-  arrival_rate: 0.5
-- id: '271304'
-  name: MISSOURI RIVER MEDICAL CENTER
-  lat: 47.8204679
-  lon: -110.6722873
-  arrival_rate: 0.5
-- id: '271305'
-  name: MCCONE COUNTY HEALTH CENTER
-  lat: 47.4186841
-  lon: -105.5807944
-  arrival_rate: 0.5
-- id: '271307'
-  name: BENEFIS TETON MEDICAL CENTER
-  lat: 47.8143375
-  lon: -112.19276
-  arrival_rate: 0.5
+  arrival_rate: 0.1
 - id: '271308'
   name: ROOSEVELT MEDICAL CENTER
   lat: 48.1514602
   lon: -104.5146472
-  arrival_rate: 0.5
+  arrival_rate: 0.1
+- id: '271302'
+  name: DAHL MEMORIAL HEALTHCARE ASSOCIATION INC
+  lat: 45.8881898
+  lon: -104.5497722
+  arrival_rate: 0.1
+- id: '271322'
+  name: SHERIDAN MEMORIAL HOSPITAL
+  lat: 48.779182
+  lon: -104.5631908
+  arrival_rate: 0.1
+- id: '271332'
+  name: GLENDIVE MEDICAL CENTER
+  lat: 47.1177807
+  lon: -104.7041237
+  arrival_rate: 0.1
+- id: '271300'
+  name: POPLAR COMMUNITY HOSPITAL
+  lat: 48.1148285
+  lon: -105.1945563
+  arrival_rate: 0.1
 - id: '271309'
   name: PRAIRIE COMMUNITY CAH
   lat: 46.7913807
   lon: -105.3158597
-  arrival_rate: 0.5
+  arrival_rate: 0.1
+- id: '271342'
+  name: DANIELS MEMORIAL HOSPITAL
+  lat: 48.78822659999999
+  lon: -105.4181841
+  arrival_rate: 0.1
+- id: '271305'
+  name: MCCONE COUNTY HEALTH CENTER
+  lat: 47.4186841
+  lon: -105.5807944
+  arrival_rate: 0.1
+- id: '271341'
+  name: TRINITY HOSPITAL
+  lat: 48.1015214
+  lon: -105.6418827
+  arrival_rate: 0.1
+- id: '271347'
+  name: HOLY ROSARY HOSPITAL
+  lat: 46.3951681
+  lon: -105.8284869
+  arrival_rate: 0.1
+- id: '271316'
+  name: FRANCES MAHON DEACONESS HOSPITAL
+  lat: 48.189537
+  lon: -106.6349192
+  arrival_rate: 0.1
+- id: '271327'
+  name: ROSEBUD HEALTH CARE CENTER
+  lat: 46.2716527
+  lon: -106.6701474
+  arrival_rate: 0.1
 - id: '271310'
   name: GARFIELD COUNTY HEALTH CENTER
   lat: 47.3188786
   lon: -106.9112551
-  arrival_rate: 0.5
+  arrival_rate: 0.1
+- id: '271339'
+  name: P H S INDIAN HOSPITAL CROW / NORTHERN CHEYENNE
+  lat: 45.5823113
+  lon: -107.4489791
+  arrival_rate: 0.1
+- id: '271338'
+  name: BIG HORN HOSPITAL
+  lat: 45.7285897
+  lon: -107.6164121
+  arrival_rate: 0.1
+- id: '271312'
+  name: PHILLIPS COUNTY HOSPITAL - CAH
+  lat: 48.3570962
+  lon: -107.8592935
+  arrival_rate: 0.1
+- id: '271346'
+  name: ROUNDUP MEMORIAL HEALTHCARE
+  lat: 46.4538271
+  lon: -108.5456504
+  arrival_rate: 0.1
+- id: '271315'
+  name: P H S INDIAN HOSPITAL-FT BELKNAP AT HARLEM - CAH
+  lat: 48.4823567
+  lon: -108.770959
+  arrival_rate: 0.1
+- id: '271326'
+  name: BEARTOOTH BILLINGS CLINIC
+  lat: 45.2124309
+  lon: -109.2437694
+  arrival_rate: 0.1
+- id: '271330'
+  name: STILLWATER BILLINGS CLINIC
+  lat: 45.6372262
+  lon: -109.2444136
+  arrival_rate: 0.1
+- id: '271345'
+  name: CENTRAL MONTANA MEDICAL CENTER
+  lat: 47.0585229
+  lon: -109.4442015
+  arrival_rate: 0.1
+- id: '271348'
+  name: NORTHERN MONTANA HOSPITAL
+  lat: 48.5386253
+  lon: -109.6857779
+  arrival_rate: 0.1
+- id: '271321'
+  name: WHEATLAND MEMORIAL HOSPITAL
+  lat: 46.4372968
+  lon: -109.8407756
+  arrival_rate: 0.1
+- id: '271313'
+  name: PIONEER MEDICAL CENTER
+  lat: 45.8280771
+  lon: -109.9519405
+  arrival_rate: 0.1
+- id: '271311'
+  name: BIG SANDY MEDICAL CENTER
+  lat: 48.1788112
+  lon: -110.1085622
+  arrival_rate: 0.1
+- id: '271317'
+  name: LIVINGSTON HEALTHCARE
+  lat: 45.6753133
+  lon: -110.5262714
+  arrival_rate: 0.1
+- id: '271304'
+  name: MISSOURI RIVER MEDICAL CENTER
+  lat: 47.8204679
+  lon: -110.6722873
+  arrival_rate: 0.1
+- id: '271306'
+  name: MOUNTAINVIEW MEDICAL CENTER
+  lat: 46.547453
+  lon: -110.9042642
+  arrival_rate: 0.1
+- id: '271334'
+  name: LOGAN HEALTH - CHESTER
+  lat: 48.5097997
+  lon: -110.9718056
+  arrival_rate: 0.1
+- id: '271389'
+  name: BOZEMAN HEALTH BIG SKY MEDICAL CENTER
+  lat: 45.260442
+  lon: -111.3009535
+  arrival_rate: 0.1
+- id: '271333'
+  name: BILLINGS CLINIC BROADWATER
+  lat: 46.3218215
+  lon: -111.5163079
+  arrival_rate: 0.1
+- id: '271329'
+  name: MADISON VALLEY MEDICAL CENTER
+  lat: 45.3488122
+  lon: -111.7279199
+  arrival_rate: 0.1
+- id: '271328'
+  name: LOGAN HEALTH - SHELBY
+  lat: 48.5096551
+  lon: -111.8495966
+  arrival_rate: 0.1
+- id: '271324'
+  name: PONDERA MEDICAL CENTER
+  lat: 48.174402
+  lon: -111.9583801
+  arrival_rate: 0.1
+- id: '271319'
+  name: RUBY VALLEY MEDICAL CENTER
+  lat: 45.4523936
+  lon: -112.1900718
+  arrival_rate: 0.1
+- id: '271307'
+  name: BENEFIS TETON MEDICAL CENTER
+  lat: 47.8143375
+  lon: -112.19276
+  arrival_rate: 0.1
+- id: '271337'
+  name: NORTHERN ROCKIES MEDICAL CENTER
+  lat: 48.628119
+  lon: -112.3264563
+  arrival_rate: 0.1
+- id: '271318'
+  name: BARRETT HOSPITAL & HEALTHCARE
+  lat: 45.2254537
+  lon: -112.6295976
+  arrival_rate: 0.1
+- id: '271314'
+  name: DEER LODGE MEDICAL CENTER
+  lat: 46.4131694
+  lon: -112.7269179
+  arrival_rate: 0.1
+- id: '271335'
+  name: COMMUNITY HOSPITAL OF ANACONDA
+  lat: 46.1298842
+  lon: -112.9428897
+  arrival_rate: 0.1
+- id: '271303'
+  name: GRANITE COUNTY MEDICAL CENTER
+  lat: 46.3300549
+  lon: -113.2942844
+  arrival_rate: 0.1
+- id: '271325'
+  name: ST LUKE COMMUNITY HOSPITAL
+  lat: 47.5284469
+  lon: -114.1066073
+  arrival_rate: 0.1
+- id: '271343'
+  name: PROVIDENCE ST JOSEPH MEDICAL CENTER
+  lat: 47.6828437
+  lon: -114.1626388
+  arrival_rate: 0.1
+- id: '271340'
+  name: BITTERROOT HEALTH - DALY HOSPITAL
+  lat: 46.2479929
+  lon: -114.1721024
+  arrival_rate: 0.1
+- id: '271336'
+  name: LOGAN HEALTH - WHITEFISH
+  lat: 48.3805445
+  lon: -114.3314922
+  arrival_rate: 0.1
+- id: '271331'
+  name: MINERAL COMMUNITY HOSPITAL
+  lat: 47.1852264
+  lon: -114.876213
+  arrival_rate: 0.1
+- id: '271323'
+  name: CLARK FORK VALLEY HOSPITAL
+  lat: 47.468364
+  lon: -114.8882599
+  arrival_rate: 0.1
+- id: '271320'
+  name: CABINET PEAKS MEDICAL CENTER
+  lat: 48.3920795
+  lon: -115.5460599
+  arrival_rate: 0.1
 operations:
   scene_time_mean: 15.0
   scene_time_std: 3.0
@@ -219,7 +559,8 @@ operations:
   dispatch_time_std: 1.0
 routing:
   method: osrm
-  osrm_host: "http://localhost:5001"
+  osrm_host: http://osrm-montana:5000
   distance_multiplier: 1.4
 dispatch:
   strategy: closest_available
+
