@@ -241,6 +241,38 @@ The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
 - Docstrings for all public functions and classes
 - Maximum line length: 120 characters (flake8 standard, 88 for black)
 
+### DRY Principle (Don't Repeat Yourself)
+
+- **Avoid code duplication**: If the same logic appears more than once, extract it into a function or variable
+- **Consolidate conditional branches**: When multiple if/else branches have identical code, restructure to have a single fallback
+- **Extract common patterns**: Look for repeated patterns across files and consider shared utilities
+- **Refactor when you see duplication**: Don't leave duplicated code "for later" - fix it immediately
+
+**Example - Before (bad):**
+```typescript
+if (condition1) {
+  // unique logic for condition1
+} else {
+  position = { lat: a + (b - a) * progress, lng: c + (d - c) * progress };
+}
+if (condition2) {
+  // unique logic for condition2
+} else {
+  position = { lat: a + (b - a) * progress, lng: c + (d - c) * progress };  // DUPLICATE!
+}
+```
+
+**Example - After (good):**
+```typescript
+const result = condition1 ? getCondition1Result() : condition2 ? getCondition2Result() : null;
+if (result) {
+  position = result;
+} else {
+  // Single fallback
+  position = { lat: a + (b - a) * progress, lng: c + (d - c) * progress };
+}
+```
+
 ### Code Quality & Linting
 
 **Python (Flake8)**:
