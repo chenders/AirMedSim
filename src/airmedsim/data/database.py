@@ -582,22 +582,20 @@ class AirMedSimDatabase:
             # like route_geometry, origin_lat, destination_lat, etc.
             event_data = row[7] if row[7] else {}
 
-            # Create event with indexed fields at top level, then merge event_data
-            # This flattens the structure so frontend can access route_geometry directly
-            event = {
-                "transfer_id": row[0],
-                "event_type": row[1],
-                "timestamp": row[2],
-                "from_hospital_id": row[3],
-                "to_hospital_id": row[4],
-                "ambulance_id": row[5],
-                "patient_priority": row[6],
-            }
-
-            # Merge event_data fields (route_geometry, coordinates, etc.)
-            # These override indexed fields if present in event_data
-            if isinstance(event_data, dict):
-                event.update(event_data)
+            # Start with event_data, then overlay indexed fields
+            # Indexed database columns take precedence over JSON blob fields
+            event = dict(event_data) if isinstance(event_data, dict) else {}
+            event.update(
+                {
+                    "transfer_id": row[0],
+                    "event_type": row[1],
+                    "timestamp": row[2],
+                    "from_hospital_id": row[3],
+                    "to_hospital_id": row[4],
+                    "ambulance_id": row[5],
+                    "patient_priority": row[6],
+                }
+            )
 
             events.append(event)
 

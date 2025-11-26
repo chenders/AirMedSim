@@ -5,6 +5,7 @@ Tests both haversine and OSRM routing methods.
 """
 
 import pytest
+import requests
 from unittest.mock import Mock, patch
 from airmedsim.core.entities import Location
 from airmedsim.utils.routing import RoutingService, RouteInfo, get_routing_service
@@ -233,9 +234,6 @@ class TestRoutingFallback:
         We no longer fall back to haversine because haversine routes lack geometry,
         which would make visualization invalid.
         """
-        import requests
-        import pytest
-
         # Mock health check success but route request failure
         health_response = Mock()
         health_response.status_code = 200
