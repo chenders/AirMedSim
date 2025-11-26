@@ -478,39 +478,30 @@ export function useSimulationPlayer(
             if (hasCoords) {
               // Check for route geometry in the dispatch event
               const routeGeom = dispatchEvent.route_geometry;
-              if (
+              const coords =
                 routeGeom &&
                 typeof routeGeom === "object" &&
                 "coordinates" in routeGeom
-              ) {
-                const coords = routeGeom.coordinates;
-                if (coords && coords.length > 1) {
-                  const targetIndex = Math.min(
-                    Math.floor(progress * (coords.length - 1)),
-                    coords.length - 2,
-                  );
-                  const segmentProgress =
-                    progress * (coords.length - 1) - targetIndex;
-                  const [lng1, lat1] = coords[targetIndex];
-                  const [lng2, lat2] = coords[targetIndex + 1];
-                  position = {
-                    lat: lat1 + (lat2 - lat1) * segmentProgress,
-                    lng: lng1 + (lng2 - lng1) * segmentProgress,
-                  };
-                  path = coords.map(([lng, lat]) => ({ lat, lng }));
-                } else {
-                  // Linear interpolation base -> origin
-                  position = {
-                    lat:
-                      basePosition.lat +
-                      (originLat! - basePosition.lat) * progress,
-                    lng:
-                      basePosition.lng +
-                      (originLng! - basePosition.lng) * progress,
-                  };
-                }
+                  ? routeGeom.coordinates
+                  : null;
+
+              if (coords && coords.length > 1) {
+                // Interpolate along route geometry
+                const targetIndex = Math.min(
+                  Math.floor(progress * (coords.length - 1)),
+                  coords.length - 2,
+                );
+                const segmentProgress =
+                  progress * (coords.length - 1) - targetIndex;
+                const [lng1, lat1] = coords[targetIndex];
+                const [lng2, lat2] = coords[targetIndex + 1];
+                position = {
+                  lat: lat1 + (lat2 - lat1) * segmentProgress,
+                  lng: lng1 + (lng2 - lng1) * segmentProgress,
+                };
+                path = coords.map(([lng, lat]) => ({ lat, lng }));
               } else {
-                // Linear interpolation base -> origin
+                // Fallback: linear interpolation base -> origin
                 position = {
                   lat:
                     basePosition.lat +
