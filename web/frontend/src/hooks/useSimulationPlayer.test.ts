@@ -51,9 +51,7 @@ function createAmbulanceConfig(
 }
 
 // Helper to create simulation results with events
-function createSimulationResults(
-  events: SimulationEvent[],
-): SimulationResults {
+function createSimulationResults(events: SimulationEvent[]): SimulationResults {
   return {
     events,
     summary: {
@@ -234,7 +232,9 @@ describe("useSimulationPlayer hook", () => {
   const origin = { lat: 46.4, lng: -111.4 };
   const destination = { lat: 46.8, lng: -111.8 };
 
-  const ambulanceConfig = [createAmbulanceConfig("AMB001", basePosition.lat, basePosition.lng)];
+  const ambulanceConfig = [
+    createAmbulanceConfig("AMB001", basePosition.lat, basePosition.lng),
+  ];
 
   describe("Phase transitions", () => {
     it("should start with ambulance idle at base", () => {
