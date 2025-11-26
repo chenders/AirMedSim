@@ -25,6 +25,7 @@ export interface SimulationEvent {
     | "ambulance_departed_scene"
     | "ambulance_arrived_at_hospital"
     | "transfer_completed"
+    | "ambulance_returning"
     | "ambulance_returned"
     | "admission_refused";
   transfer_id?: string;

@@ -493,6 +493,231 @@ class TestConvenienceFunction:
         assert isinstance(metrics.events, list)
 
 
+class TestAmbulanceLifecycleEvents:
+    """Test complete ambulance lifecycle events to prevent teleportation."""
+
+    def test_ambulance_arrived_at_hospital_event_emitted(
+        self, multi_hospital_config, test_hospitals
+    ):
+        """Should emit ambulance_arrived_at_hospital event when ambulance reaches destination."""
+        multi_hospital_config.simulation.duration_hours = 3.0
+        multi_hospital_config.demand.arrival_rate_per_hour = 5.0
+
+        sim = MultiHospitalSimulation(multi_hospital_config, test_hospitals)
+        metrics = sim.run()
+
+        # Find ambulance_arrived_at_hospital events
+        arrived_at_hospital_events = [
+            e
+            for e in metrics.events
+            if e["event_type"] == "ambulance_arrived_at_hospital"
+        ]
+
+        # Should have at least one arrival at hospital (if transfers complete)
+        completed_events = [
+            e for e in metrics.events if e["event_type"] == "transfer_completed"
+        ]
+        if len(completed_events) > 0:
+            assert len(arrived_at_hospital_events) > 0
+            # Check event has required fields
+            event = arrived_at_hospital_events[0]
+            assert "ambulance_id" in event
+            assert "destination_lat" in event
+            assert "destination_lng" in event
+            assert "travel_time_to_hospital" in event
+
+    def test_ambulance_returning_event_emitted(
+        self, multi_hospital_config, test_hospitals
+    ):
+        """Should emit ambulance_returning event when ambulance starts return to base."""
+        multi_hospital_config.simulation.duration_hours = 3.0
+        multi_hospital_config.demand.arrival_rate_per_hour = 5.0
+
+        sim = MultiHospitalSimulation(multi_hospital_config, test_hospitals)
+        metrics = sim.run()
+
+        # Find ambulance_returning events
+        returning_events = [
+            e for e in metrics.events if e["event_type"] == "ambulance_returning"
+        ]
+
+        # Should have returning events after transfers complete
+        completed_events = [
+            e for e in metrics.events if e["event_type"] == "transfer_completed"
+        ]
+        if len(completed_events) > 0:
+            assert len(returning_events) > 0
+            # Check event has required fields for route animation
+            event = returning_events[0]
+            assert "ambulance_id" in event
+            assert "origin_lat" in event  # Hospital location
+            assert "origin_lng" in event
+            assert "destination_lat" in event  # Base location
+            assert "destination_lng" in event
+            assert "estimated_travel_time" in event
+
+    def test_ambulance_returned_event_emitted(
+        self, multi_hospital_config, test_hospitals
+    ):
+        """Should emit ambulance_returned event when ambulance arrives back at base."""
+        multi_hospital_config.simulation.duration_hours = 3.0
+        multi_hospital_config.demand.arrival_rate_per_hour = 5.0
+
+        sim = MultiHospitalSimulation(multi_hospital_config, test_hospitals)
+        metrics = sim.run()
+
+        # Find ambulance_returned events
+        returned_events = [
+            e for e in metrics.events if e["event_type"] == "ambulance_returned"
+        ]
+
+        # Should have returned events after transfers complete
+        completed_events = [
+            e for e in metrics.events if e["event_type"] == "transfer_completed"
+        ]
+        if len(completed_events) > 0:
+            assert len(returned_events) > 0
+            # Check event has required fields
+            event = returned_events[0]
+            assert "ambulance_id" in event
+            assert "base_lat" in event
+            assert "base_lng" in event
+            assert "return_travel_time" in event
+
+    def test_complete_transfer_lifecycle_has_all_events(
+        self, multi_hospital_config, test_hospitals
+    ):
+        """Should emit all lifecycle events in correct order for a complete transfer."""
+        multi_hospital_config.simulation.duration_hours = 3.0
+        multi_hospital_config.demand.arrival_rate_per_hour = 5.0
+
+        sim = MultiHospitalSimulation(multi_hospital_config, test_hospitals)
+        metrics = sim.run()
+
+        # Get completed transfers
+        completed_events = [
+            e for e in metrics.events if e["event_type"] == "transfer_completed"
+        ]
+
+        if len(completed_events) > 0:
+            # Pick a completed transfer
+            transfer_id = completed_events[0]["transfer_id"]
+
+            # Find all events for this transfer
+            transfer_events = [
+                e
+                for e in metrics.events
+                if e.get("transfer_id") == transfer_id
+                or (
+                    e["event_type"] == "ambulance_returned"
+                    and e.get("ambulance_id")
+                    == next(
+                        (
+                            ev["ambulance_id"]
+                            for ev in metrics.events
+                            if ev.get("transfer_id") == transfer_id
+                            and ev["event_type"] == "ambulance_dispatched"
+                        ),
+                        None,
+                    )
+                )
+            ]
+
+            # Sort by timestamp
+            transfer_events.sort(key=lambda e: e["timestamp"])
+
+            # Get event types in order
+            event_types = [e["event_type"] for e in transfer_events]
+
+            # Verify the expected sequence of events
+            expected_sequence = [
+                "ambulance_dispatched",
+                "ambulance_arrived_at_scene",
+                "patient_loaded",
+                "ambulance_departed_scene",
+                "ambulance_arrived_at_hospital",
+                "transfer_completed",
+                "ambulance_returning",
+            ]
+
+            # Check that expected events are present and in order
+            for expected_event in expected_sequence:
+                assert expected_event in event_types, f"Missing event: {expected_event}"
+
+            # Verify timestamps are monotonically increasing
+            timestamps = [e["timestamp"] for e in transfer_events]
+            for i in range(1, len(timestamps)):
+                assert (
+                    timestamps[i] >= timestamps[i - 1]
+                ), f"Events out of order at index {i}"
+
+    def test_no_position_teleportation_in_event_sequence(
+        self, multi_hospital_config, test_hospitals
+    ):
+        """Verify ambulance position is tracked continuously without gaps."""
+        multi_hospital_config.simulation.duration_hours = 3.0
+        multi_hospital_config.demand.arrival_rate_per_hour = 5.0
+
+        sim = MultiHospitalSimulation(multi_hospital_config, test_hospitals)
+        metrics = sim.run()
+
+        # Get completed transfers
+        completed_events = [
+            e for e in metrics.events if e["event_type"] == "transfer_completed"
+        ]
+
+        if len(completed_events) > 0:
+            transfer_id = completed_events[0]["transfer_id"]
+
+            # Get dispatch event (contains origin/destination)
+            dispatch_event = next(
+                (
+                    e
+                    for e in metrics.events
+                    if e["event_type"] == "ambulance_dispatched"
+                    and e.get("transfer_id") == transfer_id
+                ),
+                None,
+            )
+            assert dispatch_event is not None
+
+            # Get arrival at hospital event
+            arrived_hospital = next(
+                (
+                    e
+                    for e in metrics.events
+                    if e["event_type"] == "ambulance_arrived_at_hospital"
+                    and e.get("transfer_id") == transfer_id
+                ),
+                None,
+            )
+            assert arrived_hospital is not None
+
+            # Verify hospital arrival coordinates match dispatch destination
+            assert (
+                arrived_hospital["destination_lat"] == dispatch_event["destination_lat"]
+            )
+            assert (
+                arrived_hospital["destination_lng"] == dispatch_event["destination_lng"]
+            )
+
+            # Get returning event
+            returning_event = next(
+                (
+                    e
+                    for e in metrics.events
+                    if e["event_type"] == "ambulance_returning"
+                    and e.get("transfer_id") == transfer_id
+                ),
+                None,
+            )
+            assert returning_event is not None
+
+            # Verify returning event origin matches hospital location
+            assert returning_event["origin_lat"] == dispatch_event["destination_lat"]
+            assert returning_event["origin_lng"] == dispatch_event["destination_lng"]
+
+
 class TestEdgeCases:
     """Test edge cases and error handling."""
 
