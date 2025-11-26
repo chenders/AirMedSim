@@ -47,6 +47,7 @@ function createAmbulanceConfig(
     base_lat: baseLat,
     base_lon: baseLon,
     transport_mode: "ground",
+    speed_mph: 60,
   };
 }
 
@@ -55,13 +56,10 @@ function createSimulationResults(events: SimulationEvent[]): SimulationResults {
   return {
     events,
     summary: {
-      total_transfers: 1,
-      completed_transfers: 1,
-      failed_transfers: 0,
-      average_wait_time: 10,
-      average_transport_time: 20,
-      median_wait_time: 10,
-      median_transport_time: 20,
+      total_requests: 1,
+      completed: 1,
+      avg_wait_time: 10,
+      avg_transport_time: 20,
     },
   };
 }
