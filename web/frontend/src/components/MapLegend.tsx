@@ -61,18 +61,18 @@ export function MapLegend() {
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
               Ambulance Status
             </h4>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
               {statusColors.map(({ color, label, description }) => (
-                <div key={label} className="flex items-center gap-2">
+                <div key={label} className="flex items-start gap-2">
                   <div
-                    className="w-4 h-4 rounded-md border border-white/30 flex-shrink-0"
+                    className="w-4 h-4 rounded-md border border-white/30 flex-shrink-0 mt-0.5"
                     style={{ backgroundColor: color }}
                   />
-                  <div className="min-w-0">
-                    <span className="text-xs text-gray-200 font-medium">
+                  <div className="min-w-0 flex flex-col">
+                    <span className="text-xs text-gray-200 font-semibold">
                       {label}
                     </span>
-                    <span className="text-[10px] text-gray-400 ml-1 hidden xl:inline">
+                    <span className="text-[10px] text-gray-400 leading-tight">
                       {description}
                     </span>
                   </div>
