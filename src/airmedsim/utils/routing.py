@@ -269,33 +269,50 @@ class RoutingService:
         destination: Location,
         speed_mph: float = 50.0,
         simulation_time_minutes: Optional[float] = None,
+        is_air_transport: bool = False,
     ) -> RouteInfo:
         """
         Get route information using haversine distance.
 
-        Applies road distance multiplier to account for non-straight roads.
+        For ground transport: Applies road distance multiplier to account for non-straight roads.
+        For air transport: Uses straight-line distance with no multiplier.
 
         Args:
             origin: Starting location
             destination: Ending location
             speed_mph: Average travel speed
             simulation_time_minutes: Current simulation time for traffic adjustment
+            is_air_transport: If True, use straight-line distance (no road multiplier)
 
         Returns:
-            RouteInfo with distance and duration
+            RouteInfo with distance, duration, and geometry (straight line for visualization)
         """
         # Calculate straight-line distance
         straight_distance = self.haversine_distance(origin, destination)
 
-        # Apply road distance multiplier
-        road_distance = straight_distance * self.road_distance_multiplier
+        if is_air_transport:
+            # Air transport: straight-line distance, no road multiplier, no traffic
+            distance = straight_distance
+            duration = self.calculate_travel_time(distance, speed_mph, None)
+        else:
+            # Ground transport: apply road distance multiplier
+            distance = straight_distance * self.road_distance_multiplier
+            duration = self.calculate_travel_time(
+                distance, speed_mph, simulation_time_minutes
+            )
 
-        # Calculate travel time with traffic adjustment
-        duration = self.calculate_travel_time(
-            road_distance, speed_mph, simulation_time_minutes
+        # Generate straight-line geometry for visualization
+        geometry = {
+            "type": "LineString",
+            "coordinates": [
+                [origin.longitude, origin.latitude],
+                [destination.longitude, destination.latitude],
+            ],
+        }
+
+        return RouteInfo(
+            distance_km=distance, duration_minutes=duration, geometry=geometry
         )
-
-        return RouteInfo(distance_km=road_distance, duration_minutes=duration)
 
     def get_route_osrm(
         self, origin: Location, destination: Location
@@ -370,27 +387,39 @@ class RoutingService:
         destination: Location,
         speed_mph: float = 50.0,
         simulation_time_minutes: Optional[float] = None,
+        is_air_transport: bool = False,
     ) -> RouteInfo:
         """
         Get route information using best available method.
 
-        Tries cached distance matrix first, then OSRM if enabled.
-        When OSRM is enabled, it is required - failure raises an error
-        rather than falling back to haversine (which lacks route geometry).
+        For air transport: Always uses haversine (straight-line flight path).
+        For ground transport: Tries cached distance matrix first, then OSRM if enabled.
+        When OSRM is enabled for ground transport, it is required - failure raises an error.
 
         Args:
             origin: Starting location
             destination: Ending location
             speed_mph: Average speed (used for haversine fallback when OSRM disabled)
+            is_air_transport: If True, always use haversine (aircraft fly straight)
             simulation_time_minutes: Current simulation time for traffic adjustment
 
         Returns:
             RouteInfo with distance and duration
 
         Raises:
-            RuntimeError: If OSRM is enabled but fails to return a route
+            RuntimeError: If OSRM is enabled for ground transport but fails to return a route
         """
-        # Try cached distance matrix first
+        # Air transport always uses haversine (straight-line flight path)
+        if is_air_transport:
+            return self.get_route_haversine(
+                origin,
+                destination,
+                speed_mph,
+                simulation_time_minutes,
+                is_air_transport=True,
+            )
+
+        # Ground transport: try cached distance matrix first
         cached_route = self._lookup_cached_route(origin, destination)
         if cached_route:
             # Apply traffic multiplier to cached route if simulation time provided
@@ -406,7 +435,7 @@ class RoutingService:
                 )
             return cached_route
 
-        # Try OSRM if enabled
+        # Ground transport: try OSRM if enabled
         if self.use_osrm:
             route = self.get_route_osrm(origin, destination)
             if route:
@@ -433,10 +462,13 @@ class RoutingService:
                     "are within the loaded map data."
                 )
 
-        # Fall back to haversine only when OSRM is explicitly disabled
-        # (e.g., for quick testing or when route geometry is not needed)
+        # Ground transport: fall back to haversine only when OSRM is explicitly disabled
         return self.get_route_haversine(
-            origin, destination, speed_mph, simulation_time_minutes
+            origin,
+            destination,
+            speed_mph,
+            simulation_time_minutes,
+            is_air_transport=False,
         )
 
     def get_distance_matrix(

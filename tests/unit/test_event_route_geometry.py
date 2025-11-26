@@ -283,5 +283,7 @@ class TestOSRMFailureBehavior:
         assert route is not None
         assert route.distance_km > 0
         assert route.duration_minutes > 0
-        # Haversine doesn't provide geometry
-        assert route.geometry is None
+        # Haversine now provides straight-line geometry for visualization
+        assert route.geometry is not None
+        assert route.geometry["type"] == "LineString"
+        assert len(route.geometry["coordinates"]) == 2  # Start and end points only

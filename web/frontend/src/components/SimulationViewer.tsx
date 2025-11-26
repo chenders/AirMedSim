@@ -5,6 +5,7 @@ import { MetricsDashboard } from "./MetricsDashboard";
 import { AnimatedAmbulance } from "./AnimatedAmbulance";
 import { EventsPanel } from "./EventsPanel";
 import { ResizablePanel } from "./ResizablePanel";
+import { AmbulanceFilter, type AmbulanceType } from "./AmbulanceFilter";
 import { useSimulationPlayer } from "../hooks/useSimulationPlayer";
 import type { Hospital, SimulationResults, Ambulance } from "../types";
 import { darkMapStyles } from "../constants/mapStyles";
@@ -76,6 +77,23 @@ export function SimulationViewer({
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
     null,
   );
+
+  // Ambulance type filter state - all types visible by default
+  const [visibleAmbulanceTypes, setVisibleAmbulanceTypes] = useState<
+    Set<AmbulanceType>
+  >(new Set(["ground_bls", "ground_als", "ground_cct", "air"]));
+
+  const toggleAmbulanceType = (type: AmbulanceType) => {
+    setVisibleAmbulanceTypes((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) {
+        next.delete(type);
+      } else {
+        next.add(type);
+      }
+      return next;
+    });
+  };
 
   const {
     isPlaying,
@@ -156,13 +174,18 @@ export function SimulationViewer({
                 );
               })}
 
-              {/* Animated ambulance markers */}
-              {Array.from(ambulanceStates.values()).map((ambulanceState) => (
-                <AnimatedAmbulance
-                  key={ambulanceState.id}
-                  ambulanceState={ambulanceState}
-                />
-              ))}
+              {/* Animated ambulance markers (filtered by type) */}
+              {Array.from(ambulanceStates.values())
+                .filter((ambulanceState) => {
+                  const type = ambulanceState.vehicle_type || "ground_als";
+                  return visibleAmbulanceTypes.has(type as AmbulanceType);
+                })
+                .map((ambulanceState) => (
+                  <AnimatedAmbulance
+                    key={ambulanceState.id}
+                    ambulanceState={ambulanceState}
+                  />
+                ))}
 
               {/* Hospital info window */}
               {selectedHospital && (
@@ -220,6 +243,11 @@ export function SimulationViewer({
                   onReset={reset}
                   onSpeedChange={setSpeed}
                   onSeek={seek}
+                />
+
+                <AmbulanceFilter
+                  visibleTypes={visibleAmbulanceTypes}
+                  onToggle={toggleAmbulanceType}
                 />
 
                 <MetricsDashboard metrics={metrics} currentTime={currentTime} />

@@ -15,6 +15,7 @@ from airmedsim.core.entities import (
     TransferRequest,
     Patient,
     Location,
+    TransportMode,
 )
 from airmedsim.utils.routing import RoutingService
 
@@ -84,8 +85,6 @@ class ClosestAvailableDispatch:
         Returns:
             True if ambulance can complete the route, False otherwise
         """
-        from airmedsim.core.entities import TransportMode
-
         # Ground ambulances have unlimited range
         if ambulance.transport_mode != TransportMode.AIR:
             return True
@@ -96,14 +95,21 @@ class ClosestAvailableDispatch:
             return True
 
         # Calculate total distance: base -> origin -> destination -> base
+        # Air ambulances fly direct (haversine), not road routes
         route_to_origin = routing.get_route(
-            ambulance.current_location, origin, speed_mph=ambulance.speed_mph
+            ambulance.current_location,
+            origin,
+            speed_mph=ambulance.speed_mph,
+            is_air_transport=True,
         )
         route_transport = routing.get_route(
-            origin, destination, speed_mph=ambulance.speed_mph
+            origin, destination, speed_mph=ambulance.speed_mph, is_air_transport=True
         )
         route_return = routing.get_route(
-            destination, ambulance.base_location, speed_mph=ambulance.speed_mph
+            destination,
+            ambulance.base_location,
+            speed_mph=ambulance.speed_mph,
+            is_air_transport=True,
         )
 
         total_distance_km = (
@@ -224,7 +230,10 @@ class ClosestAvailableDispatch:
 
         for ambulance in candidates:
             route = routing.get_route(
-                ambulance.current_location, origin, speed_mph=ambulance.speed_mph
+                ambulance.current_location,
+                origin,
+                speed_mph=ambulance.speed_mph,
+                is_air_transport=ambulance.transport_mode == TransportMode.AIR,
             )
 
             if route.distance_km < best_distance:
