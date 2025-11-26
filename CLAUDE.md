@@ -334,7 +334,37 @@ The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
 - Maintain test coverage for critical paths
 - Use pytest as the testing framework
 - Python tests: `poetry run pytest tests/ -v`
+- Frontend unit tests: `npx vitest run` (in `web/frontend/`)
 - Frontend E2E tests: `npm test` (requires backend API running)
+
+**CRITICAL: Tests must test production code, not helper functions**
+- Tests MUST import and test the actual production code
+- If a test file doesn't import the module being tested, that's a bug
+- Helper functions in test files should ONLY create fixtures/test data
+- NEVER reimplement business logic in test files - test the real code
+- Ask before writing: "Am I testing actual code, or a copy of it?"
+
+**Bad example (DO NOT DO THIS):**
+```typescript
+// BAD: Reimplementing the hook logic in the test file
+function calculateAmbulanceState(...) { /* reimplementation */ }
+
+it("should work", () => {
+  const result = calculateAmbulanceState(...);  // Testing the reimplementation!
+  expect(result).toBe(...);
+});
+```
+
+**Good example:**
+```typescript
+// GOOD: Import and test the actual hook
+import { useSimulationPlayer } from "./useSimulationPlayer";
+
+it("should work", () => {
+  const { result } = renderHook(() => useSimulationPlayer(...));
+  expect(result.current.ambulances.get("AMB001")?.status).toBe("idle");
+});
+```
 
 ### Code Organization
 

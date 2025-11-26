@@ -411,7 +411,15 @@ class MultiHospitalSimulation:
 
             wait_time = dispatch_time - request_time
 
-            # Get route information for visualization (calculate once, use throughout)
+            # Get route from ambulance to origin (for en_route_to_scene visualization)
+            route_to_origin = self.routing.get_route(
+                ambulance.current_location,
+                origin.location,
+                speed_mph=ambulance.speed_mph,
+                simulation_time_minutes=self.env.now,
+            )
+
+            # Get route from origin to destination (for en_route_to_hospital visualization)
             route_to_dest = self.routing.get_route(
                 origin.location,
                 destination.location,
@@ -420,6 +428,7 @@ class MultiHospitalSimulation:
             )
 
             # Build event data
+            # route_geometry is for en_route_to_scene (base → origin)
             event_data = {
                 "timestamp": dispatch_time,
                 "transfer_id": transfer.id,
@@ -432,8 +441,8 @@ class MultiHospitalSimulation:
                 "origin_lng": origin.location.longitude,
                 "destination_lat": destination.location.latitude,
                 "destination_lng": destination.location.longitude,
-                "route_geometry": route_to_dest.geometry
-                if hasattr(route_to_dest, "geometry")
+                "route_geometry": route_to_origin.geometry
+                if hasattr(route_to_origin, "geometry")
                 else None,
                 "wait_time": wait_time,
             }
@@ -469,13 +478,7 @@ class MultiHospitalSimulation:
             )
             yield self.env.timeout(dispatch_delay)
 
-            # Travel to origin
-            route_to_origin = self.routing.get_route(
-                ambulance.current_location,
-                origin.location,
-                speed_mph=ambulance.speed_mph,
-                simulation_time_minutes=self.env.now,
-            )
+            # Travel to origin (using route calculated at dispatch time)
             # Apply weather multiplier to travel time
             travel_time_to_origin = self.apply_weather_travel_multiplier(
                 route_to_origin.duration_minutes, ambulance
