@@ -30,18 +30,21 @@ The simulation engine emits a complete sequence of events for each patient trans
 **Event Sequence (in order):**
 1. `ambulance_dispatched` - Ambulance assigned to transfer
    - Fields: transfer_id, ambulance_id, origin_lat/lng, destination_lat/lng, route_geometry
+   - **route_geometry**: Base → Scene (for `en_route_to_scene` animation)
 2. `ambulance_arrived_at_scene` - Ambulance reaches patient location
    - Fields: transfer_id, ambulance_id
 3. `patient_loaded` - Patient loaded into ambulance
    - Fields: transfer_id, ambulance_id
 4. `ambulance_departed_scene` - Ambulance leaves for destination
    - Fields: transfer_id, ambulance_id, route_geometry (optional)
+   - **route_geometry**: Scene → Hospital (for `en_route_to_hospital` animation)
 5. `ambulance_arrived_at_hospital` - Ambulance reaches destination hospital
    - Fields: transfer_id, ambulance_id, destination_lat/lng, travel_time_to_hospital
 6. `transfer_completed` - Patient handoff complete
    - Fields: transfer_id, wait_time, total_time
 7. `ambulance_returning` - Ambulance starts return to base
    - Fields: transfer_id, ambulance_id, origin_lat/lng (hospital), destination_lat/lng (base), route_geometry
+   - **route_geometry**: Hospital → Base (for `returning` animation)
 8. `ambulance_returned` - Ambulance back at base, ready for next dispatch
    - Fields: transfer_id, ambulance_id, base_lat/lng, return_travel_time
 
@@ -238,6 +241,38 @@ The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
 - Docstrings for all public functions and classes
 - Maximum line length: 120 characters (flake8 standard, 88 for black)
 
+### DRY Principle (Don't Repeat Yourself)
+
+- **Avoid code duplication**: If the same logic appears more than once, extract it into a function or variable
+- **Consolidate conditional branches**: When multiple if/else branches have identical code, restructure to have a single fallback
+- **Extract common patterns**: Look for repeated patterns across files and consider shared utilities
+- **Refactor when you see duplication**: Don't leave duplicated code "for later" - fix it immediately
+
+**Example - Before (bad):**
+```typescript
+if (condition1) {
+  // unique logic for condition1
+} else {
+  position = { lat: a + (b - a) * progress, lng: c + (d - c) * progress };
+}
+if (condition2) {
+  // unique logic for condition2
+} else {
+  position = { lat: a + (b - a) * progress, lng: c + (d - c) * progress };  // DUPLICATE!
+}
+```
+
+**Example - After (good):**
+```typescript
+const result = condition1 ? getCondition1Result() : condition2 ? getCondition2Result() : null;
+if (result) {
+  position = result;
+} else {
+  // Single fallback
+  position = { lat: a + (b - a) * progress, lng: c + (d - c) * progress };
+}
+```
+
 ### Code Quality & Linting
 
 **Python (Flake8)**:
@@ -334,7 +369,37 @@ The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
 - Maintain test coverage for critical paths
 - Use pytest as the testing framework
 - Python tests: `poetry run pytest tests/ -v`
+- Frontend unit tests: `npx vitest run` (in `web/frontend/`)
 - Frontend E2E tests: `npm test` (requires backend API running)
+
+**CRITICAL: Tests must test production code, not helper functions**
+- Tests MUST import and test the actual production code
+- If a test file doesn't import the module being tested, that's a bug
+- Helper functions in test files should ONLY create fixtures/test data
+- NEVER reimplement business logic in test files - test the real code
+- Ask before writing: "Am I testing actual code, or a copy of it?"
+
+**Bad example (DO NOT DO THIS):**
+```typescript
+// BAD: Reimplementing the hook logic in the test file
+function calculateAmbulanceState(...) { /* reimplementation */ }
+
+it("should work", () => {
+  const result = calculateAmbulanceState(...);  // Testing the reimplementation!
+  expect(result).toBe(...);
+});
+```
+
+**Good example:**
+```typescript
+// GOOD: Import and test the actual hook
+import { useSimulationPlayer } from "./useSimulationPlayer";
+
+it("should work", () => {
+  const { result } = renderHook(() => useSimulationPlayer(...));
+  expect(result.current.ambulances.get("AMB001")?.status).toBe("idle");
+});
+```
 
 ### Code Organization
 
