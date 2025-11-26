@@ -578,7 +578,14 @@ class AirMedSimDatabase:
 
         events = []
         for row in rows:
-            events.append(
+            # Start with the event_data JSON which contains all the rich fields
+            # like route_geometry, origin_lat, destination_lat, etc.
+            event_data = row[7] if row[7] else {}
+
+            # Start with event_data, then overlay indexed fields
+            # Indexed database columns take precedence over JSON blob fields
+            event = dict(event_data) if isinstance(event_data, dict) else {}
+            event.update(
                 {
                     "transfer_id": row[0],
                     "event_type": row[1],
@@ -587,9 +594,10 @@ class AirMedSimDatabase:
                     "to_hospital_id": row[4],
                     "ambulance_id": row[5],
                     "patient_priority": row[6],
-                    "event_data": row[7] if row[7] else {},
                 }
             )
+
+            events.append(event)
 
         logger.info(f"Retrieved {len(events)} events for run {run_id}")
         return events
