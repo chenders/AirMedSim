@@ -25,6 +25,7 @@ export interface SimulationEvent {
     | "ambulance_departed_scene"
     | "ambulance_arrived_at_hospital"
     | "transfer_completed"
+    | "ambulance_returning"
     | "ambulance_returned"
     | "admission_refused";
   transfer_id?: string;
@@ -44,6 +45,14 @@ export interface SimulationEvent {
   wait_time?: number;
   transport_distance_km?: number;
   total_time?: number;
+  // Fields for ambulance_arrived_at_hospital event
+  travel_time_to_hospital?: number;
+  // Fields for ambulance_returning event
+  estimated_travel_time?: number;
+  // Fields for ambulance_returned event
+  base_lat?: number;
+  base_lng?: number;
+  return_travel_time?: number;
 }
 
 export interface SimulationResults {

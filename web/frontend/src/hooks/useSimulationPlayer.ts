@@ -197,7 +197,10 @@ export function useSimulationPlayer(
         let dispatchEvent: SimulationEvent | undefined;
         let arrivedAtSceneEvent: SimulationEvent | undefined;
         let departedSceneEvent: SimulationEvent | undefined;
+        let arrivedAtHospitalEvent: SimulationEvent | undefined;
         let completionEvent: SimulationEvent | undefined;
+        let returningEvent: SimulationEvent | undefined;
+        let returnedEvent: SimulationEvent | undefined;
 
         // Find the most recent dispatch event
         for (let i = ambEvents.length - 1; i >= 0; i--) {
@@ -225,9 +228,30 @@ export function useSimulationPlayer(
               e.timestamp > dispatchEvent!.timestamp,
           );
 
+          arrivedAtHospitalEvent = eventsRef.current.find(
+            (e) =>
+              e.event_type === "ambulance_arrived_at_hospital" &&
+              e.transfer_id === transferId &&
+              e.timestamp > dispatchEvent!.timestamp,
+          );
+
           completionEvent = eventsRef.current.find(
             (e) =>
               e.event_type === "transfer_completed" &&
+              e.transfer_id === transferId &&
+              e.timestamp > dispatchEvent!.timestamp,
+          );
+
+          returningEvent = eventsRef.current.find(
+            (e) =>
+              e.event_type === "ambulance_returning" &&
+              e.transfer_id === transferId &&
+              e.timestamp > dispatchEvent!.timestamp,
+          );
+
+          returnedEvent = eventsRef.current.find(
+            (e) =>
+              e.event_type === "ambulance_returned" &&
               e.transfer_id === transferId &&
               e.timestamp > dispatchEvent!.timestamp,
           );
@@ -254,22 +278,138 @@ export function useSimulationPlayer(
             destLat != null &&
             destLng != null;
 
-          if (completionEvent && time >= completionEvent.timestamp) {
-            // Transfer complete - ambulance returns to base (or is idle)
+          if (returnedEvent && time >= returnedEvent.timestamp) {
+            // PHASE 6: Ambulance has returned to base - truly idle
             status = "idle";
             position = basePosition;
             progress = 0;
+          } else if (returningEvent && time >= returningEvent.timestamp) {
+            // PHASE 5: Returning from hospital to base
+            status = "returning";
+
+            const phaseStart = returningEvent.timestamp;
+            const phaseEnd = returnedEvent
+              ? returnedEvent.timestamp
+              : phaseStart + 30; // fallback 30 min
+            progress = Math.min(
+              1,
+              (time - phaseStart) / (phaseEnd - phaseStart),
+            );
+
+            // Get return route coordinates from the returning event
+            const returnOriginLat = returningEvent.origin_lat;
+            const returnOriginLng = returningEvent.origin_lng;
+            const returnDestLat = returningEvent.destination_lat;
+            const returnDestLng = returningEvent.destination_lng;
+
+            // Determine the start point for return journey (hospital location)
+            // Try multiple sources: returning event coords, arrivedAtHospital, or dispatch destination
+            let hospitalLat: number | undefined = returnOriginLat;
+            let hospitalLng: number | undefined = returnOriginLng;
+            if (hospitalLat == null || hospitalLng == null) {
+              // Try arrivedAtHospital event coordinates
+              if (arrivedAtHospitalEvent) {
+                hospitalLat = arrivedAtHospitalEvent.destination_lat;
+                hospitalLng = arrivedAtHospitalEvent.destination_lng;
+              }
+            }
+            if (hospitalLat == null || hospitalLng == null) {
+              // Fall back to dispatch destination
+              hospitalLat = destLat;
+              hospitalLng = destLng;
+            }
+
+            // Determine the end point (base location)
+            let returnBaseLat: number | undefined = returnDestLat;
+            let returnBaseLng: number | undefined = returnDestLng;
+            if (returnBaseLat == null || returnBaseLng == null) {
+              returnBaseLat = basePosition.lat;
+              returnBaseLng = basePosition.lng;
+            }
+
+            const hasReturnCoords =
+              hospitalLat != null &&
+              hospitalLng != null &&
+              returnBaseLat != null &&
+              returnBaseLng != null;
+
+            if (hasReturnCoords) {
+              // Check for route geometry in the returning event
+              const routeGeom = returningEvent.route_geometry;
+              if (
+                routeGeom &&
+                typeof routeGeom === "object" &&
+                "coordinates" in routeGeom
+              ) {
+                const coords = routeGeom.coordinates;
+                if (coords && coords.length > 1) {
+                  const targetIndex = Math.min(
+                    Math.floor(progress * (coords.length - 1)),
+                    coords.length - 2,
+                  );
+                  const segmentProgress =
+                    progress * (coords.length - 1) - targetIndex;
+                  const [lng1, lat1] = coords[targetIndex];
+                  const [lng2, lat2] = coords[targetIndex + 1];
+                  position = {
+                    lat: lat1 + (lat2 - lat1) * segmentProgress,
+                    lng: lng1 + (lng2 - lng1) * segmentProgress,
+                  };
+                  path = coords.map(([lng, lat]) => ({ lat, lng }));
+                } else {
+                  // Linear interpolation hospital -> base
+                  position = {
+                    lat:
+                      hospitalLat! + (returnBaseLat! - hospitalLat!) * progress,
+                    lng:
+                      hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
+                  };
+                }
+              } else {
+                // Linear interpolation hospital -> base
+                position = {
+                  lat:
+                    hospitalLat! + (returnBaseLat! - hospitalLat!) * progress,
+                  lng:
+                    hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
+                };
+              }
+            } else {
+              // Ultimate fallback: stay at base (shouldn't happen with proper events)
+              position = basePosition;
+            }
+          } else if (completionEvent && time >= completionEvent.timestamp) {
+            // PHASE 4b: Transfer complete, waiting for return (at hospital)
+            // Note: PHASE 4a and 4b are intentionally separate for future differentiation
+            // (e.g., different UI indicators for "handoff in progress" vs "ready to return")
+            status = "at_hospital";
+            if (hasCoords) {
+              position = { lat: destLat!, lng: destLng! };
+            }
+            progress = 1;
+          } else if (
+            arrivedAtHospitalEvent &&
+            time >= arrivedAtHospitalEvent.timestamp
+          ) {
+            // PHASE 4a: At hospital (handoff in progress)
+            status = "at_hospital";
+            if (hasCoords) {
+              position = { lat: destLat!, lng: destLng! };
+            }
+            progress = 1;
           } else if (
             departedSceneEvent &&
             time >= departedSceneEvent.timestamp
           ) {
-            // PHASE 2: Traveling from ORIGIN to DESTINATION (with patient)
+            // PHASE 3: Traveling from ORIGIN to DESTINATION (with patient)
             status = "en_route_to_hospital";
 
             const phaseStart = departedSceneEvent.timestamp;
-            const phaseEnd = completionEvent
-              ? completionEvent.timestamp
-              : phaseStart + 60; // fallback 1 hour
+            const phaseEnd = arrivedAtHospitalEvent
+              ? arrivedAtHospitalEvent.timestamp
+              : completionEvent
+                ? completionEvent.timestamp
+                : phaseStart + 60; // fallback 1 hour
             progress = Math.min(
               1,
               (time - phaseStart) / (phaseEnd - phaseStart),
@@ -316,7 +456,7 @@ export function useSimulationPlayer(
             arrivedAtSceneEvent &&
             time >= arrivedAtSceneEvent.timestamp
           ) {
-            // AT SCENE: Loading patient
+            // PHASE 2: AT SCENE - Loading patient
             status = "at_scene";
             progress = 1;
             if (hasCoords) {

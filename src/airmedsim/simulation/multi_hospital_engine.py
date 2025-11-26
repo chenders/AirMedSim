@@ -563,6 +563,20 @@ class MultiHospitalSimulation:
             transfer.update_state(TransferState.DELIVERED, arrival_dest_time)
             ambulance.current_location = destination.location
 
+            # Log ambulance arrival at hospital (prevents teleportation in visualization)
+            self.metrics.record_event(
+                "ambulance_arrived_at_hospital",
+                timestamp=arrival_dest_time,
+                transfer_id=transfer.id,
+                ambulance_id=ambulance.id,
+                patient_id=transfer.patient.id,
+                destination=destination.id,
+                destination_name=destination.name,
+                destination_lat=destination.location.latitude,
+                destination_lng=destination.location.longitude,
+                travel_time_to_hospital=travel_time_to_dest,
+            )
+
             # Attempt to admit patient to hospital
             if destination.admit_patient():
                 # Handoff time
@@ -608,7 +622,7 @@ class MultiHospitalSimulation:
                     reason="no_capacity",
                 )
 
-            # Return ambulance to base (simplified for Phase 2)
+            # Return ambulance to base
             return_route = self.routing.get_route(
                 destination.location,
                 ambulance.base_location,
@@ -619,8 +633,37 @@ class MultiHospitalSimulation:
             return_travel_time = self.apply_weather_travel_multiplier(
                 return_route.duration_minutes, ambulance
             )
+
+            # Log ambulance returning event (for visualization of return journey)
+            return_start_time = self.env.now
+            self.metrics.record_event(
+                "ambulance_returning",
+                timestamp=return_start_time,
+                transfer_id=transfer.id,
+                ambulance_id=ambulance.id,
+                origin_lat=destination.location.latitude,
+                origin_lng=destination.location.longitude,
+                destination_lat=ambulance.base_location.latitude,
+                destination_lng=ambulance.base_location.longitude,
+                route_geometry=return_route.geometry
+                if hasattr(return_route, "geometry")
+                else None,
+                estimated_travel_time=return_travel_time,
+            )
+
             yield self.env.timeout(return_travel_time)
             ambulance.current_location = ambulance.base_location
+
+            # Log ambulance returned to base event
+            self.metrics.record_event(
+                "ambulance_returned",
+                timestamp=self.env.now,
+                transfer_id=transfer.id,
+                ambulance_id=ambulance.id,
+                base_lat=ambulance.base_location.latitude,
+                base_lng=ambulance.base_location.longitude,
+                return_travel_time=return_travel_time,
+            )
 
             # Ambulance now released automatically by context manager
 

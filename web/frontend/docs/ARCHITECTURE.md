@@ -80,6 +80,9 @@ AirMedSim is built as a modern web application with three main components:
 
 **Custom Hooks:**
 - `useSimulationPlayer.ts` - Manages simulation playback state and animation
+  - Implements a 6-phase ambulance state machine
+  - Handles event-driven position calculation
+  - Supports multi-transfer scenarios with transfer_id tracking
 
 **State Management:**
 - React hooks (useState, useEffect, useCallback)
@@ -170,6 +173,70 @@ def handle_transfer(env, patient, hospitals, ambulances):
 - All state changes logged with timestamps
 - Events stored in list for post-processing
 - Summary statistics calculated after simulation
+
+**Ambulance Lifecycle Events:**
+
+The simulation engine emits a complete sequence of events for each transfer,
+enabling smooth animation without teleportation:
+
+```
+1. ambulance_dispatched      - Ambulance assigned to transfer
+   Fields: transfer_id, ambulance_id, origin_lat/lng, destination_lat/lng
+
+2. ambulance_arrived_at_scene - Ambulance reaches patient location
+   Fields: transfer_id, ambulance_id
+
+3. patient_loaded            - Patient loaded into ambulance
+   Fields: transfer_id, ambulance_id
+
+4. ambulance_departed_scene  - Ambulance leaves for destination
+   Fields: transfer_id, ambulance_id, route_geometry (optional)
+
+5. ambulance_arrived_at_hospital - Ambulance reaches destination
+   Fields: transfer_id, ambulance_id, destination_lat/lng, travel_time_to_hospital
+
+6. transfer_completed        - Patient handoff complete
+   Fields: transfer_id, wait_time, total_time
+
+7. ambulance_returning       - Ambulance starts return to base
+   Fields: transfer_id, ambulance_id, origin_lat/lng (hospital), destination_lat/lng (base)
+
+8. ambulance_returned        - Ambulance back at base, ready for next dispatch
+   Fields: transfer_id, ambulance_id, base_lat/lng, return_travel_time
+```
+
+**Ambulance State Machine (Frontend):**
+
+The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
+
+```
+┌─────────┐   dispatch   ┌──────────────────┐
+│  idle   │ ───────────► │ en_route_to_scene│
+└─────────┘              └────────┬─────────┘
+     ▲                            │ arrived_at_scene
+     │                            ▼
+     │                   ┌──────────────────┐
+     │                   │    at_scene      │
+     │                   └────────┬─────────┘
+     │                            │ departed_scene
+     │                            ▼
+     │                   ┌──────────────────────┐
+     │                   │ en_route_to_hospital │
+     │                   └────────┬─────────────┘
+     │                            │ arrived_at_hospital
+     │                            ▼
+     │                   ┌──────────────────┐
+     │                   │   at_hospital    │
+     │                   └────────┬─────────┘
+     │                            │ ambulance_returning
+     │                            ▼
+     │                   ┌──────────────────┐
+     │   returned        │    returning     │
+     └───────────────────┴──────────────────┘
+```
+
+Each phase calculates position by interpolating between waypoints based on
+elapsed time and event timestamps.
 
 ### Data Pipeline
 
@@ -295,7 +362,7 @@ Docker Compose:
 
 **Frontend:**
 - E2E tests with Playwright
-- Component tests (planned)
+- Unit tests with Vitest (useSimulationPlayer state machine tests)
 - Visual regression tests
 
 **Backend:**
