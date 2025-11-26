@@ -371,7 +371,7 @@ class TestMultiHospitalExecution:
         sim.setup()
 
         # Run simulation
-        _metrics = sim.run()
+        _metrics = sim.run()  # noqa: F841 - run for side effects
 
         # After simulation, ambulances should be back at base
         # (or at least have the base location set correctly)
