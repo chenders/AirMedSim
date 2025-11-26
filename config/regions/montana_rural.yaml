@@ -1,8 +1,49 @@
-# Montana Statewide Simulation Configuration
+# Montana Rural Region Configuration
+# Large rural state with dispersed population and long transport distances
 # Uses all 61 Montana hospitals from CMS data
-# - 11 Acute Care Hospitals as transfer destinations
+# - 17 destination hospitals (11 Acute Care + 6 regional Critical Access)
 # - 50 Critical Access Hospitals as transfer origins
 # - 19 ambulances strategically positioned across the state
+
+metadata:
+  region_id: MT-RURAL-01
+  name: Montana Rural Network
+  state: Montana
+  population: 1085000
+  area_sq_miles: 147040
+  rural_percentage: 0.80
+  description: "Montana's rural healthcare network with critical access hospitals and long-distance transfers"
+  timezone: America/Denver
+
+demand_profile:
+  base_arrival_rate: 5.0
+  seasonal_variation:
+    winter: 1.2
+    spring: 1.0
+    summer: 0.9
+    fall: 1.0
+  time_of_day_multipliers:
+    "0-6": 0.6
+    "6-12": 1.2
+    "12-18": 1.0
+    "18-24": 0.8
+  acuity_mix:
+    CRITICAL: 0.15
+    URGENT: 0.50
+    STABLE: 0.35
+  condition_prevalence:
+    sepsis: 0.15
+    trauma: 0.20
+    stroke: 0.10
+    cardiac: 0.15
+    general: 0.40
+
+operational_profile:
+  average_response_time: 45.0
+  average_transport_speed: 45.0
+  weather_impact_factor: 1.3
+  terrain_difficulty: mountainous
+  road_network_quality: fair
 
 features:
   weather_enabled: true
