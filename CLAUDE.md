@@ -113,6 +113,49 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - jinja2: Template rendering
 - System packages in Dockerfile: libpango, libcairo, libfontconfig, libgdk-pixbuf
 
+## What-If Scenario Analysis
+
+**Purpose**: Enable users to create, modify, and compare different simulation scenarios to test how changes in parameters affect outcomes.
+
+**UI Components** (in `web/frontend/src/components/`):
+- **ScenariosPage.tsx**: Main container with sub-navigation between builder and comparison views
+- **ScenarioBuilder.tsx**: Form-based interface for creating/editing scenario configurations
+- **ScenarioComparison.tsx**: Run multiple scenarios and compare results side-by-side
+
+**Features**:
+- Create and save named scenario configurations
+- Modify simulation parameters (duration, warm-up, replications, random seed)
+- Adjust demand parameters (arrival rate, priority distribution)
+- Select dispatch strategies (closest_available, priority_weighted, load_balancing)
+- Run multiple scenarios sequentially and compare results
+- Visual comparison with charts (completion rate bars, ROI comparison, timing metrics, radar chart)
+- Highlight best-performing scenario for each metric
+- Export comparison results to PDF
+
+**Navigation**: Access via "What-If" tab in main application header
+
+**API Endpoints** (scenario configuration management):
+- `GET /api/configs` - List all scenario configurations
+- `GET /api/configs/{config_name}` - Get specific configuration
+- `POST /api/configs` - Create new configuration
+- `PUT /api/configs/{config_name}` - Update configuration
+- `DELETE /api/configs/{config_name}` - Delete (soft delete) configuration
+
+**Types** (in `web/frontend/src/types/index.ts`):
+- `ScenarioConfig`: Full configuration structure with simulation, demand, and infrastructure settings
+- `ScenarioListItem`: Summary info for listing scenarios
+- `DispatchStrategy`: Union type for dispatch algorithm options
+- `ScenarioRunRequest`: Parameters for running a scenario
+
+**Workflow**:
+1. Create or select a scenario configuration in Scenario Builder
+2. Modify parameters as needed (simulation duration, arrival rates, priority distribution)
+3. Switch to Compare Scenarios view
+4. Add multiple scenarios with different configs/dispatch strategies
+5. Run all scenarios to generate results
+6. Review comparison table and charts
+7. Export comparison PDF for stakeholder review
+
 ## Implementation Phases
 
 **Phase 1 (weeks 1-4)**: SimPy setup, basic Poisson arrivals, closest-available dispatch, straight-line distances. One complete transfer cycle end-to-end.

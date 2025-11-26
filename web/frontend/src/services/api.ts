@@ -12,6 +12,9 @@ import type {
   PolicyComparison,
   AnalyticsKPIs,
   AnalyticsSummaryRun,
+  ScenarioConfig,
+  ScenarioListItem,
+  DispatchStrategy,
 } from "../types";
 
 import { computeApiBaseUrl } from "./apiUrl";
@@ -205,6 +208,108 @@ export const apiClient = {
     });
     const filename = `comparison_report_runs_${runIds.join("_")}.pdf`;
     downloadBlob(response.data, filename);
+  },
+
+  // ==========================================================================
+  // Scenario/Config Management APIs
+  // ==========================================================================
+
+  /**
+   * List all scenario configurations
+   */
+  async listScenarios(
+    isActive: boolean = true,
+  ): Promise<{ configs: ScenarioListItem[] }> {
+    const response = await api.get("/api/configs", {
+      params: { is_active: isActive },
+    });
+    return response.data;
+  },
+
+  /**
+   * Get a specific scenario configuration by name
+   */
+  async getScenario(configName: string): Promise<ScenarioConfig> {
+    const response = await api.get(`/api/configs/${configName}`);
+    return response.data.config;
+  },
+
+  /**
+   * Create a new scenario configuration
+   */
+  async createScenario(scenario: ScenarioConfig): Promise<{ id: number }> {
+    const response = await api.post("/api/configs", scenario);
+    return response.data;
+  },
+
+  /**
+   * Update an existing scenario configuration
+   */
+  async updateScenario(
+    configName: string,
+    scenario: Partial<ScenarioConfig>,
+  ): Promise<void> {
+    await api.put(`/api/configs/${configName}`, scenario);
+  },
+
+  /**
+   * Delete a scenario configuration (soft delete)
+   */
+  async deleteScenario(configName: string): Promise<void> {
+    await api.delete(`/api/configs/${configName}`);
+  },
+
+  /**
+   * Run a scenario with specific dispatch strategy
+   */
+  async runScenario(
+    configName: string,
+    dispatchStrategy: DispatchStrategy,
+    saveToDb: boolean = true,
+  ): Promise<SimulationResults & { run_id: number }> {
+    const response = await api.post("/api/simulation/run", null, {
+      params: {
+        config_name: configName,
+        dispatch_strategy: dispatchStrategy,
+        save_to_db: saveToDb,
+      },
+    });
+    return response.data;
+  },
+
+  /**
+   * Run multiple scenarios for comparison
+   */
+  async runMultipleScenarios(
+    scenarios: Array<{
+      config_name: string;
+      dispatch_strategy: DispatchStrategy;
+    }>,
+  ): Promise<
+    Array<
+      SimulationResults & {
+        run_id: number;
+        config_name: string;
+        dispatch_strategy: string;
+      }
+    >
+  > {
+    const results = [];
+    for (const scenario of scenarios) {
+      const result = await api.post("/api/simulation/run", null, {
+        params: {
+          config_name: scenario.config_name,
+          dispatch_strategy: scenario.dispatch_strategy,
+          save_to_db: true,
+        },
+      });
+      results.push({
+        ...result.data,
+        config_name: scenario.config_name,
+        dispatch_strategy: scenario.dispatch_strategy,
+      });
+    }
+    return results;
   },
 };
 
