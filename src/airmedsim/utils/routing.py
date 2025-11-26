@@ -374,16 +374,21 @@ class RoutingService:
         """
         Get route information using best available method.
 
-        Tries cached distance matrix first, then OSRM if enabled, then haversine.
+        Tries cached distance matrix first, then OSRM if enabled.
+        When OSRM is enabled, it is required - failure raises an error
+        rather than falling back to haversine (which lacks route geometry).
 
         Args:
             origin: Starting location
             destination: Ending location
-            speed_mph: Average speed (used for haversine fallback)
+            speed_mph: Average speed (used for haversine fallback when OSRM disabled)
             simulation_time_minutes: Current simulation time for traffic adjustment
 
         Returns:
             RouteInfo with distance and duration
+
+        Raises:
+            RuntimeError: If OSRM is enabled but fails to return a route
         """
         # Try cached distance matrix first
         cached_route = self._lookup_cached_route(origin, destination)
@@ -418,9 +423,18 @@ class RoutingService:
                     )
                 return route
             else:
-                logger.debug("OSRM failed, falling back to haversine")
+                # OSRM is required when enabled - don't silently fall back to haversine
+                # which would produce routes without geometry, making visualization invalid
+                raise RuntimeError(
+                    f"OSRM routing failed for route from "
+                    f"({origin.latitude}, {origin.longitude}) to "
+                    f"({destination.latitude}, {destination.longitude}). "
+                    "Check that the OSRM server is running and the coordinates "
+                    "are within the loaded map data."
+                )
 
-        # Fall back to haversine (already applies traffic multiplier internally)
+        # Fall back to haversine only when OSRM is explicitly disabled
+        # (e.g., for quick testing or when route geometry is not needed)
         return self.get_route_haversine(
             origin, destination, speed_mph, simulation_time_minutes
         )

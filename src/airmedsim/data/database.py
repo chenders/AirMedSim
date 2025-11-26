@@ -578,18 +578,28 @@ class AirMedSimDatabase:
 
         events = []
         for row in rows:
-            events.append(
-                {
-                    "transfer_id": row[0],
-                    "event_type": row[1],
-                    "timestamp": row[2],
-                    "from_hospital_id": row[3],
-                    "to_hospital_id": row[4],
-                    "ambulance_id": row[5],
-                    "patient_priority": row[6],
-                    "event_data": row[7] if row[7] else {},
-                }
-            )
+            # Start with the event_data JSON which contains all the rich fields
+            # like route_geometry, origin_lat, destination_lat, etc.
+            event_data = row[7] if row[7] else {}
+
+            # Create event with indexed fields at top level, then merge event_data
+            # This flattens the structure so frontend can access route_geometry directly
+            event = {
+                "transfer_id": row[0],
+                "event_type": row[1],
+                "timestamp": row[2],
+                "from_hospital_id": row[3],
+                "to_hospital_id": row[4],
+                "ambulance_id": row[5],
+                "patient_priority": row[6],
+            }
+
+            # Merge event_data fields (route_geometry, coordinates, etc.)
+            # These override indexed fields if present in event_data
+            if isinstance(event_data, dict):
+                event.update(event_data)
+
+            events.append(event)
 
         logger.info(f"Retrieved {len(events)} events for run {run_id}")
         return events

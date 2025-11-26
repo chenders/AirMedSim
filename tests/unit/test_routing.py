@@ -227,9 +227,14 @@ class TestRoutingFallback:
         assert route.geometry is None
 
     @patch("airmedsim.utils.routing.requests.get")
-    def test_get_route_falls_back_to_haversine(self, mock_get):
-        """Test fallback to haversine when OSRM fails."""
+    def test_get_route_raises_error_when_osrm_fails(self, mock_get):
+        """Test that get_route raises RuntimeError when OSRM is enabled but fails.
+
+        We no longer fall back to haversine because haversine routes lack geometry,
+        which would make visualization invalid.
+        """
         import requests
+        import pytest
 
         # Mock health check success but route request failure
         health_response = Mock()
@@ -246,12 +251,10 @@ class TestRoutingFallback:
         missoula = Location(46.8721, -113.9940, "Missoula")
 
         router = RoutingService(osrm_host="http://localhost:5001", use_osrm=True)
-        route = router.get_route(helena, missoula, speed_mph=60)
 
-        # Should fall back to haversine
-        assert route.geometry is None  # Haversine doesn't provide geometry
-        assert route.distance_km > 0
-        assert route.duration_minutes > 0
+        # Should raise RuntimeError, not fall back to haversine
+        with pytest.raises(RuntimeError, match="OSRM routing failed"):
+            router.get_route(helena, missoula, speed_mph=60)
 
 
 class TestDistanceMatrix:

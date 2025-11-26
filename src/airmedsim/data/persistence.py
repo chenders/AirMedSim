@@ -107,7 +107,8 @@ def format_events_for_db(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Format simulation events for database storage.
 
-    Extracts key fields and ensures all events have required structure.
+    Preserves all event fields (including route_geometry, coordinates, etc.)
+    while extracting key indexed fields and converting timestamp to hours.
 
     Args:
         events: List of raw simulation events
@@ -118,15 +119,21 @@ def format_events_for_db(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     formatted = []
 
     for event in events:
-        formatted_event = {
-            "transfer_id": event.get("transfer_id"),
-            "event_type": event["event_type"],
-            "timestamp": event["timestamp"] / 60.0,  # Convert minutes to hours
-            "from_hospital_id": None,
-            "to_hospital_id": None,
-            "ambulance_id": event.get("ambulance_id"),
-            "priority": event.get("priority"),
-        }
+        # Start with a copy of all event data to preserve route_geometry,
+        # coordinates, and other visualization-critical fields
+        formatted_event = event.copy()
+
+        # Convert timestamp from minutes to hours
+        formatted_event["timestamp"] = event["timestamp"] / 60.0
+
+        # Ensure required fields exist for database insertion
+        formatted_event.setdefault("transfer_id", None)
+        formatted_event.setdefault("ambulance_id", None)
+        formatted_event.setdefault("priority", None)
+
+        # Initialize hospital ID fields
+        formatted_event["from_hospital_id"] = None
+        formatted_event["to_hospital_id"] = None
 
         # Extract hospital IDs based on event type
         event_type = event["event_type"]
