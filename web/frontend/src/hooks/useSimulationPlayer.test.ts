@@ -106,7 +106,11 @@ function calculateAmbulanceState(
   ambulanceId: string,
   currentTime: number,
   basePosition: { lat: number; lng: number },
-): { status: string; position: { lat: number; lng: number }; progress: number } {
+): {
+  status: string;
+  position: { lat: number; lng: number };
+  progress: number;
+} {
   // Filter events for this ambulance up to current time
   const ambEvents = events
     .filter((e) => e.ambulance_id === ambulanceId && e.timestamp <= currentTime)
@@ -160,10 +164,11 @@ function calculateAmbulanceState(
   // Phase 5: Returning
   if (returningEvent && currentTime >= returningEvent.timestamp) {
     const phaseStart = returningEvent.timestamp;
-    const phaseEnd = returnedEvent
-      ? returnedEvent.timestamp
-      : phaseStart + 30;
-    const progress = Math.min(1, (currentTime - phaseStart) / (phaseEnd - phaseStart));
+    const phaseEnd = returnedEvent ? returnedEvent.timestamp : phaseStart + 30;
+    const progress = Math.min(
+      1,
+      (currentTime - phaseStart) / (phaseEnd - phaseStart),
+    );
 
     const hospitalLat = returningEvent.origin_lat ?? destLat;
     const hospitalLng = returningEvent.origin_lng ?? destLng;
@@ -182,12 +187,23 @@ function calculateAmbulanceState(
 
   // Phase 4b: After completion (at hospital)
   if (completionEvent && currentTime >= completionEvent.timestamp) {
-    return { status: "at_hospital", position: { lat: destLat, lng: destLng }, progress: 1 };
+    return {
+      status: "at_hospital",
+      position: { lat: destLat, lng: destLng },
+      progress: 1,
+    };
   }
 
   // Phase 4a: Arrived at hospital
-  if (arrivedAtHospitalEvent && currentTime >= arrivedAtHospitalEvent.timestamp) {
-    return { status: "at_hospital", position: { lat: destLat, lng: destLng }, progress: 1 };
+  if (
+    arrivedAtHospitalEvent &&
+    currentTime >= arrivedAtHospitalEvent.timestamp
+  ) {
+    return {
+      status: "at_hospital",
+      position: { lat: destLat, lng: destLng },
+      progress: 1,
+    };
   }
 
   // Phase 3: En route to hospital
@@ -198,7 +214,10 @@ function calculateAmbulanceState(
       : completionEvent
         ? completionEvent.timestamp
         : phaseStart + 60;
-    const progress = Math.min(1, (currentTime - phaseStart) / (phaseEnd - phaseStart));
+    const progress = Math.min(
+      1,
+      (currentTime - phaseStart) / (phaseEnd - phaseStart),
+    );
 
     return {
       status: "en_route_to_hospital",
@@ -212,7 +231,11 @@ function calculateAmbulanceState(
 
   // Phase 2: At scene
   if (arrivedAtSceneEvent && currentTime >= arrivedAtSceneEvent.timestamp) {
-    return { status: "at_scene", position: { lat: originLat, lng: originLng }, progress: 1 };
+    return {
+      status: "at_scene",
+      position: { lat: originLat, lng: originLng },
+      progress: 1,
+    };
   }
 
   // Phase 1: En route to scene
@@ -220,7 +243,10 @@ function calculateAmbulanceState(
   const phaseEnd = arrivedAtSceneEvent
     ? arrivedAtSceneEvent.timestamp
     : phaseStart + 30;
-  const progress = Math.min(1, (currentTime - phaseStart) / (phaseEnd - phaseStart));
+  const progress = Math.min(
+    1,
+    (currentTime - phaseStart) / (phaseEnd - phaseStart),
+  );
 
   return {
     status: "en_route_to_scene",
@@ -310,18 +336,35 @@ describe("Ambulance State Machine Logic", () => {
       const state = calculateAmbulanceState(events, "AMB001", 15, basePosition);
 
       // Should be halfway between base and origin
-      expect(state.position.lat).toBeCloseTo((basePosition.lat + origin.lat) / 2, 1);
-      expect(state.position.lng).toBeCloseTo((basePosition.lng + origin.lng) / 2, 1);
+      expect(state.position.lat).toBeCloseTo(
+        (basePosition.lat + origin.lat) / 2,
+        1,
+      );
+      expect(state.position.lng).toBeCloseTo(
+        (basePosition.lng + origin.lng) / 2,
+        1,
+      );
     });
 
     it("should interpolate position during returning phase", () => {
       // ambulance_returning is at t=42, ambulance_returned is at t=57
       // At t=49.5 (halfway), should be halfway between destination and base
-      const state = calculateAmbulanceState(events, "AMB001", 49.5, basePosition);
+      const state = calculateAmbulanceState(
+        events,
+        "AMB001",
+        49.5,
+        basePosition,
+      );
 
       expect(state.status).toBe("returning");
-      expect(state.position.lat).toBeCloseTo((destination.lat + basePosition.lat) / 2, 1);
-      expect(state.position.lng).toBeCloseTo((destination.lng + basePosition.lng) / 2, 1);
+      expect(state.position.lat).toBeCloseTo(
+        (destination.lat + basePosition.lat) / 2,
+        1,
+      );
+      expect(state.position.lng).toBeCloseTo(
+        (destination.lng + basePosition.lng) / 2,
+        1,
+      );
     });
   });
 
@@ -348,19 +391,39 @@ describe("Ambulance State Machine Logic", () => {
       const allEvents = [...transfer1, ...transfer2];
 
       // During first transfer
-      const state1 = calculateAmbulanceState(allEvents, "AMB001", 15, basePosition);
+      const state1 = calculateAmbulanceState(
+        allEvents,
+        "AMB001",
+        15,
+        basePosition,
+      );
       expect(state1.status).toBe("en_route_to_scene");
 
       // After first transfer, before second
-      const state2 = calculateAmbulanceState(allEvents, "AMB001", 58, basePosition);
+      const state2 = calculateAmbulanceState(
+        allEvents,
+        "AMB001",
+        58,
+        basePosition,
+      );
       expect(state2.status).toBe("idle");
 
       // During second transfer
-      const state3 = calculateAmbulanceState(allEvents, "AMB001", 65, basePosition);
+      const state3 = calculateAmbulanceState(
+        allEvents,
+        "AMB001",
+        65,
+        basePosition,
+      );
       expect(state3.status).toBe("en_route_to_scene");
 
       // At second hospital (after arrival at t=85)
-      const state4 = calculateAmbulanceState(allEvents, "AMB001", 88, basePosition);
+      const state4 = calculateAmbulanceState(
+        allEvents,
+        "AMB001",
+        88,
+        basePosition,
+      );
       expect(state4.status).toBe("at_hospital");
       expect(state4.position.lat).toBe(46.9); // Second destination
       expect(state4.position.lng).toBe(-111.9);
@@ -388,11 +451,21 @@ describe("Ambulance State Machine Logic", () => {
       const allEvents = [...transfer1, ...transfer2];
 
       // At hospital during first transfer
-      const state1 = calculateAmbulanceState(allEvents, "AMB001", 36, basePosition);
+      const state1 = calculateAmbulanceState(
+        allEvents,
+        "AMB001",
+        36,
+        basePosition,
+      );
       expect(state1.position.lat).toBe(46.8);
 
       // At hospital during second transfer
-      const state2 = calculateAmbulanceState(allEvents, "AMB001", 88, basePosition);
+      const state2 = calculateAmbulanceState(
+        allEvents,
+        "AMB001",
+        88,
+        basePosition,
+      );
       expect(state2.position.lat).toBe(46.9);
     });
   });
@@ -430,7 +503,12 @@ describe("Ambulance State Machine Logic", () => {
       ];
 
       // After completion, should be at_hospital at destination
-      const state = calculateAmbulanceState(incompleteEvents, "AMB001", 45, basePosition);
+      const state = calculateAmbulanceState(
+        incompleteEvents,
+        "AMB001",
+        45,
+        basePosition,
+      );
       expect(state.status).toBe("at_hospital");
       expect(state.position.lat).toBe(46.8);
       expect(state.position.lng).toBe(-111.8);
@@ -477,14 +555,21 @@ describe("Ambulance State Machine Logic", () => {
       ];
 
       // Without returning events, should stay at_hospital
-      const state = calculateAmbulanceState(incompleteEvents, "AMB001", 60, basePosition);
+      const state = calculateAmbulanceState(
+        incompleteEvents,
+        "AMB001",
+        60,
+        basePosition,
+      );
       expect(state.status).toBe("at_hospital");
     });
   });
 
   describe("Event sequence for complete lifecycle", () => {
     it("should have all required events in correct order", () => {
-      const sortedEvents = [...events].sort((a, b) => a.timestamp - b.timestamp);
+      const sortedEvents = [...events].sort(
+        (a, b) => a.timestamp - b.timestamp,
+      );
       const eventTypes = sortedEvents.map((e) => e.event_type);
 
       expect(eventTypes).toEqual([
@@ -500,7 +585,9 @@ describe("Ambulance State Machine Logic", () => {
     });
 
     it("should have continuous timestamps (no gaps)", () => {
-      const sortedEvents = [...events].sort((a, b) => a.timestamp - b.timestamp);
+      const sortedEvents = [...events].sort(
+        (a, b) => a.timestamp - b.timestamp,
+      );
 
       for (let i = 1; i < sortedEvents.length; i++) {
         expect(sortedEvents[i].timestamp).toBeGreaterThanOrEqual(
