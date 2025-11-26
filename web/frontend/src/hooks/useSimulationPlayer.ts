@@ -360,6 +360,8 @@ export function useSimulationPlayer(
             }
           } else if (completionEvent && time >= completionEvent.timestamp) {
             // PHASE 4b: Transfer complete, waiting for return (at hospital)
+            // Note: PHASE 4a and 4b are intentionally separate for future differentiation
+            // (e.g., different UI indicators for "handoff in progress" vs "ready to return")
             status = "at_hospital";
             if (hasCoords) {
               position = { lat: destLat!, lng: destLng! };

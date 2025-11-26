@@ -638,6 +638,7 @@ class TestAmbulanceLifecycleEvents:
                 "ambulance_arrived_at_hospital",
                 "transfer_completed",
                 "ambulance_returning",
+                "ambulance_returned",
             ]
 
             # Check that expected events are present and in order
@@ -716,6 +717,21 @@ class TestAmbulanceLifecycleEvents:
             # Verify returning event origin matches hospital location
             assert returning_event["origin_lat"] == dispatch_event["destination_lat"]
             assert returning_event["origin_lng"] == dispatch_event["destination_lng"]
+
+            # Get returned event to verify complete position continuity
+            returned_event = next(
+                (
+                    e
+                    for e in metrics.events
+                    if e["event_type"] == "ambulance_returned"
+                    and e.get("ambulance_id") == dispatch_event.get("ambulance_id")
+                ),
+                None,
+            )
+            if returned_event is not None:
+                # Verify returned event base location matches returning destination
+                assert returned_event["base_lat"] == returning_event["destination_lat"]
+                assert returned_event["base_lng"] == returning_event["destination_lng"]
 
 
 class TestEdgeCases:
