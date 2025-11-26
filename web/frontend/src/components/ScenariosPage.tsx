@@ -47,16 +47,7 @@ export function ScenariosPage() {
 
       {/* Content */}
       {activeView === "comparison" && <ScenarioComparison />}
-      {activeView === "builder" && (
-        <ScenarioBuilder
-          onScenarioCreated={() => {
-            // Scenario created - could trigger refresh or navigation
-          }}
-          onScenarioSelected={() => {
-            // Scenario selected - could trigger state update
-          }}
-        />
-      )}
+      {activeView === "builder" && <ScenarioBuilder />}
     </div>
   );
 }

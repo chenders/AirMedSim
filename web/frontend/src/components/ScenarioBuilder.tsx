@@ -86,7 +86,11 @@ export function ScenarioBuilder({
       setScenarios(data.configs || []);
     } catch (err) {
       console.error("Failed to load scenarios:", err);
-      setError("Failed to load scenarios");
+      const errorMessage =
+        err instanceof Error
+          ? `Failed to load scenarios: ${err.message}`
+          : "Failed to load scenarios";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -123,7 +127,11 @@ export function ScenarioBuilder({
       onScenarioSelected?.(name);
     } catch (err) {
       console.error("Failed to load scenario:", err);
-      setError("Failed to load scenario configuration");
+      const errorMessage =
+        err instanceof Error
+          ? `Failed to load scenario: ${err.message}`
+          : "Failed to load scenario configuration";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -165,7 +173,11 @@ export function ScenarioBuilder({
       setSelectedScenario(config.name);
     } catch (err) {
       console.error("Failed to save scenario:", err);
-      setError("Failed to save scenario");
+      const errorMessage =
+        err instanceof Error
+          ? `Failed to save scenario: ${err.message}`
+          : "Failed to save scenario";
+      setError(errorMessage);
     } finally {
       setSaving(false);
     }
@@ -187,7 +199,11 @@ export function ScenarioBuilder({
       await loadScenarios();
     } catch (err) {
       console.error("Failed to delete scenario:", err);
-      setError("Failed to delete scenario");
+      const errorMessage =
+        err instanceof Error
+          ? `Failed to delete scenario: ${err.message}`
+          : "Failed to delete scenario";
+      setError(errorMessage);
     } finally {
       setSaving(false);
     }

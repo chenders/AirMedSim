@@ -2,7 +2,7 @@
  * ScenarioComparison component for running and comparing what-if scenarios
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   BarChart,
   Bar,
@@ -17,6 +17,7 @@ import {
   PolarAngleAxis,
   PolarRadiusAxis,
   Radar,
+  Cell,
 } from "recharts";
 import { apiClient } from "../services/api";
 import type {
@@ -69,7 +70,11 @@ export function ScenarioComparison() {
       setScenarios(data.configs || []);
     } catch (err) {
       console.error("Failed to load scenarios:", err);
-      setError("Failed to load scenarios");
+      const errorMessage =
+        err instanceof Error
+          ? `Failed to load scenarios: ${err.message}`
+          : "Failed to load scenarios";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -181,8 +186,8 @@ export function ScenarioComparison() {
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
   };
 
-  // Prepare comparison chart data
-  const getComparisonData = () => {
+  // Memoized comparison chart data
+  const comparisonData = useMemo(() => {
     return completedRuns.map((run, index) => ({
       name: `${run.config_name}\n(${run.dispatch_strategy})`,
       shortName: `Run ${index + 1}`,
@@ -193,10 +198,10 @@ export function ScenarioComparison() {
       roi: run.kpis?.costs.roi_percent || 0,
       color: COLORS[index % COLORS.length],
     }));
-  };
+  }, [completedRuns]);
 
-  // Radar chart data for normalized comparison
-  const getRadarData = () => {
+  // Memoized radar chart data for normalized comparison
+  const radarData = useMemo(() => {
     if (completedRuns.length === 0) return [];
 
     // Find max values for normalization
@@ -259,7 +264,7 @@ export function ScenarioComparison() {
       });
       return dataPoint;
     });
-  };
+  }, [completedRuns]);
 
   if (loading) {
     return (
@@ -346,6 +351,8 @@ export function ScenarioComparison() {
               <div
                 className="w-3 h-3 rounded-full"
                 style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                role="img"
+                aria-label={`Run ${index + 1} color indicator`}
               />
               <span className="text-sm text-gray-400 w-16">
                 Run {index + 1}
@@ -503,6 +510,8 @@ export function ScenarioComparison() {
                             style={{
                               backgroundColor: COLORS[index % COLORS.length],
                             }}
+                            role="img"
+                            aria-label={`${run.config_name} color indicator`}
                           />
                           {run.config_name}
                         </td>
@@ -569,7 +578,7 @@ export function ScenarioComparison() {
                 Completion Rate Comparison
               </h3>
               <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={getComparisonData()}>
+                <BarChart data={comparisonData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
                   <XAxis dataKey="shortName" stroke="#9ca3af" />
                   <YAxis stroke="#9ca3af" domain={[0, 100]} />
@@ -589,8 +598,8 @@ export function ScenarioComparison() {
                     name="Completion Rate"
                     radius={[4, 4, 0, 0]}
                   >
-                    {getComparisonData().map((entry, index) => (
-                      <rect key={`cell-${index}`} fill={entry.color} />
+                    {comparisonData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -603,7 +612,7 @@ export function ScenarioComparison() {
                 Multi-Dimensional Comparison
               </h3>
               <ResponsiveContainer width="100%" height={250}>
-                <RadarChart data={getRadarData()}>
+                <RadarChart data={radarData}>
                   <PolarGrid stroke="#4b5563" />
                   <PolarAngleAxis
                     dataKey="metric"
@@ -644,7 +653,7 @@ export function ScenarioComparison() {
                 ROI Comparison
               </h3>
               <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={getComparisonData()} layout="vertical">
+                <BarChart data={comparisonData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
                   <XAxis
                     type="number"
@@ -669,8 +678,8 @@ export function ScenarioComparison() {
                     ]}
                   />
                   <Bar dataKey="roi" name="ROI" radius={[0, 4, 4, 0]}>
-                    {getComparisonData().map((entry, index) => (
-                      <rect key={`cell-${index}`} fill={entry.color} />
+                    {comparisonData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -683,7 +692,7 @@ export function ScenarioComparison() {
                 Timing Metrics
               </h3>
               <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={getComparisonData()}>
+                <BarChart data={comparisonData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
                   <XAxis dataKey="shortName" stroke="#9ca3af" />
                   <YAxis stroke="#9ca3af" tickFormatter={(v) => `${v}h`} />
