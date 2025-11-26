@@ -59,11 +59,15 @@ export function useSimulationPlayer(
 
     const initialAmbulances = new Map<string, AmbulanceState>();
     ambulanceConfig.forEach((amb) => {
+      // Normalize transport_mode to lowercase to match filter types
+      const vehicleType = amb.transport_mode
+        ?.toLowerCase()
+        .replace("ground_", "ground_") as AmbulanceState["vehicle_type"];
       initialAmbulances.set(amb.id, {
         id: amb.id,
         position: { lat: amb.base_lat, lng: amb.base_lon },
         status: "idle",
-        vehicle_type: amb.transport_mode as AmbulanceState["vehicle_type"],
+        vehicle_type: vehicleType,
         progress: 0,
         path: [],
       });
@@ -180,10 +184,13 @@ export function useSimulationPlayer(
 
         if (ambEvents.length === 0) {
           // Ambulance is idle at base
+          const vehicleType = ambConfig.transport_mode
+            ?.toLowerCase() as AmbulanceState["vehicle_type"];
           updatedAmbulances.set(ambConfig.id, {
             id: ambConfig.id,
             position: basePosition,
             status: "idle",
+            vehicle_type: vehicleType,
             progress: 0,
             path: [],
           });
@@ -515,10 +522,15 @@ export function useSimulationPlayer(
           }
         }
 
+        // Preserve vehicle_type from config (normalized to lowercase)
+        const vehicleType = ambConfig.transport_mode
+          ?.toLowerCase() as AmbulanceState["vehicle_type"];
+
         updatedAmbulances.set(ambConfig.id, {
           id: ambConfig.id,
           position,
           status,
+          vehicle_type: vehicleType,
           progress,
           path,
           currentTransferId: lastEvent.transfer_id,
