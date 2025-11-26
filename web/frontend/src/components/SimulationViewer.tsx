@@ -6,6 +6,7 @@ import { AnimatedAmbulance } from "./AnimatedAmbulance";
 import { EventsPanel } from "./EventsPanel";
 import { ResizablePanel } from "./ResizablePanel";
 import { AmbulanceFilter, type AmbulanceType } from "./AmbulanceFilter";
+import { MapLegend } from "./MapLegend";
 import { useSimulationPlayer } from "../hooks/useSimulationPlayer";
 import type { Hospital, SimulationResults, Ambulance } from "../types";
 import { darkMapStyles } from "../constants/mapStyles";
@@ -249,6 +250,8 @@ export function SimulationViewer({
                   visibleTypes={visibleAmbulanceTypes}
                   onToggle={toggleAmbulanceType}
                 />
+
+                <MapLegend />
 
                 <MetricsDashboard metrics={metrics} currentTime={currentTime} />
 
