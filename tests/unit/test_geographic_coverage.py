@@ -19,9 +19,7 @@ from airmedsim.simulation.multi_hospital_engine import run_multi_hospital_simula
 from airmedsim.utils.config import Config
 
 
-# Montana geographic boundaries (approximate)
-MONTANA_WEST_BOUNDARY = -116.0  # Western border
-MONTANA_EAST_BOUNDARY = -104.0  # Eastern border (North Dakota/Wyoming border)
+# Montana geographic reference point
 MONTANA_CENTER_LONGITUDE = -110.0  # Approximate center of state
 
 
