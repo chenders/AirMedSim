@@ -302,12 +302,38 @@ export function useSimulationPlayer(
             const returnDestLat = returningEvent.destination_lat;
             const returnDestLng = returningEvent.destination_lng;
 
-            if (
-              returnOriginLat != null &&
-              returnOriginLng != null &&
-              returnDestLat != null &&
-              returnDestLng != null
-            ) {
+            // Determine the start point for return journey (hospital location)
+            // Try multiple sources: returning event coords, arrivedAtHospital, or dispatch destination
+            let hospitalLat: number | undefined = returnOriginLat;
+            let hospitalLng: number | undefined = returnOriginLng;
+            if (hospitalLat == null || hospitalLng == null) {
+              // Try arrivedAtHospital event coordinates
+              if (arrivedAtHospitalEvent) {
+                hospitalLat = arrivedAtHospitalEvent.destination_lat;
+                hospitalLng = arrivedAtHospitalEvent.destination_lng;
+              }
+            }
+            if (hospitalLat == null || hospitalLng == null) {
+              // Fall back to dispatch destination
+              hospitalLat = destLat;
+              hospitalLng = destLng;
+            }
+
+            // Determine the end point (base location)
+            let returnBaseLat: number | undefined = returnDestLat;
+            let returnBaseLng: number | undefined = returnDestLng;
+            if (returnBaseLat == null || returnBaseLng == null) {
+              returnBaseLat = basePosition.lat;
+              returnBaseLng = basePosition.lng;
+            }
+
+            const hasReturnCoords =
+              hospitalLat != null &&
+              hospitalLng != null &&
+              returnBaseLat != null &&
+              returnBaseLng != null;
+
+            if (hasReturnCoords) {
               // Check for route geometry in the returning event
               const routeGeom = returningEvent.route_geometry;
               if (
@@ -331,32 +357,26 @@ export function useSimulationPlayer(
                   };
                   path = coords.map(([lng, lat]) => ({ lat, lng }));
                 } else {
+                  // Linear interpolation hospital -> base
                   position = {
                     lat:
-                      returnOriginLat +
-                      (returnDestLat - returnOriginLat) * progress,
+                      hospitalLat! + (returnBaseLat! - hospitalLat!) * progress,
                     lng:
-                      returnOriginLng +
-                      (returnDestLng - returnOriginLng) * progress,
+                      hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
                   };
                 }
               } else {
                 // Linear interpolation hospital -> base
                 position = {
                   lat:
-                    returnOriginLat +
-                    (returnDestLat - returnOriginLat) * progress,
+                    hospitalLat! + (returnBaseLat! - hospitalLat!) * progress,
                   lng:
-                    returnOriginLng +
-                    (returnDestLng - returnOriginLng) * progress,
+                    hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
                 };
               }
-            } else if (hasCoords) {
-              // Fallback: interpolate from destination to base
-              position = {
-                lat: destLat! + (basePosition.lat - destLat!) * progress,
-                lng: destLng! + (basePosition.lng - destLng!) * progress,
-              };
+            } else {
+              // Ultimate fallback: stay at base (shouldn't happen with proper events)
+              position = basePosition;
             }
           } else if (completionEvent && time >= completionEvent.timestamp) {
             // PHASE 4b: Transfer complete, waiting for return (at hospital)
