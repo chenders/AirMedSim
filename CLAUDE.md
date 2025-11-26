@@ -159,6 +159,20 @@ docker compose exec backend alembic upgrade head
 - Interactive: Click markers for details, time scrubber for replay
 - WCAG 2.1 AA compliance, colorblind-friendly palettes (ColorBrewer)
 
+**UI Components** (in `web/frontend/src/components/`):
+- **AmbulanceFilter.tsx**: Collapsible filter panel to show/hide ambulance types by category
+  - Types: Air (🚁), CCT (🚑), ALS (🚑), BLS (🚐)
+  - Show All / Hide All bulk toggle buttons
+  - Props: `visibleTypes: Set<AmbulanceType>`, `onToggle: (type) => void`
+  - Tests: `AmbulanceFilter.test.tsx`
+- **MapLegend.tsx**: Collapsible legend showing map symbology
+  - Ambulance Status Colors: Idle (light blue), En Route (yellow), At Scene (green), Transporting (red), At Hospital (purple), Returning (gray)
+  - Vehicle Types: Air/CCT+ALS/BLS with icons and descriptions
+  - Hospital Markers: Acute Care (red), Critical Access (blue), Veterans (green), Other (purple)
+  - Tests: `MapLegend.test.tsx`
+- **PlaybackControls.tsx**: Compact simulation playback controls with timeline scrubber
+- **SimulationViewer.tsx**: Main simulation view integrating map, filters, legend, and playback
+
 ## PDF Report Generation
 
 **Library**: WeasyPrint for HTML-to-PDF conversion with Jinja2 templates and Matplotlib for charts
