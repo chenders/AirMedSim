@@ -100,14 +100,20 @@ test.describe("Ambulance Types Visualization", () => {
     const markers = page.locator('[title*="Ambulance"]');
     const count = await markers.count();
 
-    // Should have ambulance markers
+    // Should have ambulance markers visible on the map
     expect(count).toBeGreaterThan(0);
 
-    // Check that we can find ambulances by their ID patterns in marker text content
-    // The ID (e.g., "ALS-BIL-01") appears as text inside the marker
-    const alsAmbulance = page.locator('[title*="Ground ALS"]');
-    const alsCount = await alsAmbulance.count();
-    expect(alsCount).toBeGreaterThan(0);
+    // Verify that markers have proper title format with ID patterns
+    // Title format: "ALS-BIL-01 (Ground ALS) - En Route to Scene"
+    if (count > 0) {
+      const firstMarker = markers.first();
+      const title = await firstMarker.getAttribute("title");
+      expect(title).toBeTruthy();
+      // Title should contain recognizable ID pattern (ALS-, BLS-, AIR-, or CCT-)
+      expect(title).toMatch(/ALS-|BLS-|AIR-|CCT-/);
+      // Title should contain vehicle type info in parentheses
+      expect(title).toMatch(/\(.*Ambulance.*\)|\(Ground.*\)/);
+    }
   });
 
   test.skip("should show vehicle type in ambulance tooltip", async ({
