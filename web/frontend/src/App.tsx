@@ -108,28 +108,26 @@ function App() {
   return (
     <LoadScript googleMapsApiKey={apiKey}>
       <div className="flex flex-col h-screen bg-gray-900">
-        <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-8 py-4 shadow-lg border-b border-gray-700">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h1 className="text-2xl font-bold">
-                🚑 AirMedSim: Montana Hospital Transfer Network
-              </h1>
-            </div>
+        <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-6 py-2 shadow-lg border-b border-gray-700">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">
+              🚑 AirMedSim: Montana Hospital Transfer Network
+            </h1>
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-2 bg-gray-700/50 rounded-lg p-1">
+            <div className="flex items-center gap-1 bg-gray-700/50 rounded-lg p-1">
               <button
                 onClick={() => setActiveTab("map")}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   activeTab === "map"
                     ? "bg-primary-600 text-white"
                     : "text-gray-300 hover:text-white hover:bg-gray-600"
                 }`}
               >
-                🗺️ Map View
+                🗺️ Map
               </button>
               <button
                 onClick={() => setActiveTab("analytics")}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   activeTab === "analytics"
                     ? "bg-primary-600 text-white"
                     : "text-gray-300 hover:text-white hover:bg-gray-600"
@@ -139,7 +137,7 @@ function App() {
               </button>
               <button
                 onClick={() => setActiveTab("scenarios")}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   activeTab === "scenarios"
                     ? "bg-primary-600 text-white"
                     : "text-gray-300 hover:text-white hover:bg-gray-600"
@@ -149,62 +147,6 @@ function App() {
               </button>
             </div>
           </div>
-
-          {/* Load Simulation button - only show on map tab */}
-          {activeTab === "map" &&
-            !loading &&
-            !error &&
-            hospitals.length > 0 && (
-              <div className="flex items-center gap-4">
-                {simulationError && (
-                  <div
-                    className="px-3 py-2 bg-red-900/30 border border-red-700/50 rounded-md max-w-xs"
-                    data-testid="simulation-error"
-                  >
-                    <p className="text-sm text-red-300">{simulationError}</p>
-                  </div>
-                )}
-                <button
-                  onClick={loadSimulation}
-                  disabled={loadingSimulation}
-                  data-testid="load-simulation-button"
-                  className="px-5 py-2 bg-primary-600 text-white rounded-lg font-semibold text-sm
-                           transition-all duration-200 shadow-lg
-                           hover:shadow-xl hover:-translate-y-0.5 hover:bg-primary-500
-                           active:translate-y-0
-                           disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none
-                           flex items-center justify-center gap-2 whitespace-nowrap"
-                >
-                  {loadingSimulation ? (
-                    <>
-                      <svg
-                        className="animate-spin h-4 w-4"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      <span>Loading...</span>
-                    </>
-                  ) : (
-                    <span>▶ Run Simulation</span>
-                  )}
-                </button>
-              </div>
-            )}
         </header>
 
         <div className="flex-1 flex overflow-hidden">
@@ -247,10 +189,63 @@ function App() {
                 </div>
 
                 <div
-                  className="w-80 bg-gray-800 border-l border-gray-700 p-6 overflow-y-auto"
+                  className="w-80 bg-gray-800 border-l border-gray-700 p-4 overflow-y-auto"
                   data-testid="info-panel"
                 >
-                  <h2 className="text-xl font-bold text-gray-100 mb-4">
+                  {/* Run Simulation Button */}
+                  <div className="mb-4">
+                    {simulationError && (
+                      <div
+                        className="px-3 py-2 mb-2 bg-red-900/30 border border-red-700/50 rounded-md"
+                        data-testid="simulation-error"
+                      >
+                        <p className="text-xs text-red-300">
+                          {simulationError}
+                        </p>
+                      </div>
+                    )}
+                    <button
+                      onClick={loadSimulation}
+                      disabled={loadingSimulation}
+                      data-testid="load-simulation-button"
+                      className="w-full px-4 py-2.5 bg-primary-600 text-white rounded-lg font-semibold text-sm
+                               transition-all duration-200 shadow-lg
+                               hover:shadow-xl hover:bg-primary-500
+                               active:translate-y-0
+                               disabled:opacity-60 disabled:cursor-not-allowed
+                               flex items-center justify-center gap-2"
+                    >
+                      {loadingSimulation ? (
+                        <>
+                          <svg
+                            className="animate-spin h-4 w-4"
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                          >
+                            <circle
+                              className="opacity-25"
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                            ></circle>
+                            <path
+                              className="opacity-75"
+                              fill="currentColor"
+                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                            ></path>
+                          </svg>
+                          <span>Running...</span>
+                        </>
+                      ) : (
+                        <span>▶ Run Simulation</span>
+                      )}
+                    </button>
+                  </div>
+
+                  <h2 className="text-lg font-bold text-gray-100 mb-3">
                     Montana Hospital Network
                   </h2>
 
@@ -369,17 +364,12 @@ function App() {
                     </div>
                   </div>
 
-                  <div className="mb-6">
+                  <div className="mb-4">
                     <p className="text-sm text-gray-400">
                       <strong className="text-gray-200">
                         Click any hospital marker
                       </strong>{" "}
                       to view details
-                    </p>
-                    <p className="text-sm text-gray-500 mt-2">
-                      Use the{" "}
-                      <strong className="text-gray-300">Run Simulation</strong>{" "}
-                      button in the header to view animated transfer scenarios.
                     </p>
                   </div>
                 </div>
