@@ -23,6 +23,39 @@ Success case: Arizona Surge Line (59 min median transfer time, 84% placement rat
 - **Hybrid ABM+DES**: Use ABM for strategic decisions (dispatch policies), DES for operational flows (transport timing)
 - **Queue theory**: M/M/c model for validation (ρ = λ/(cμ), Erlang C formula)
 
+## Ambulance Lifecycle Events
+
+The simulation engine emits a complete sequence of events for each patient transfer. These events enable smooth playback animation in the frontend without teleportation.
+
+**Event Sequence (in order):**
+1. `ambulance_dispatched` - Ambulance assigned to transfer
+   - Fields: transfer_id, ambulance_id, origin_lat/lng, destination_lat/lng, route_geometry
+2. `ambulance_arrived_at_scene` - Ambulance reaches patient location
+   - Fields: transfer_id, ambulance_id
+3. `patient_loaded` - Patient loaded into ambulance
+   - Fields: transfer_id, ambulance_id
+4. `ambulance_departed_scene` - Ambulance leaves for destination
+   - Fields: transfer_id, ambulance_id, route_geometry (optional)
+5. `ambulance_arrived_at_hospital` - Ambulance reaches destination hospital
+   - Fields: transfer_id, ambulance_id, destination_lat/lng, travel_time_to_hospital
+6. `transfer_completed` - Patient handoff complete
+   - Fields: transfer_id, wait_time, total_time
+7. `ambulance_returning` - Ambulance starts return to base
+   - Fields: transfer_id, ambulance_id, origin_lat/lng (hospital), destination_lat/lng (base), route_geometry
+8. `ambulance_returned` - Ambulance back at base, ready for next dispatch
+   - Fields: transfer_id, ambulance_id, base_lat/lng, return_travel_time
+
+**Frontend State Machine:**
+The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
+- `idle` → `en_route_to_scene` → `at_scene` → `en_route_to_hospital` → `at_hospital` → `returning` → `idle`
+
+**Key Implementation Notes:**
+- All events include `transfer_id` for precise event matching in multi-transfer scenarios
+- Position is interpolated between waypoints based on elapsed time
+- Missing events are handled gracefully with coordinate fallbacks
+- Tests: `tests/unit/test_multi_hospital_engine.py::TestAmbulanceLifecycleEvents`
+- Frontend tests: `web/frontend/src/hooks/useSimulationPlayer.test.ts`
+
 ## Data Integration
 
 **Routing**: OSRM (free, runs via Docker) for turn-by-turn directions and distance/time matrices. Adjust travel times: weather multipliers (wet 1.15x, snow 1.5x, ice 2.0x), traffic patterns, time-of-day. Use Dijkstra/A* algorithms.
