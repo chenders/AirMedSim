@@ -45,14 +45,15 @@ export function PlaybackControls({
 
   return (
     <div
-      className="bg-gray-700 p-6 rounded-xl shadow-lg border border-gray-600 text-white mb-6"
+      className="bg-gray-700/50 p-3 rounded-lg border border-gray-600 text-white"
       data-testid="playback-controls"
     >
-      <div className="flex items-center justify-between mb-4 gap-4 flex-wrap md:flex-col md:items-stretch">
-        <div className="flex gap-2 md:justify-center">
+      {/* Controls row */}
+      <div className="flex items-center gap-3 mb-2">
+        <div className="flex gap-1.5">
           {!isPlaying ? (
             <button
-              className="w-12 h-12 rounded-full border-2 border-white/30 bg-white/10 text-white text-xl cursor-pointer transition-all duration-200 ease-in-out flex items-center justify-center hover:bg-white/20 hover:border-white/60 hover:scale-105 active:scale-95 bg-[rgba(76,175,80,0.3)] border-[rgba(76,175,80,0.6)] hover:bg-[rgba(76,175,80,0.5)] md:w-11 md:h-11 md:text-lg"
+              className="w-8 h-8 rounded-full border border-white/30 bg-[rgba(76,175,80,0.3)] text-white text-sm cursor-pointer transition-all duration-150 flex items-center justify-center hover:bg-[rgba(76,175,80,0.5)] hover:scale-105 active:scale-95"
               onClick={onPlay}
               title="Play simulation"
               data-testid="play-button"
@@ -61,7 +62,7 @@ export function PlaybackControls({
             </button>
           ) : (
             <button
-              className="w-12 h-12 rounded-full border-2 border-white/30 bg-white/10 text-white text-xl cursor-pointer transition-all duration-200 ease-in-out flex items-center justify-center hover:bg-white/20 hover:border-white/60 hover:scale-105 active:scale-95 bg-[rgba(255,152,0,0.3)] border-[rgba(255,152,0,0.6)] hover:bg-[rgba(255,152,0,0.5)] md:w-11 md:h-11 md:text-lg"
+              className="w-8 h-8 rounded-full border border-white/30 bg-[rgba(255,152,0,0.3)] text-white text-sm cursor-pointer transition-all duration-150 flex items-center justify-center hover:bg-[rgba(255,152,0,0.5)] hover:scale-105 active:scale-95"
               onClick={onPause}
               title="Pause simulation"
               data-testid="pause-button"
@@ -70,7 +71,7 @@ export function PlaybackControls({
             </button>
           )}
           <button
-            className="w-12 h-12 rounded-full border-2 border-white/30 bg-white/10 text-white text-xl cursor-pointer transition-all duration-200 ease-in-out flex items-center justify-center hover:bg-white/20 hover:border-white/60 hover:scale-105 active:scale-95 bg-[rgba(244,67,54,0.3)] border-[rgba(244,67,54,0.6)] hover:bg-[rgba(244,67,54,0.5)] md:w-11 md:h-11 md:text-lg"
+            className="w-8 h-8 rounded-full border border-white/30 bg-[rgba(244,67,54,0.3)] text-white text-sm cursor-pointer transition-all duration-150 flex items-center justify-center hover:bg-[rgba(244,67,54,0.5)] hover:scale-105 active:scale-95"
             onClick={onReset}
             title="Reset to start"
             data-testid="reset-button"
@@ -79,14 +80,14 @@ export function PlaybackControls({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xl font-semibold tabular-nums min-w-[180px] md:justify-center md:text-lg">
+        <div className="flex items-center gap-1 text-sm font-medium tabular-nums">
           <span className="text-white">{formatTime(currentTime)}</span>
-          <span className="text-white/60">/</span>
-          <span className="text-white/80">{formatTime(totalDuration)}</span>
+          <span className="text-white/50">/</span>
+          <span className="text-white/70">{formatTime(totalDuration)}</span>
         </div>
 
-        <div className="flex items-center gap-2 md:justify-center">
-          <label htmlFor="speed-select" className="text-sm font-medium">
+        <div className="flex items-center gap-1.5 ml-auto">
+          <label htmlFor="speed-select" className="text-xs text-gray-400">
             Speed:
           </label>
           <select
@@ -94,7 +95,7 @@ export function PlaybackControls({
             value={speed}
             onChange={handleSpeedChange}
             data-testid="speed-select"
-            className="px-4 py-2 rounded-md border-2 border-gray-500 bg-gray-600 text-white text-base font-semibold cursor-pointer transition-all duration-200 ease-in-out hover:bg-gray-500 hover:border-gray-400 focus:outline-none focus:border-gray-300 [&_option]:bg-gray-600 [&_option]:text-white"
+            className="px-2 py-1 rounded border border-gray-500 bg-gray-600 text-white text-xs font-medium cursor-pointer hover:bg-gray-500 focus:outline-none focus:border-gray-400 [&_option]:bg-gray-600"
           >
             <option value="0.5">0.5x</option>
             <option value="1">1x</option>
@@ -106,8 +107,9 @@ export function PlaybackControls({
         </div>
       </div>
 
+      {/* Timeline */}
       <div
-        className="relative h-2 bg-white/20 rounded overflow-hidden"
+        className="relative h-1.5 bg-white/20 rounded overflow-hidden"
         data-testid="timeline"
       >
         <input
@@ -118,7 +120,7 @@ export function PlaybackControls({
           value={currentTime}
           onChange={handleSeek}
           data-testid="timeline-slider"
-          className="absolute left-0 top-0 w-full h-full opacity-0 cursor-pointer z-10 hover:opacity-50"
+          className="absolute left-0 top-0 w-full h-full opacity-0 cursor-pointer z-10"
           title={`Seek to ${formatTime(currentTime)}`}
         />
         <div
