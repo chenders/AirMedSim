@@ -30,18 +30,21 @@ The simulation engine emits a complete sequence of events for each patient trans
 **Event Sequence (in order):**
 1. `ambulance_dispatched` - Ambulance assigned to transfer
    - Fields: transfer_id, ambulance_id, origin_lat/lng, destination_lat/lng, route_geometry
+   - **route_geometry**: Base → Scene (for `en_route_to_scene` animation)
 2. `ambulance_arrived_at_scene` - Ambulance reaches patient location
    - Fields: transfer_id, ambulance_id
 3. `patient_loaded` - Patient loaded into ambulance
    - Fields: transfer_id, ambulance_id
 4. `ambulance_departed_scene` - Ambulance leaves for destination
    - Fields: transfer_id, ambulance_id, route_geometry (optional)
+   - **route_geometry**: Scene → Hospital (for `en_route_to_hospital` animation)
 5. `ambulance_arrived_at_hospital` - Ambulance reaches destination hospital
    - Fields: transfer_id, ambulance_id, destination_lat/lng, travel_time_to_hospital
 6. `transfer_completed` - Patient handoff complete
    - Fields: transfer_id, wait_time, total_time
 7. `ambulance_returning` - Ambulance starts return to base
    - Fields: transfer_id, ambulance_id, origin_lat/lng (hospital), destination_lat/lng (base), route_geometry
+   - **route_geometry**: Hospital → Base (for `returning` animation)
 8. `ambulance_returned` - Ambulance back at base, ready for next dispatch
    - Fields: transfer_id, ambulance_id, base_lat/lng, return_travel_time
 
