@@ -80,7 +80,7 @@ export function PlaybackControls({
           </button>
         </div>
 
-        <div className="flex items-center gap-1 text-sm font-medium tabular-nums">
+        <div className="flex items-center gap-1 text-sm font-medium tabular-nums whitespace-nowrap">
           <span className="text-white">{formatTime(currentTime)}</span>
           <span className="text-white/50">/</span>
           <span className="text-white/70">{formatTime(totalDuration)}</span>
