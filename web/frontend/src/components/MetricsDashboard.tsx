@@ -15,16 +15,18 @@ function CompactMetric({
   value,
   label,
   colorClass,
+  testId,
 }: {
   icon: string;
   value: string | number;
   label: string;
   colorClass: string;
+  testId: string;
 }) {
   return (
     <div
       className={`flex-1 ${colorClass} rounded px-2 py-1.5 border text-white min-w-0`}
-      data-testid={`metric-${label.toLowerCase().replace(/\s+/g, "-")}`}
+      data-testid={testId}
     >
       <div className="flex items-center gap-1.5">
         <span className="text-sm flex-shrink-0">{icon}</span>
@@ -110,24 +112,28 @@ export function MetricsDashboard({
           value={metrics.activeTransfers}
           label="Active"
           colorClass="bg-primary-600/80 border-primary-500/50"
+          testId="metric-active-transfers"
         />
         <CompactMetric
           icon="✓"
           value={metrics.completedTransfers}
           label="Done"
           colorClass="bg-green-600/80 border-green-500/50"
+          testId="metric-completed"
         />
         <CompactMetric
           icon="⏱"
           value={formatDuration(metrics.averageWaitTime)}
           label="Wait"
           colorClass="bg-yellow-600/80 border-yellow-500/50"
+          testId="metric-wait-time"
         />
         <CompactMetric
           icon="🚑"
           value={formatDuration(metrics.averageTransportTime)}
           label="Transport"
           colorClass="bg-cyan-600/80 border-cyan-500/50"
+          testId="metric-transport-time"
         />
       </div>
 

@@ -58,32 +58,32 @@ describe("MetricsDashboard", () => {
     const metrics = createMockMetrics({ activeTransfers: 8 });
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
-    expect(screen.getByTestId("metric-active")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-active")).toHaveTextContent("8");
+    expect(screen.getByTestId("metric-active-transfers")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-active-transfers")).toHaveTextContent("8");
   });
 
   it("displays completed transfers count", () => {
     const metrics = createMockMetrics({ completedTransfers: 42 });
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
-    expect(screen.getByTestId("metric-done")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-done")).toHaveTextContent("42");
+    expect(screen.getByTestId("metric-completed")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-completed")).toHaveTextContent("42");
   });
 
   it("displays formatted wait time", () => {
     const metrics = createMockMetrics({ averageWaitTime: 0.5 }); // 30 minutes
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
-    expect(screen.getByTestId("metric-wait")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-wait")).toHaveTextContent("30m");
+    expect(screen.getByTestId("metric-wait-time")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-wait-time")).toHaveTextContent("30m");
   });
 
   it("displays formatted transport time", () => {
     const metrics = createMockMetrics({ averageTransportTime: 1.5 }); // 1h 30m
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
-    expect(screen.getByTestId("metric-transport")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-transport")).toHaveTextContent("1h 30m");
+    expect(screen.getByTestId("metric-transport-time")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-transport-time")).toHaveTextContent("1h 30m");
   });
 
   it("displays metrics grid with all 4 metrics", () => {
@@ -91,10 +91,10 @@ describe("MetricsDashboard", () => {
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
     expect(screen.getByTestId("metrics-grid")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-active")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-done")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-wait")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-transport")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-active-transfers")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-completed")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-wait-time")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-transport-time")).toBeInTheDocument();
   });
 
   it("displays sparklines when time series data is available", () => {
@@ -157,8 +157,8 @@ describe("MetricsDashboard", () => {
     });
     render(<MetricsDashboard metrics={metrics} currentTime={0} />);
 
-    expect(screen.getByTestId("metric-active")).toHaveTextContent("0");
-    expect(screen.getByTestId("metric-done")).toHaveTextContent("0");
+    expect(screen.getByTestId("metric-active-transfers")).toHaveTextContent("0");
+    expect(screen.getByTestId("metric-completed")).toHaveTextContent("0");
     expect(screen.getByTestId("current-time")).toHaveTextContent("Time: 0h");
   });
 });
