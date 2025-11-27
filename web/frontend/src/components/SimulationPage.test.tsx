@@ -183,7 +183,9 @@ describe("SimulationPage", () => {
     });
 
     // Should show Go Home button
-    expect(screen.getByRole("button", { name: /Go Home/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Go Home/i }),
+    ).toBeInTheDocument();
   });
 
   it("shows error when simulation not found (404)", async () => {
@@ -194,7 +196,9 @@ describe("SimulationPage", () => {
     renderWithRouter("999");
 
     await waitFor(() => {
-      expect(screen.getByText(/Failed to load simulation/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Failed to load simulation/i),
+      ).toBeInTheDocument();
     });
   });
 

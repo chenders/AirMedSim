@@ -184,8 +184,8 @@ export function useSimulationPlayer(
 
         if (ambEvents.length === 0) {
           // Ambulance is idle at base
-          const vehicleType = ambConfig.transport_mode
-            ?.toLowerCase() as AmbulanceState["vehicle_type"];
+          const vehicleType =
+            ambConfig.transport_mode?.toLowerCase() as AmbulanceState["vehicle_type"];
           updatedAmbulances.set(ambConfig.id, {
             id: ambConfig.id,
             position: basePosition,
@@ -523,8 +523,8 @@ export function useSimulationPlayer(
         }
 
         // Preserve vehicle_type from config (normalized to lowercase)
-        const vehicleType = ambConfig.transport_mode
-          ?.toLowerCase() as AmbulanceState["vehicle_type"];
+        const vehicleType =
+          ambConfig.transport_mode?.toLowerCase() as AmbulanceState["vehicle_type"];
 
         updatedAmbulances.set(ambConfig.id, {
           id: ambConfig.id,

@@ -594,7 +594,12 @@ describe("useSimulationPlayer hook", () => {
   describe("Vehicle type handling", () => {
     it("should normalize uppercase GROUND_ALS to lowercase ground_als", () => {
       const alsAmbulance = [
-        createAmbulanceConfig("AMB001", basePosition.lat, basePosition.lng, "GROUND_ALS"),
+        createAmbulanceConfig(
+          "AMB001",
+          basePosition.lat,
+          basePosition.lng,
+          "GROUND_ALS",
+        ),
       ];
       const events = createTransferEventsWithoutRoutes(
         "transfer-001",
@@ -616,7 +621,12 @@ describe("useSimulationPlayer hook", () => {
 
     it("should normalize uppercase AIR to lowercase air", () => {
       const airAmbulance = [
-        createAmbulanceConfig("AIR001", basePosition.lat, basePosition.lng, "AIR"),
+        createAmbulanceConfig(
+          "AIR001",
+          basePosition.lat,
+          basePosition.lng,
+          "AIR",
+        ),
       ];
       const events = createTransferEventsWithoutRoutes(
         "transfer-001",
@@ -638,7 +648,12 @@ describe("useSimulationPlayer hook", () => {
 
     it("should normalize uppercase GROUND_BLS to lowercase ground_bls", () => {
       const blsAmbulance = [
-        createAmbulanceConfig("BLS001", basePosition.lat, basePosition.lng, "GROUND_BLS"),
+        createAmbulanceConfig(
+          "BLS001",
+          basePosition.lat,
+          basePosition.lng,
+          "GROUND_BLS",
+        ),
       ];
       const events = createTransferEventsWithoutRoutes(
         "transfer-001",
@@ -660,7 +675,12 @@ describe("useSimulationPlayer hook", () => {
 
     it("should normalize uppercase GROUND_CCT to lowercase ground_cct", () => {
       const cctAmbulance = [
-        createAmbulanceConfig("CCT001", basePosition.lat, basePosition.lng, "GROUND_CCT"),
+        createAmbulanceConfig(
+          "CCT001",
+          basePosition.lat,
+          basePosition.lng,
+          "GROUND_CCT",
+        ),
       ];
       const events = createTransferEventsWithoutRoutes(
         "transfer-001",
@@ -682,7 +702,12 @@ describe("useSimulationPlayer hook", () => {
 
     it("should preserve vehicle_type after seeking", () => {
       const airAmbulance = [
-        createAmbulanceConfig("AIR001", basePosition.lat, basePosition.lng, "AIR"),
+        createAmbulanceConfig(
+          "AIR001",
+          basePosition.lat,
+          basePosition.lng,
+          "AIR",
+        ),
       ];
       const events = createTransferEventsWithoutRoutes(
         "transfer-001",
@@ -722,10 +747,30 @@ describe("useSimulationPlayer hook", () => {
 
     it("should handle mixed fleet with different vehicle types", () => {
       const mixedFleet = [
-        createAmbulanceConfig("AIR001", basePosition.lat, basePosition.lng, "AIR"),
-        createAmbulanceConfig("ALS001", basePosition.lat + 0.1, basePosition.lng, "GROUND_ALS"),
-        createAmbulanceConfig("BLS001", basePosition.lat + 0.2, basePosition.lng, "GROUND_BLS"),
-        createAmbulanceConfig("CCT001", basePosition.lat + 0.3, basePosition.lng, "GROUND_CCT"),
+        createAmbulanceConfig(
+          "AIR001",
+          basePosition.lat,
+          basePosition.lng,
+          "AIR",
+        ),
+        createAmbulanceConfig(
+          "ALS001",
+          basePosition.lat + 0.1,
+          basePosition.lng,
+          "GROUND_ALS",
+        ),
+        createAmbulanceConfig(
+          "BLS001",
+          basePosition.lat + 0.2,
+          basePosition.lng,
+          "GROUND_BLS",
+        ),
+        createAmbulanceConfig(
+          "CCT001",
+          basePosition.lat + 0.3,
+          basePosition.lng,
+          "GROUND_CCT",
+        ),
       ];
       const simulationResults = createSimulationResults([]);
 
@@ -734,9 +779,15 @@ describe("useSimulationPlayer hook", () => {
       );
 
       expect(result.current.ambulances.get("AIR001")?.vehicle_type).toBe("air");
-      expect(result.current.ambulances.get("ALS001")?.vehicle_type).toBe("ground_als");
-      expect(result.current.ambulances.get("BLS001")?.vehicle_type).toBe("ground_bls");
-      expect(result.current.ambulances.get("CCT001")?.vehicle_type).toBe("ground_cct");
+      expect(result.current.ambulances.get("ALS001")?.vehicle_type).toBe(
+        "ground_als",
+      );
+      expect(result.current.ambulances.get("BLS001")?.vehicle_type).toBe(
+        "ground_bls",
+      );
+      expect(result.current.ambulances.get("CCT001")?.vehicle_type).toBe(
+        "ground_cct",
+      );
     });
   });
 });
