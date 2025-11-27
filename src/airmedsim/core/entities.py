@@ -25,7 +25,12 @@ class TransportMode(Enum):
     GROUND_BLS = "ground_bls"  # Basic Life Support
     GROUND_ALS = "ground_als"  # Advanced Life Support
     GROUND_CCT = "ground_cct"  # Critical Care Transport
-    AIR = "air"  # Helicopter
+    AIR = "air"  # Helicopter (rotor-wing)
+    AIR_FIXED_WING = "air_fixed_wing"  # Fixed-wing aircraft (e.g., King Air)
+
+    def is_air_transport(self) -> bool:
+        """Check if this transport mode is an aircraft (helicopter or fixed-wing)."""
+        return self in (TransportMode.AIR, TransportMode.AIR_FIXED_WING)
 
 
 class TransferState(Enum):

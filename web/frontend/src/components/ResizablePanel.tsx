@@ -105,6 +105,7 @@ export function ResizablePanel({
 
       {/* Resize handle */}
       <div
+        data-testid="resizable-panel-handle"
         className={`w-1 h-full cursor-col-resize hover:bg-primary-500 transition-colors relative ${
           isDragging ? "bg-primary-500" : "bg-gray-600"
         }`}
@@ -116,6 +117,8 @@ export function ResizablePanel({
 
       {/* Right panel (controls/metrics) - fixed width */}
       <div
+        data-testid="resizable-panel-right"
+        data-width={rightWidth}
         style={{ width: `${rightWidth}px` }}
         className="flex-shrink-0 h-full"
       >

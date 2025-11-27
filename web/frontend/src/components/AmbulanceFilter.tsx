@@ -1,0 +1,87 @@
+import { useState } from "react";
+
+export type AmbulanceType =
+  | "ground_bls"
+  | "ground_als"
+  | "ground_cct"
+  | "air"
+  | "air_fixed_wing";
+
+interface AmbulanceFilterProps {
+  visibleTypes: Set<AmbulanceType>;
+  onToggle: (type: AmbulanceType) => void;
+}
+
+const AMBULANCE_TYPES: { type: AmbulanceType; label: string; icon: string }[] =
+  [
+    { type: "air", label: "Helicopter", icon: "🚁" },
+    { type: "air_fixed_wing", label: "Fixed Wing", icon: "✈️" },
+    { type: "ground_cct", label: "CCT", icon: "🚑" },
+    { type: "ground_als", label: "ALS", icon: "🚑" },
+    { type: "ground_bls", label: "BLS", icon: "🚐" },
+  ];
+
+/**
+ * AmbulanceFilter allows users to show/hide different ambulance types on the map
+ */
+export function AmbulanceFilter({
+  visibleTypes,
+  onToggle,
+}: AmbulanceFilterProps) {
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  return (
+    <div className="bg-gray-700/50 rounded-lg p-3 border border-gray-600">
+      <button
+        className="flex items-center justify-between w-full text-left text-sm font-medium text-gray-200 hover:text-white"
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <span>🚑 Ambulance Filters</span>
+        <span className="text-gray-400">{isExpanded ? "▼" : "▶"}</span>
+      </button>
+
+      {isExpanded && (
+        <div className="mt-3 space-y-2">
+          {AMBULANCE_TYPES.map(({ type, label, icon }) => (
+            <label
+              key={type}
+              className="flex items-center gap-2 cursor-pointer text-sm text-gray-300 hover:text-white"
+            >
+              <input
+                type="checkbox"
+                checked={visibleTypes.has(type)}
+                onChange={() => onToggle(type)}
+                className="w-4 h-4 rounded border-gray-500 bg-gray-600 text-blue-500 focus:ring-blue-500 focus:ring-offset-gray-800"
+              />
+              <span>{icon}</span>
+              <span>{label}</span>
+            </label>
+          ))}
+          <div className="pt-2 border-t border-gray-600 flex gap-2">
+            <button
+              className="text-xs text-blue-400 hover:text-blue-300"
+              onClick={() =>
+                AMBULANCE_TYPES.forEach(({ type }) => {
+                  if (!visibleTypes.has(type)) onToggle(type);
+                })
+              }
+            >
+              Show All
+            </button>
+            <span className="text-gray-500">|</span>
+            <button
+              className="text-xs text-blue-400 hover:text-blue-300"
+              onClick={() =>
+                AMBULANCE_TYPES.forEach(({ type }) => {
+                  if (visibleTypes.has(type)) onToggle(type);
+                })
+              }
+            >
+              Hide All
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

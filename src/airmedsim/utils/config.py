@@ -27,6 +27,12 @@ class FeaturesConfig:
     # Weather integration (NOAA API)
     weather_enabled: bool = False
 
+    # Air ambulance weather restrictions (icing, visibility, ceiling, wind)
+    # When False, air ambulances can operate in any weather
+    # When True, air ambulances are restricted by VFR weather minimums
+    # Note: Ground travel time multipliers still apply when weather_enabled=True
+    air_weather_restrictions_enabled: bool = False
+
     # OSRM routing for realistic road networks
     # When False, uses straight-line (haversine) distance with multiplier
     osrm_enabled: bool = False
@@ -130,6 +136,9 @@ class Config:
         features_dict = self._raw_config.get("features", {})
         self.features = FeaturesConfig(
             weather_enabled=features_dict.get("weather_enabled", False),
+            air_weather_restrictions_enabled=features_dict.get(
+                "air_weather_restrictions_enabled", False
+            ),
             osrm_enabled=features_dict.get("osrm_enabled", False),
             traffic_enabled=features_dict.get("traffic_enabled", False),
             crew_scheduling_enabled=features_dict.get("crew_scheduling_enabled", False),

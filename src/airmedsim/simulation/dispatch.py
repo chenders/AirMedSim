@@ -84,26 +84,31 @@ class ClosestAvailableDispatch:
         Returns:
             True if ambulance can complete the route, False otherwise
         """
-        from airmedsim.core.entities import TransportMode
-
         # Ground ambulances have unlimited range
-        if ambulance.transport_mode != TransportMode.AIR:
+        if not ambulance.transport_mode.is_air_transport():
             return True
 
-        # Air ambulances must check range
+        # Air ambulances (helicopter or fixed-wing) must check range
         if ambulance.max_range_miles is None:
             # No range specified, assume unlimited
             return True
 
         # Calculate total distance: base -> origin -> destination -> base
+        # Air ambulances fly direct (haversine), not road routes
         route_to_origin = routing.get_route(
-            ambulance.current_location, origin, speed_mph=ambulance.speed_mph
+            ambulance.current_location,
+            origin,
+            speed_mph=ambulance.speed_mph,
+            is_air_transport=True,
         )
         route_transport = routing.get_route(
-            origin, destination, speed_mph=ambulance.speed_mph
+            origin, destination, speed_mph=ambulance.speed_mph, is_air_transport=True
         )
         route_return = routing.get_route(
-            destination, ambulance.base_location, speed_mph=ambulance.speed_mph
+            destination,
+            ambulance.base_location,
+            speed_mph=ambulance.speed_mph,
+            is_air_transport=True,
         )
 
         total_distance_km = (
@@ -143,8 +148,8 @@ class ClosestAvailableDispatch:
         """
         from airmedsim.core.entities import TransportMode, Priority
 
-        # Air ambulances can handle all patient types
-        if ambulance.transport_mode == TransportMode.AIR:
+        # Air ambulances (helicopter or fixed-wing) can handle all patient types
+        if ambulance.transport_mode.is_air_transport():
             return True
 
         # Critical Care Transport can handle all ground patients
@@ -224,7 +229,10 @@ class ClosestAvailableDispatch:
 
         for ambulance in candidates:
             route = routing.get_route(
-                ambulance.current_location, origin, speed_mph=ambulance.speed_mph
+                ambulance.current_location,
+                origin,
+                speed_mph=ambulance.speed_mph,
+                is_air_transport=ambulance.transport_mode.is_air_transport(),
             )
 
             if route.distance_km < best_distance:
