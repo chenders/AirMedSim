@@ -56,6 +56,9 @@ export interface SimulationEvent {
 }
 
 export interface SimulationResults {
+  run_id?: number;
+  config_name?: string;
+  dispatch_strategy?: string;
   summary: {
     total_requests: number;
     completed: number;
@@ -71,6 +74,20 @@ export interface SimulationResults {
     total_time?: number;
     state: string;
   }>;
+}
+
+/**
+ * Complete simulation data for shareable URLs
+ */
+export interface SavedSimulation {
+  run_id: number;
+  config_name: string;
+  dispatch_strategy: string;
+  created_at: string;
+  summary: SimulationResults["summary"];
+  events: SimulationEvent[];
+  transfers: SimulationResults["transfers"];
+  config: SimulationConfig;
 }
 
 export interface Ambulance {
@@ -126,7 +143,12 @@ export interface AmbulanceState {
     | "en_route_to_hospital"
     | "at_hospital"
     | "returning";
-  vehicle_type?: "ground_bls" | "ground_als" | "ground_cct" | "air";
+  vehicle_type?:
+    | "ground_bls"
+    | "ground_als"
+    | "ground_cct"
+    | "air"
+    | "air_fixed_wing";
   currentTransferId?: string;
   path?: Position[];
   progress: number; // 0-1 for current segment

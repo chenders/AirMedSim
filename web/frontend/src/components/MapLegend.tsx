@@ -28,7 +28,8 @@ export function MapLegend() {
   ];
 
   const vehicleTypes = [
-    { icon: "🚁", label: "Air", description: "Helicopter (150 mph)" },
+    { icon: "🚁", label: "Helicopter", description: "Rotor-wing (135 mph)" },
+    { icon: "✈️", label: "Fixed Wing", description: "King Air (280 mph)" },
     { icon: "🚑", label: "CCT/ALS", description: "Critical Care / Advanced" },
     { icon: "🚐", label: "BLS", description: "Basic Life Support" },
   ];

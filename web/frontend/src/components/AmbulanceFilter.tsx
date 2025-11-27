@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-export type AmbulanceType = "ground_bls" | "ground_als" | "ground_cct" | "air";
+export type AmbulanceType =
+  | "ground_bls"
+  | "ground_als"
+  | "ground_cct"
+  | "air"
+  | "air_fixed_wing";
 
 interface AmbulanceFilterProps {
   visibleTypes: Set<AmbulanceType>;
@@ -9,7 +14,8 @@ interface AmbulanceFilterProps {
 
 const AMBULANCE_TYPES: { type: AmbulanceType; label: string; icon: string }[] =
   [
-    { type: "air", label: "Air", icon: "🚁" },
+    { type: "air", label: "Helicopter", icon: "🚁" },
+    { type: "air_fixed_wing", label: "Fixed Wing", icon: "✈️" },
     { type: "ground_cct", label: "CCT", icon: "🚑" },
     { type: "ground_als", label: "ALS", icon: "🚑" },
     { type: "ground_bls", label: "BLS", icon: "🚐" },

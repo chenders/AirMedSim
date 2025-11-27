@@ -471,6 +471,90 @@ async def get_result(run_id: int, include_events: bool = False):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/api/simulation/{run_id}")
+async def get_simulation(run_id: int):
+    """
+    Get complete simulation data for playback by run ID.
+
+    Returns all data needed for the simulation viewer:
+    - Simulation results with events
+    - Configuration (ambulances, hospitals, transfer origins)
+
+    This endpoint is designed for shareable simulation URLs.
+
+    Args:
+        run_id: Simulation run ID
+    """
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        # Get simulation results
+        results = await db.get_simulation_results(run_id=run_id)
+        if not results:
+            raise HTTPException(
+                status_code=404, detail=f"Simulation {run_id} not found"
+            )
+
+        result = results[0]
+        # The database returns "results" not "results_json"
+        results_data = result.get("results", {})
+        config_name = result.get("config_name", "unknown")
+
+        # Get the config used for this simulation
+        # Try database first, then fall back to YAML file
+        config = await db.get_simulation_config(config_name)
+        config_data = config.get("config_json", {}) if config else {}
+
+        # If no ambulances in database config, try YAML file
+        if not config_data.get("ambulances"):
+            config_path = (
+                Path(__file__).parent.parent.parent / "config" / f"{config_name}.yaml"
+            )
+            if config_path.exists():
+                logger.info(f"Loading config from YAML file: {config_name}")
+                yaml_config = load_config(config_path)
+                config_data = {
+                    "simulation": {
+                        "duration_hours": yaml_config.simulation.duration_hours,
+                        "warm_up_hours": yaml_config.simulation.warm_up_hours,
+                        "replications": yaml_config.simulation.replications,
+                        "random_seed": yaml_config.simulation.random_seed,
+                    },
+                    "hospitals": yaml_config.hospitals,
+                    "ambulances": yaml_config.ambulances,
+                    "transfer_origins": getattr(yaml_config, "transfer_origins", []),
+                }
+
+        # Build complete response for simulation viewer
+        response = {
+            "run_id": run_id,
+            "config_name": config_name,
+            "dispatch_strategy": result.get("dispatch_strategy"),
+            "created_at": result.get("completed_at") or result.get("started_at") or "",
+            # Simulation results
+            "summary": results_data.get("summary", {}),
+            "events": results_data.get("events", []),
+            "transfers": results_data.get("transfers", []),
+            # Configuration for ambulances and hospitals
+            "config": {
+                "simulation": config_data.get("simulation", {}),
+                "hospitals": config_data.get("hospitals", []),
+                "ambulances": config_data.get("ambulances", []),
+                "transfer_origins": config_data.get("transfer_origins", []),
+            },
+        }
+
+        logger.info(f"Retrieved simulation {run_id} for playback")
+        return JSONResponse(content=response)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to get simulation {run_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/results/{run_id}/events")
 async def get_result_events(run_id: int, event_type: str | None = None):
     """

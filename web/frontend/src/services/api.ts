@@ -7,6 +7,7 @@ import type {
   Hospital,
   SimulationResults,
   SimulationConfig,
+  SavedSimulation,
   CostParameters,
   CostAnalysisResult,
   PolicyComparison,
@@ -63,6 +64,14 @@ export const apiClient = {
    */
   async getResults(filename: string): Promise<SimulationResults> {
     const response = await api.get(`/api/results/${filename}`);
+    return response.data;
+  },
+
+  /**
+   * Get complete simulation data by run ID (for shareable URLs)
+   */
+  async getSimulation(runId: number): Promise<SavedSimulation> {
+    const response = await api.get(`/api/simulation/${runId}`);
     return response.data;
   },
 

@@ -108,24 +108,44 @@ resources:
     base_lat: 47.4906909
     base_lon: -111.2617623
     speed_mph: 50.0
+  # Air ambulances based on H125 (AStar AS350) specifications from REACH Air Medical
+  # H125: Cruising speed ~135 mph, max one-way range ~345 miles
+  # Round-trip mission range: ~300-350 miles with fuel reserves
+  # Source: https://www.reachair.com/about/our-fleet
   - id: AIR-BIL-01
     transport_mode: AIR
     base_lat: 45.789606
     base_lon: -108.5136577
-    speed_mph: 150.0
-    max_range_miles: 200.0
+    speed_mph: 135.0  # H125 cruising speed
+    max_range_miles: 350.0  # Round-trip mission range with safety margin
   - id: AIR-GF-01
     transport_mode: AIR
     base_lat: 47.4906909
     base_lon: -111.2617623
-    speed_mph: 150.0
-    max_range_miles: 200.0
+    speed_mph: 135.0  # H125 cruising speed
+    max_range_miles: 350.0  # Round-trip mission range with safety margin
   - id: AIR-MIS-01
     transport_mode: AIR
     base_lat: 46.8751479
     base_lon: -114.0002654
-    speed_mph: 150.0
-    max_range_miles: 200.0
+    speed_mph: 135.0  # H125 cruising speed
+    max_range_miles: 350.0  # Round-trip mission range with safety margin
+  # Fixed-wing air ambulances based on King Air specifications from REACH Air Medical
+  # King Air: Speed up to 310 mph, range ~900 miles round trip
+  # Used for longer distance transfers requiring fast transport
+  # Source: https://www.reachair.com/about/our-fleet
+  - id: FW-BIL-01
+    transport_mode: AIR_FIXED_WING
+    base_lat: 45.8077485  # Billings Logan International Airport
+    base_lon: -108.5428895
+    speed_mph: 280.0  # King Air cruising speed (conservative)
+    max_range_miles: 800.0  # Round-trip mission range with safety margin
+  - id: FW-GF-01
+    transport_mode: AIR_FIXED_WING
+    base_lat: 47.4819999  # Great Falls International Airport
+    base_lon: -111.3707025
+    speed_mph: 280.0  # King Air cruising speed (conservative)
+    max_range_miles: 800.0  # Round-trip mission range with safety margin
   hospitals:
   - id: '270004'
     name: BILLINGS CLINIC

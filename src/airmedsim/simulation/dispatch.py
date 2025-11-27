@@ -15,7 +15,6 @@ from airmedsim.core.entities import (
     TransferRequest,
     Patient,
     Location,
-    TransportMode,
 )
 from airmedsim.utils.routing import RoutingService
 
@@ -86,10 +85,10 @@ class ClosestAvailableDispatch:
             True if ambulance can complete the route, False otherwise
         """
         # Ground ambulances have unlimited range
-        if ambulance.transport_mode != TransportMode.AIR:
+        if not ambulance.transport_mode.is_air_transport():
             return True
 
-        # Air ambulances must check range
+        # Air ambulances (helicopter or fixed-wing) must check range
         if ambulance.max_range_miles is None:
             # No range specified, assume unlimited
             return True
@@ -149,8 +148,8 @@ class ClosestAvailableDispatch:
         """
         from airmedsim.core.entities import TransportMode, Priority
 
-        # Air ambulances can handle all patient types
-        if ambulance.transport_mode == TransportMode.AIR:
+        # Air ambulances (helicopter or fixed-wing) can handle all patient types
+        if ambulance.transport_mode.is_air_transport():
             return True
 
         # Critical Care Transport can handle all ground patients
@@ -233,7 +232,7 @@ class ClosestAvailableDispatch:
                 ambulance.current_location,
                 origin,
                 speed_mph=ambulance.speed_mph,
-                is_air_transport=ambulance.transport_mode == TransportMode.AIR,
+                is_air_transport=ambulance.transport_mode.is_air_transport(),
             )
 
             if route.distance_km < best_distance:

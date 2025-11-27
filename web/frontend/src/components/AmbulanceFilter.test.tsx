@@ -8,13 +8,15 @@ describe("AmbulanceFilter", () => {
     "ground_als",
     "ground_cct",
     "air",
+    "air_fixed_wing",
   ]);
 
   it("renders all ambulance type checkboxes", () => {
     const onToggle = vi.fn();
     render(<AmbulanceFilter visibleTypes={allTypes} onToggle={onToggle} />);
 
-    expect(screen.getByText("Air")).toBeInTheDocument();
+    expect(screen.getByText("Helicopter")).toBeInTheDocument();
+    expect(screen.getByText("Fixed Wing")).toBeInTheDocument();
     expect(screen.getByText("CCT")).toBeInTheDocument();
     expect(screen.getByText("ALS")).toBeInTheDocument();
     expect(screen.getByText("BLS")).toBeInTheDocument();
@@ -45,7 +47,7 @@ describe("AmbulanceFilter", () => {
     const onToggle = vi.fn();
     render(<AmbulanceFilter visibleTypes={allTypes} onToggle={onToggle} />);
 
-    // Find and click the Air checkbox (first one)
+    // Find and click the Helicopter checkbox (first one)
     const checkboxes = screen.getAllByRole("checkbox");
     fireEvent.click(checkboxes[0]);
 
@@ -74,10 +76,11 @@ describe("AmbulanceFilter", () => {
     fireEvent.click(screen.getByText("Show All"));
 
     // Should be called for each type that's not currently visible
+    expect(onToggle).toHaveBeenCalledWith("air_fixed_wing");
     expect(onToggle).toHaveBeenCalledWith("ground_cct");
     expect(onToggle).toHaveBeenCalledWith("ground_als");
     expect(onToggle).toHaveBeenCalledWith("ground_bls");
-    expect(onToggle).toHaveBeenCalledTimes(3);
+    expect(onToggle).toHaveBeenCalledTimes(4);
   });
 
   it("calls onToggle for each visible type when Hide All is clicked", () => {
@@ -88,10 +91,11 @@ describe("AmbulanceFilter", () => {
 
     // Should be called for each visible type
     expect(onToggle).toHaveBeenCalledWith("air");
+    expect(onToggle).toHaveBeenCalledWith("air_fixed_wing");
     expect(onToggle).toHaveBeenCalledWith("ground_cct");
     expect(onToggle).toHaveBeenCalledWith("ground_als");
     expect(onToggle).toHaveBeenCalledWith("ground_bls");
-    expect(onToggle).toHaveBeenCalledTimes(4);
+    expect(onToggle).toHaveBeenCalledTimes(5);
   });
 
   it("can collapse and expand the filter section", () => {
@@ -99,7 +103,7 @@ describe("AmbulanceFilter", () => {
     render(<AmbulanceFilter visibleTypes={allTypes} onToggle={onToggle} />);
 
     // Initially expanded - checkboxes should be visible
-    expect(screen.getByText("Air")).toBeInTheDocument();
+    expect(screen.getByText("Helicopter")).toBeInTheDocument();
 
     // Click to collapse
     fireEvent.click(screen.getByText("🚑 Ambulance Filters"));
@@ -114,7 +118,8 @@ describe("AmbulanceFilter", () => {
     render(<AmbulanceFilter visibleTypes={allTypes} onToggle={onToggle} />);
 
     // Check for emoji icons
-    expect(screen.getByText("🚁")).toBeInTheDocument(); // Air
+    expect(screen.getByText("🚁")).toBeInTheDocument(); // Helicopter
+    expect(screen.getByText("✈️")).toBeInTheDocument(); // Fixed Wing
     expect(screen.getAllByText("🚑")).toHaveLength(2); // CCT and ALS
     expect(screen.getByText("🚐")).toBeInTheDocument(); // BLS
   });

@@ -1,5 +1,6 @@
 import { GoogleMap, MarkerF, InfoWindow } from "@react-google-maps/api";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
 import { AnimatedAmbulance } from "./AnimatedAmbulance";
@@ -15,7 +16,6 @@ interface SimulationViewerProps {
   results: SimulationResults;
   hospitals: Hospital[];
   ambulances: Ambulance[];
-  onClose?: () => void;
 }
 
 const MONTANA_CENTER = { lat: 46.8797, lng: -110.3626 };
@@ -73,7 +73,6 @@ export function SimulationViewer({
   results,
   hospitals,
   ambulances,
-  onClose,
 }: SimulationViewerProps) {
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
     null,
@@ -82,7 +81,15 @@ export function SimulationViewer({
   // Ambulance type filter state - all types visible by default
   const [visibleAmbulanceTypes, setVisibleAmbulanceTypes] = useState<
     Set<AmbulanceType>
-  >(new Set(["ground_bls", "ground_als", "ground_cct", "air"]));
+  >(
+    new Set([
+      "ground_bls",
+      "ground_als",
+      "ground_cct",
+      "air",
+      "air_fixed_wing",
+    ]),
+  );
 
   const toggleAmbulanceType = (type: AmbulanceType) => {
     setVisibleAmbulanceTypes((prev) => {
@@ -116,32 +123,26 @@ export function SimulationViewer({
       className="relative w-full h-screen flex flex-col bg-gray-900"
       data-testid="simulation-viewer"
     >
-      {onClose && (
-        <button
-          className="absolute top-4 right-4 z-[1000] w-10 h-10 rounded-full border-none bg-gray-800/90 text-white text-2xl cursor-pointer flex items-center justify-center transition-all duration-200 ease-in-out shadow-lg hover:bg-gray-700 hover:scale-110 md:w-9 md:h-9 md:text-xl md:top-3 md:right-3 border border-gray-600"
-          onClick={onClose}
-          title="Close simulation"
-          data-testid="close-simulation-button"
-        >
-          ✕
-        </button>
-      )}
-
-      <div
-        className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-8 py-6 shadow-lg border-b border-gray-700 md:px-4 md:py-4"
+      <header
+        className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-6 py-2 shadow-lg border-b border-gray-700"
         data-testid="simulation-header"
       >
-        <h2 className="m-0 mb-2 text-[1.75rem] md:text-2xl">
-          Simulation Playback
-        </h2>
-        <p
-          className="m-0 text-[0.95rem] opacity-90 md:text-sm"
-          data-testid="simulation-summary"
-        >
-          {results.summary.total_requests} requests |{" "}
-          {results.summary.completed} completed
-        </p>
-      </div>
+        <div className="flex items-center justify-between">
+          <Link
+            to="/"
+            className="text-lg font-bold hover:text-primary-400 transition-colors"
+          >
+            🚑 AirMedSim
+          </Link>
+          <p
+            className="m-0 text-sm text-gray-300"
+            data-testid="simulation-summary"
+          >
+            Simulation Playback | {results.summary.total_requests} requests |{" "}
+            {results.summary.completed} completed
+          </p>
+        </div>
+      </header>
 
       <div className="flex-1 overflow-hidden">
         <ResizablePanel

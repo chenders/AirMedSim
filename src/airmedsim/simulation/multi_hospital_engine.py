@@ -268,8 +268,13 @@ class MultiHospitalSimulation:
         Returns:
             True if can operate (or if weather not enabled), False otherwise
         """
-        if ambulance.transport_mode != TransportMode.AIR:
+        if not ambulance.transport_mode.is_air_transport():
             return True  # Ground ambulances not affected by air restrictions
+
+        # Check if air weather restrictions are enabled in config
+        # Default is False, meaning air ambulances can operate in any weather
+        if not self.config.features.air_weather_restrictions_enabled:
+            return True  # Air weather restrictions disabled
 
         if not self.weather or not self.current_weather:
             return True  # Weather not enabled or unavailable
@@ -293,7 +298,7 @@ class MultiHospitalSimulation:
         if not self.weather or not self.current_weather:
             return base_duration_minutes  # No weather effects
 
-        if ambulance.transport_mode == TransportMode.AIR:
+        if ambulance.transport_mode.is_air_transport():
             return base_duration_minutes  # Air travel not affected by ground conditions
 
         impact = WeatherImpact.from_conditions(self.current_weather)
@@ -412,7 +417,7 @@ class MultiHospitalSimulation:
             wait_time = dispatch_time - request_time
 
             # Air ambulances fly direct (haversine), ground ambulances follow roads (OSRM)
-            is_air = ambulance.transport_mode == TransportMode.AIR
+            is_air = ambulance.transport_mode.is_air_transport()
 
             # Get route from ambulance to origin (for en_route_to_scene visualization)
             route_to_origin = self.routing.get_route(
@@ -636,7 +641,7 @@ class MultiHospitalSimulation:
                 ambulance.base_location,
                 speed_mph=ambulance.speed_mph,
                 simulation_time_minutes=self.env.now,
-                is_air_transport=ambulance.transport_mode == TransportMode.AIR,
+                is_air_transport=ambulance.transport_mode.is_air_transport(),
             )
             # Apply weather multiplier to return travel time
             return_travel_time = self.apply_weather_travel_multiplier(

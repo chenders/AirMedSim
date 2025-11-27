@@ -43,7 +43,8 @@ describe("MapLegend", () => {
   it("renders all vehicle type icons and labels", () => {
     render(<MapLegend />);
 
-    expect(screen.getByText("Air")).toBeInTheDocument();
+    expect(screen.getByText("Helicopter")).toBeInTheDocument();
+    expect(screen.getByText("Fixed Wing")).toBeInTheDocument();
     expect(screen.getByText("CCT/ALS")).toBeInTheDocument();
     expect(screen.getByText("BLS")).toBeInTheDocument();
   });
@@ -51,7 +52,8 @@ describe("MapLegend", () => {
   it("renders vehicle type descriptions", () => {
     render(<MapLegend />);
 
-    expect(screen.getByText("Helicopter (150 mph)")).toBeInTheDocument();
+    expect(screen.getByText("Rotor-wing (135 mph)")).toBeInTheDocument();
+    expect(screen.getByText("King Air (280 mph)")).toBeInTheDocument();
     expect(screen.getByText("Critical Care / Advanced")).toBeInTheDocument();
     expect(screen.getByText("Basic Life Support")).toBeInTheDocument();
   });
@@ -97,7 +99,8 @@ describe("MapLegend", () => {
     render(<MapLegend />);
 
     // Check for emoji icons
-    expect(screen.getByText("🚁")).toBeInTheDocument(); // Air
+    expect(screen.getByText("🚁")).toBeInTheDocument(); // Helicopter
+    expect(screen.getByText("✈️")).toBeInTheDocument(); // Fixed Wing
     expect(screen.getByText("🚑")).toBeInTheDocument(); // CCT/ALS
     expect(screen.getByText("🚐")).toBeInTheDocument(); // BLS
   });

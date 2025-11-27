@@ -172,6 +172,35 @@ docker compose exec backend alembic upgrade head
   - Tests: `MapLegend.test.tsx`
 - **PlaybackControls.tsx**: Compact simulation playback controls with timeline scrubber
 - **SimulationViewer.tsx**: Main simulation view integrating map, filters, legend, and playback
+- **SimulationPage.tsx**: URL-routable page for loading saved simulations by ID
+  - Enables shareable URLs like `/simulation/123`
+  - Fetches simulation data via `GET /api/simulation/{run_id}`
+  - Tests: `SimulationPage.test.tsx`
+
+## Frontend Routing
+
+**Library**: React Router DOM v7 for client-side routing
+
+**Routes** (defined in `web/frontend/src/main.tsx`):
+- `/` - Main application (App.tsx) with Map, Analytics, and What-If tabs
+- `/simulation/:id` - Simulation playback page for shareable URLs
+
+**Google Maps Loading**: `LoadScript` is wrapped around all routes in `main.tsx` to ensure Google Maps is loaded once and shared across all pages.
+
+**Flow for Shareable Simulations**:
+1. User runs simulation from main page
+2. Backend returns `run_id` after saving simulation to database
+3. Frontend navigates to `/simulation/{run_id}`
+4. SimulationPage fetches complete simulation data via API
+5. URL can be copied and shared with others
+
+**API Endpoint**:
+- `GET /api/simulation/{run_id}` - Returns complete simulation data including:
+  - `run_id`, `config_name`, `dispatch_strategy`
+  - `summary` - KPIs (completed, avg_wait_time, etc.)
+  - `events` - All simulation events for playback
+  - `transfers` - All transfer records
+  - `config` - Simulation config including ambulances (falls back to YAML if not in database)
 
 ## PDF Report Generation
 
