@@ -71,7 +71,7 @@ const mockSimulation = {
   },
   events: [
     {
-      event_type: "patient_arrival",
+      event_type: "patient_arrival" as const,
       timestamp: 0.7,
       patient_id: "test-patient-1",
       origin: "hospital-1",
@@ -81,13 +81,12 @@ const mockSimulation = {
   ],
   transfers: [
     {
-      transfer_id: "transfer-1",
-      patient_id: "test-patient-1",
-      origin_id: "hospital-1",
-      destination_id: "hospital-2",
-      wait_time: 0.1,
-      travel_time: 0.5,
+      id: "transfer-1",
+      patient_priority: "URGENT",
+      requested_time: 0.7,
+      completion_time: 1.3,
       total_time: 0.6,
+      state: "completed",
     },
   ],
   config: {
@@ -115,10 +114,11 @@ const mockHospitals = [
   {
     id: "hospital-1",
     name: "Test Hospital 1",
-    lat: 45.789,
-    lng: -108.513,
+    latitude: 45.789,
+    longitude: -108.513,
     type: "Acute Care Hospitals",
     total_beds: 100,
+    has_emergency: true,
   },
 ];
 
