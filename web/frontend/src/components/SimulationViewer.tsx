@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
 import { AnimatedAmbulance } from "./AnimatedAmbulance";
-import { EventsPanel } from "./EventsPanel";
+import { TransfersPanel } from "./TransfersPanel";
 import { ResizablePanel } from "./ResizablePanel";
 import { AmbulanceFilter, type AmbulanceType } from "./AmbulanceFilter";
 import { MapLegend } from "./MapLegend";
@@ -256,7 +256,7 @@ export function SimulationViewer({
 
                 <MetricsDashboard metrics={metrics} currentTime={currentTime} />
 
-                <EventsPanel events={events} currentTime={currentTime} />
+                <TransfersPanel events={events} currentTime={currentTime} />
               </div>
             </div>
           </div>

@@ -1,0 +1,251 @@
+import { useMemo, useState } from "react";
+import type { SimulationEvent, TransferState, TransferStage } from "../types";
+import { TransferCard } from "./TransferCard";
+
+interface TransfersPanelProps {
+  events: SimulationEvent[];
+  currentTime: number;
+}
+
+/**
+ * Map event types to transfer stages
+ */
+function eventTypeToStage(
+  eventType: SimulationEvent["event_type"],
+): TransferStage | null {
+  switch (eventType) {
+    case "transfer_requested":
+      return "requested";
+    case "ambulance_dispatched":
+      return "dispatched";
+    case "ambulance_arrived_at_scene":
+      return "at_scene";
+    case "patient_loaded":
+      return "at_scene"; // Still at scene
+    case "ambulance_departed_scene":
+      return "en_route_to_hospital";
+    case "ambulance_arrived_at_hospital":
+      return "at_hospital";
+    case "transfer_completed":
+      return "completed";
+    default:
+      return null; // Ignore ambulance_returning, ambulance_returned, etc.
+  }
+}
+
+/**
+ * Build transfer states from events up to current time
+ */
+function buildTransferStates(
+  events: SimulationEvent[],
+  currentTime: number,
+): Map<string, TransferState> {
+  const transferMap = new Map<string, TransferState>();
+
+  // Filter events up to current time and sort chronologically
+  const relevantEvents = events
+    .filter((e) => e.timestamp <= currentTime && e.transfer_id)
+    .sort((a, b) => a.timestamp - b.timestamp);
+
+  for (const event of relevantEvents) {
+    const transferId = event.transfer_id!;
+    const stage = eventTypeToStage(event.event_type);
+
+    if (stage === null) continue; // Skip non-transfer events
+
+    // Get or create transfer state
+    let transfer = transferMap.get(transferId);
+    if (!transfer) {
+      transfer = {
+        transferId,
+        stage: "requested",
+        isActive: true,
+        isCompleted: false,
+      };
+    }
+
+    // Update stage (only advance, never go backwards)
+    const stageOrder: TransferStage[] = [
+      "requested",
+      "dispatched",
+      "en_route_to_scene",
+      "at_scene",
+      "en_route_to_hospital",
+      "at_hospital",
+      "completed",
+    ];
+    const currentStageIndex = stageOrder.indexOf(transfer.stage);
+    const newStageIndex = stageOrder.indexOf(stage);
+    if (newStageIndex > currentStageIndex) {
+      transfer.stage = stage;
+    }
+
+    // Extract data from events
+    switch (event.event_type) {
+      case "transfer_requested":
+        transfer.requestedTime = event.timestamp;
+        transfer.priority = event.priority;
+        transfer.condition = event.condition;
+        transfer.originHospital = event.origin_hospital || event.origin;
+        break;
+
+      case "ambulance_dispatched":
+        transfer.dispatchedTime = event.timestamp;
+        transfer.ambulanceId = event.ambulance_id;
+        transfer.destinationHospital =
+          event.destination_hospital || event.destination;
+        if (transfer.requestedTime !== undefined) {
+          transfer.waitTime = event.timestamp - transfer.requestedTime;
+        }
+        break;
+
+      case "ambulance_arrived_at_scene":
+        transfer.arrivedAtSceneTime = event.timestamp;
+        break;
+
+      case "ambulance_departed_scene":
+        transfer.departedSceneTime = event.timestamp;
+        break;
+
+      case "ambulance_arrived_at_hospital":
+        transfer.arrivedAtHospitalTime = event.timestamp;
+        break;
+
+      case "transfer_completed":
+        transfer.completedTime = event.timestamp;
+        transfer.isCompleted = true;
+        transfer.isActive = false;
+        transfer.totalTime = event.total_time;
+        transfer.waitTime = event.wait_time ?? transfer.waitTime;
+        break;
+    }
+
+    transferMap.set(transferId, transfer);
+  }
+
+  return transferMap;
+}
+
+/**
+ * TransfersPanel displays transfers grouped by lifecycle stage
+ * Shows active transfers at top, completed transfers in collapsible section
+ */
+export function TransfersPanel({ events, currentTime }: TransfersPanelProps) {
+  const [showCompleted, setShowCompleted] = useState(false);
+
+  // Build transfer states from events (memoized for performance)
+  const transferStates = useMemo(
+    () => buildTransferStates(events, currentTime),
+    [events, currentTime],
+  );
+
+  // Separate active and completed transfers
+  const { activeTransfers, completedTransfers } = useMemo(() => {
+    const active: TransferState[] = [];
+    const completed: TransferState[] = [];
+
+    transferStates.forEach((transfer) => {
+      if (transfer.isCompleted) {
+        completed.push(transfer);
+      } else {
+        active.push(transfer);
+      }
+    });
+
+    // Sort active by most recent activity (latest requestedTime first)
+    active.sort((a, b) => (b.requestedTime || 0) - (a.requestedTime || 0));
+
+    // Sort completed by completion time (most recent first)
+    completed.sort((a, b) => (b.completedTime || 0) - (a.completedTime || 0));
+
+    // Limit completed to 20 most recent
+    return {
+      activeTransfers: active.slice(0, 50),
+      completedTransfers: completed.slice(0, 20),
+    };
+  }, [transferStates]);
+
+  const activeCount = activeTransfers.length;
+  const completedCount = completedTransfers.length;
+  const totalCompleted = Array.from(transferStates.values()).filter(
+    (t) => t.isCompleted,
+  ).length;
+
+  return (
+    <div
+      data-testid="transfers-panel"
+      className="flex flex-col h-full overflow-hidden"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-sm font-semibold text-gray-100">Transfers</h3>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-yellow-400">{activeCount} active</span>
+          <span className="text-gray-500">|</span>
+          <span className="text-green-400">{totalCompleted} done</span>
+        </div>
+      </div>
+
+      {/* Scrollable content */}
+      <div
+        className="flex-1 overflow-y-auto space-y-2
+          [&::-webkit-scrollbar]:w-2
+          [&::-webkit-scrollbar-track]:bg-gray-800
+          [&::-webkit-scrollbar-track]:rounded
+          [&::-webkit-scrollbar-thumb]:bg-gray-600
+          [&::-webkit-scrollbar-thumb]:rounded
+          [&::-webkit-scrollbar-thumb:hover]:bg-gray-500"
+      >
+        {/* Active transfers section */}
+        {activeTransfers.length > 0 ? (
+          <div className="space-y-2">
+            {activeTransfers.map((transfer) => (
+              <TransferCard
+                key={transfer.transferId}
+                transfer={transfer}
+                currentTime={currentTime}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-4 text-gray-500 text-sm">
+            No active transfers
+          </div>
+        )}
+
+        {/* Completed transfers section (collapsible) */}
+        {completedCount > 0 && (
+          <div className="mt-4 pt-3 border-t border-gray-700">
+            <button
+              onClick={() => setShowCompleted(!showCompleted)}
+              className="w-full flex items-center justify-between text-xs text-gray-400 hover:text-gray-300 transition-colors mb-2"
+            >
+              <span className="font-medium">Completed ({totalCompleted})</span>
+              <span className="text-gray-500">
+                {showCompleted ? "▼" : "▶"}
+              </span>
+            </button>
+
+            {showCompleted && (
+              <div className="space-y-1">
+                {completedTransfers.map((transfer) => (
+                  <TransferCard
+                    key={transfer.transferId}
+                    transfer={transfer}
+                    currentTime={currentTime}
+                    compact
+                  />
+                ))}
+                {totalCompleted > 20 && (
+                  <div className="text-center text-xs text-gray-500 py-1">
+                    Showing 20 of {totalCompleted}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
