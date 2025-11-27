@@ -1,5 +1,5 @@
 /**
- * E2E tests for Load Simulation button placement in header
+ * E2E tests for Load Simulation button placement in side panel
  *
  * IMPORTANT: These tests require the backend to be running.
  * Start the backend with: cd web/backend && poetry run uvicorn api:app
@@ -7,88 +7,77 @@
 
 import { test, expect } from "@playwright/test";
 
-test.describe("Load Simulation Button in Header", () => {
+test.describe("Load Simulation Button in Side Panel", () => {
   test.beforeEach(async ({ page }) => {
     // Navigate to the application
     await page.goto("/");
     await page.waitForTimeout(500);
   });
 
-  test("should display Load Simulation button in header", async ({ page }) => {
+  test("should display Load Simulation button in side panel", async ({
+    page,
+  }) => {
     // Wait for hospitals to load
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
     await loadButton.waitFor({ state: "visible", timeout: 30000 });
 
-    // Button should be in the header element
-    const header = page.locator("header");
-    await expect(header).toBeVisible();
+    // Button should be in the info panel element (side panel)
+    const infoPanel = page.locator('[data-testid="info-panel"]');
+    await expect(infoPanel).toBeVisible();
 
-    // Button should be a descendant of header
-    const buttonInHeader = header.locator(
+    // Button should be a descendant of info panel
+    const buttonInPanel = infoPanel.locator(
       '[data-testid="load-simulation-button"]',
     );
-    await expect(buttonInHeader).toBeVisible();
+    await expect(buttonInPanel).toBeVisible();
   });
 
-  test("should not display Load Simulation button in right sidebar", async ({
+  test("should not display Load Simulation button in header", async ({
     page,
   }) => {
     // Wait for page to load
     await page.waitForLoadState("networkidle");
 
-    // Check that the old simulation section is not present in the sidebar
-    const infoPanel = page.locator('[data-testid="info-panel"]');
-    const oldSimSection = infoPanel.locator(
-      '[data-testid="simulation-section"]',
+    // Check that the simulation button is not in the header
+    const header = page.locator("header");
+    const buttonInHeader = header.locator(
+      '[data-testid="load-simulation-button"]',
     );
 
-    // The old simulation section should not exist
-    await expect(oldSimSection).not.toBeVisible();
+    // The button should not be in the header
+    await expect(buttonInHeader).not.toBeVisible();
   });
 
-  test("should position button within the header", async ({ page }) => {
+  test("should position button within the side panel", async ({ page }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
     await loadButton.waitFor({ state: "visible", timeout: 30000 });
 
-    const header = page.locator("header");
-    await expect(header).toBeVisible();
+    const infoPanel = page.locator('[data-testid="info-panel"]');
+    await expect(infoPanel).toBeVisible();
 
     // Get bounding boxes
-    const headerBox = await header.boundingBox();
+    const panelBox = await infoPanel.boundingBox();
     const buttonBox = await loadButton.boundingBox();
 
-    expect(headerBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
     expect(buttonBox).not.toBeNull();
 
-    if (headerBox && buttonBox) {
-      // Button should be within header vertically
-      expect(buttonBox.y).toBeGreaterThanOrEqual(headerBox.y);
+    if (panelBox && buttonBox) {
+      // Button should be within panel vertically
+      expect(buttonBox.y).toBeGreaterThanOrEqual(panelBox.y);
       expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(
-        headerBox.y + headerBox.height,
+        panelBox.y + panelBox.height,
       );
 
-      // Button should be within header horizontally
-      expect(buttonBox.x).toBeGreaterThanOrEqual(headerBox.x);
+      // Button should be within panel horizontally
+      expect(buttonBox.x).toBeGreaterThanOrEqual(panelBox.x);
       expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(
-        headerBox.x + headerBox.width,
+        panelBox.x + panelBox.width,
       );
     }
   });
 
-  test.skip("should show hint text in sidebar about header button", async ({
-    page,
-  }) => {
-    // TODO: Hint text removed from sidebar - update when new hint is added
-    await page.waitForLoadState("networkidle");
-
-    // Look for hint text in the info panel
-    const infoPanel = page.locator('[data-testid="info-panel"]');
-    const hintText = infoPanel.getByText(/Load Simulation.*button.*header/i);
-
-    await expect(hintText).toBeVisible();
-  });
-
-  test("should maintain button styling with primary-600 background on gradient", async ({
+  test("should maintain button styling with primary-600 background", async ({
     page,
   }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
@@ -106,7 +95,7 @@ test.describe("Load Simulation Button in Header", () => {
     );
   });
 
-  test("should show error messages in header area when simulation fails", async ({
+  test("should show error messages in side panel when simulation fails", async ({
     page,
   }) => {
     const loadButton = page.locator('[data-testid="load-simulation-button"]');
@@ -123,10 +112,10 @@ test.describe("Load Simulation Button in Header", () => {
     await loadButton.click();
     await page.waitForTimeout(1000);
 
-    // Error should be visible near the button in header
-    const header = page.locator("header");
-    const errorInHeader = header.locator('[data-testid="simulation-error"]');
+    // Error should be visible near the button in side panel
+    const infoPanel = page.locator('[data-testid="info-panel"]');
+    const errorInPanel = infoPanel.locator('[data-testid="simulation-error"]');
 
-    await expect(errorInHeader).toBeVisible();
+    await expect(errorInPanel).toBeVisible();
   });
 });
