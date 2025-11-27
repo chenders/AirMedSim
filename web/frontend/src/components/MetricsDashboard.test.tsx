@@ -28,6 +28,7 @@ const createMockMetrics = (
   averageTransportTime: 1.25,
   waitTimeSeries: [],
   transportTimeSeries: [],
+  hospitalUtilization: new Map(),
   ...overrides,
 });
 
