@@ -59,7 +59,9 @@ describe("MetricsDashboard", () => {
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
     expect(screen.getByTestId("metric-active-transfers")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-active-transfers")).toHaveTextContent("8");
+    expect(screen.getByTestId("metric-active-transfers")).toHaveTextContent(
+      "8",
+    );
   });
 
   it("displays completed transfers count", () => {
@@ -83,7 +85,9 @@ describe("MetricsDashboard", () => {
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
     expect(screen.getByTestId("metric-transport-time")).toBeInTheDocument();
-    expect(screen.getByTestId("metric-transport-time")).toHaveTextContent("1h 30m");
+    expect(screen.getByTestId("metric-transport-time")).toHaveTextContent(
+      "1h 30m",
+    );
   });
 
   it("displays metrics grid with all 4 metrics", () => {
@@ -157,7 +161,9 @@ describe("MetricsDashboard", () => {
     });
     render(<MetricsDashboard metrics={metrics} currentTime={0} />);
 
-    expect(screen.getByTestId("metric-active-transfers")).toHaveTextContent("0");
+    expect(screen.getByTestId("metric-active-transfers")).toHaveTextContent(
+      "0",
+    );
     expect(screen.getByTestId("metric-completed")).toHaveTextContent("0");
     expect(screen.getByTestId("current-time")).toHaveTextContent("Time: 0h");
   });
