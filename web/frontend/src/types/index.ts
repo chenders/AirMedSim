@@ -177,6 +177,51 @@ export interface SimulationMetrics {
 }
 
 // =============================================================================
+// Transfer Panel Types (for transfer-centric event display)
+// =============================================================================
+
+/**
+ * Transfer lifecycle stages for progress tracking
+ */
+export type TransferStage =
+  | "requested"
+  | "dispatched"
+  | "en_route_to_scene"
+  | "at_scene"
+  | "en_route_to_hospital"
+  | "at_hospital"
+  | "completed";
+
+/**
+ * Aggregated transfer state derived from simulation events
+ */
+export interface TransferState {
+  transferId: string;
+  stage: TransferStage;
+  priority?: string;
+  condition?: string;
+  originHospital?: string;
+  destinationHospital?: string;
+  ambulanceId?: string;
+
+  // Timing info (all in hours)
+  requestedTime?: number;
+  dispatchedTime?: number;
+  arrivedAtSceneTime?: number;
+  departedSceneTime?: number;
+  arrivedAtHospitalTime?: number;
+  completedTime?: number;
+
+  // Computed timing
+  waitTime?: number; // Time from request to dispatch
+  totalTime?: number; // Total transfer duration
+
+  // Status flags
+  isActive: boolean;
+  isCompleted: boolean;
+}
+
+// =============================================================================
 // Analytics & Cost Analysis Types
 // =============================================================================
 
