@@ -8,6 +8,19 @@ interface TransfersPanelProps {
 }
 
 /**
+ * Stage order for progression comparison (transfers only advance, never go backwards)
+ */
+const STAGE_ORDER: TransferStage[] = [
+  "requested",
+  "dispatched",
+  "en_route_to_scene",
+  "at_scene",
+  "en_route_to_hospital",
+  "at_hospital",
+  "completed",
+];
+
+/**
  * Map event types to transfer stages
  */
 function eventTypeToStage(
@@ -65,17 +78,8 @@ function buildTransferStates(
     }
 
     // Update stage (only advance, never go backwards)
-    const stageOrder: TransferStage[] = [
-      "requested",
-      "dispatched",
-      "en_route_to_scene",
-      "at_scene",
-      "en_route_to_hospital",
-      "at_hospital",
-      "completed",
-    ];
-    const currentStageIndex = stageOrder.indexOf(transfer.stage);
-    const newStageIndex = stageOrder.indexOf(stage);
+    const currentStageIndex = STAGE_ORDER.indexOf(transfer.stage);
+    const newStageIndex = STAGE_ORDER.indexOf(stage);
     if (newStageIndex > currentStageIndex) {
       transfer.stage = stage;
     }
@@ -152,13 +156,13 @@ export function TransfersPanel({ events, currentTime }: TransfersPanelProps) {
       }
     });
 
-    // Sort active by most recent activity (latest requestedTime first)
+    // Sort active by most recently requested first
     active.sort((a, b) => (b.requestedTime || 0) - (a.requestedTime || 0));
 
     // Sort completed by completion time (most recent first)
     completed.sort((a, b) => (b.completedTime || 0) - (a.completedTime || 0));
 
-    // Limit completed to 20 most recent
+    // Limit active to 50 most recent, completed to 20 most recent
     return {
       activeTransfers: active.slice(0, 50),
       completedTransfers: completed.slice(0, 20),
@@ -219,6 +223,8 @@ export function TransfersPanel({ events, currentTime }: TransfersPanelProps) {
             <button
               onClick={() => setShowCompleted(!showCompleted)}
               className="w-full flex items-center justify-between text-xs text-gray-400 hover:text-gray-300 transition-colors mb-2"
+              aria-expanded={showCompleted}
+              aria-label={`${showCompleted ? "Collapse" : "Expand"} completed transfers section`}
             >
               <span className="font-medium">Completed ({totalCompleted})</span>
               <span className="text-gray-500">

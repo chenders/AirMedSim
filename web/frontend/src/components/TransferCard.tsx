@@ -1,28 +1,12 @@
 import { memo } from "react";
 import type { TransferState } from "../types";
 import { TransferProgressBar } from "./TransferProgressBar";
+import { formatDuration } from "../utils/formatters";
 
 interface TransferCardProps {
   transfer: TransferState;
   currentTime: number;
   compact?: boolean;
-}
-
-/**
- * Format time duration in hours to human-readable string
- */
-function formatDuration(hours: number | undefined): string {
-  if (hours === undefined || hours === null) return "-";
-  if (hours < 1 / 60) return "<1m";
-
-  const totalMinutes = Math.round(hours * 60);
-  if (totalMinutes < 60) {
-    return `${totalMinutes}m`;
-  }
-
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { SimulationMetrics, TimeSeriesDataPoint } from "../types";
+import { formatDuration, formatTime } from "../utils/formatters";
 
 interface MetricsDashboardProps {
   metrics: SimulationMetrics;
@@ -44,25 +45,6 @@ function saveViewMode(mode: ViewMode): void {
   } catch {
     // localStorage might not be available
   }
-}
-
-/**
- * Format time in hours to string (e.g., "24h")
- */
-function formatTime(hours: number): string {
-  const h = Math.floor(hours);
-  return `${h}h`;
-}
-
-/**
- * Format duration in hours to human-readable string
- */
-function formatDuration(hours: number): string {
-  const h = Math.floor(hours);
-  const m = Math.floor((hours - h) * 60);
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}m`;
 }
 
 /**
@@ -177,6 +159,7 @@ export function MetricsDashboard({
               onClick={toggleView}
               className="text-gray-400 hover:text-gray-200 p-1 rounded hover:bg-gray-600 transition-colors"
               title="Switch to standard view"
+              aria-label="Switch to standard view"
             >
               <svg
                 className="w-4 h-4"
@@ -268,6 +251,7 @@ export function MetricsDashboard({
             onClick={toggleView}
             className="text-gray-400 hover:text-gray-200 p-1 rounded hover:bg-gray-600 transition-colors"
             title="Switch to compact view"
+            aria-label="Switch to compact view"
           >
             <svg
               className="w-4 h-4"
