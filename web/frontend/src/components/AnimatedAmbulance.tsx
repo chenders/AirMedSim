@@ -30,9 +30,9 @@ function calculateHeading(from: Position, to: Position): number {
  * They get rotated based on heading
  */
 
-// Helicopter icon - top-down view with rotor
+// Helicopter icon - top-down view with rotor (60x60 = 2.5x original 24x24)
 const HelicopterIcon = ({ color }: { color: string }) => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
     {/* Main body */}
     <ellipse cx="12" cy="12" rx="4" ry="6" fill={color} />
     {/* Tail boom */}
@@ -46,9 +46,9 @@ const HelicopterIcon = ({ color }: { color: string }) => (
   </svg>
 );
 
-// Fixed-wing aircraft icon - top-down view
+// Fixed-wing aircraft icon - top-down view (60x60 = 2.5x original 24x24)
 const FixedWingIcon = ({ color }: { color: string }) => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
     {/* Fuselage */}
     <ellipse cx="12" cy="12" rx="8" ry="2" fill={color} />
     {/* Wings */}
@@ -60,9 +60,9 @@ const FixedWingIcon = ({ color }: { color: string }) => (
   </svg>
 );
 
-// Ground ambulance icon - top-down view
+// Ground ambulance icon - top-down view (50x50 = 2.5x original 20x20)
 const AmbulanceIcon = ({ color }: { color: string }) => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+  <svg width="50" height="50" viewBox="0 0 20 20" fill="none">
     {/* Body */}
     <rect x="2" y="6" width="16" height="8" rx="2" fill={color} />
     {/* Front/cab area */}
@@ -79,9 +79,9 @@ const AmbulanceIcon = ({ color }: { color: string }) => (
   </svg>
 );
 
-// Van/BLS icon - simpler vehicle
+// Van/BLS icon - simpler vehicle (45x45 = 2.5x original 18x18)
 const VanIcon = ({ color }: { color: string }) => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+  <svg width="45" height="45" viewBox="0 0 18 18" fill="none">
     {/* Body */}
     <rect x="2" y="5" width="14" height="8" rx="2" fill={color} />
     {/* Cab window */}
@@ -94,9 +94,9 @@ const VanIcon = ({ color }: { color: string }) => (
   </svg>
 );
 
-// Stationary marker for idle/at_scene/at_hospital
+// Stationary marker for idle/at_scene/at_hospital (40x40 = 2.5x original 16x16)
 const StationaryMarker = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+  <svg width="40" height="40" viewBox="0 0 16 16" fill="none">
     <circle cx="8" cy="8" r="6" fill={color} stroke="white" strokeWidth="2" />
     <circle cx="8" cy="8" r="2" fill="white" opacity="0.6" />
   </svg>
@@ -270,10 +270,10 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         title={tooltipText}
       >
         {renderIcon()}
-        {/* Dual-use indicator - small orange dot */}
+        {/* Dual-use indicator - orange dot (scaled up for larger icons) */}
         {isDualUse && !isStationary && (
           <div
-            className="absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white"
+            className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
             style={{ backgroundColor: "#FF9800" }}
           />
         )}
