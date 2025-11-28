@@ -635,6 +635,31 @@ class MultiHospitalSimulation:
                     reason="no_capacity",
                 )
 
+                # Still complete the transfer (with refused outcome) so UI shows it as done
+                completion_time = self.env.now
+                transfer.update_state(TransferState.COMPLETED, completion_time)
+
+                self.metrics.record_event(
+                    "transfer_completed",
+                    timestamp=completion_time,
+                    transfer_id=transfer.id,
+                    total_time=transfer.get_total_time(),
+                    wait_time=transfer.get_wait_time(),
+                    transport_time=transfer.get_transport_time(),
+                    transport_distance_km=route_to_dest.distance_km,
+                    origin=origin.id or origin.name,
+                    destination=destination.id,
+                    origin_name=origin.name,
+                    destination_name=destination.name,
+                    origin_lat=origin.location.latitude,
+                    origin_lng=origin.location.longitude,
+                    destination_lat=destination.location.latitude,
+                    destination_lng=destination.location.longitude,
+                    outcome="admission_refused",
+                )
+
+                self.metrics.add_transfer(transfer)
+
             # Return ambulance to base (air ambulances fly direct)
             return_route = self.routing.get_route(
                 destination.location,
