@@ -15,7 +15,7 @@ describe("formatDuration", () => {
   });
 
   it("returns <1m for very short durations", () => {
-    expect(formatDuration(0.01)).toBe("<1m"); // 0.6 minutes
+    expect(formatDuration(0.01)).toBe("<1m"); // 0.01 hours = 0.6 minutes
     expect(formatDuration(0.001)).toBe("<1m");
   });
 
