@@ -97,12 +97,12 @@ export function PlaybackControls({
             data-testid="speed-select"
             className="px-2 py-1 rounded border border-gray-500 bg-gray-600 text-white text-xs font-medium cursor-pointer hover:bg-gray-500 focus:outline-none focus:border-gray-400 [&_option]:bg-gray-600"
           >
-            <option value="0.5">0.5x</option>
-            <option value="1">1x</option>
-            <option value="2">2x</option>
-            <option value="5">5x</option>
-            <option value="10">10x</option>
-            <option value="20">20x</option>
+            <option value="1">1 min/s</option>
+            <option value="2">2 min/s</option>
+            <option value="5">5 min/s</option>
+            <option value="10">10 min/s</option>
+            <option value="30">30 min/s</option>
+            <option value="60">1 hr/s</option>
           </select>
         </div>
       </div>

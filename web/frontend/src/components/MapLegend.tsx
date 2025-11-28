@@ -1,6 +1,148 @@
 import { useState } from "react";
 
 /**
+ * Mini SVG icons for the legend - simplified versions of the map icons
+ */
+const HelicopterLegendIcon = ({ color }: { color: string }) => (
+  <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+    {/* Main rotor disc */}
+    <ellipse cx="12" cy="16" rx="8" ry="8" fill={color} opacity="0.3" />
+    {/* Rotor blades */}
+    <line x1="4" y1="16" x2="20" y2="16" stroke={color} strokeWidth="2" />
+    <line x1="12" y1="8" x2="12" y2="24" stroke={color} strokeWidth="2" />
+    {/* Fuselage */}
+    <ellipse
+      cx="13"
+      cy="16"
+      rx="5"
+      ry="3"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Tail boom */}
+    <rect x="18" y="15" width="8" height="2" fill={color} />
+    {/* Tail fin */}
+    <path d="M25 15 L28 12 L28 20 L25 17 Z" fill={color} />
+  </svg>
+);
+
+const FixedWingLegendIcon = ({ color }: { color: string }) => (
+  <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+    {/* Simplified airplane silhouette */}
+    <path
+      d={`
+        M 28 16
+        L 24 14.5
+        L 18 14.5
+        L 16 8
+        L 14 8
+        L 15 14.5
+        L 8 14.5
+        L 6 12
+        L 4 12
+        L 5 14.5
+        L 3 14.5
+        L 3 17.5
+        L 5 17.5
+        L 4 20
+        L 6 20
+        L 8 17.5
+        L 15 17.5
+        L 14 24
+        L 16 24
+        L 18 17.5
+        L 24 17.5
+        L 28 16
+        Z
+      `}
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+  </svg>
+);
+
+const AmbulanceLegendIcon = ({ color }: { color: string }) => (
+  <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+    {/* Main body */}
+    <rect
+      x="3"
+      y="10"
+      width="20"
+      height="12"
+      rx="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Cab */}
+    <path
+      d="M23 12 L27 12 Q28 12, 28 13 L28 19 Q28 20, 27 20 L23 20 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Windshield */}
+    <rect
+      x="24"
+      y="13"
+      width="3"
+      height="6"
+      rx="1"
+      fill="#87CEEB"
+      opacity="0.8"
+    />
+    {/* Medical cross */}
+    <rect x="9" y="14.5" width="6" height="3" fill="white" />
+    <rect x="11" y="12.5" width="2" height="7" fill="white" />
+    {/* Wheels */}
+    <ellipse cx="8" cy="9" rx="2" ry="1.5" fill="#222" />
+    <ellipse cx="8" cy="23" rx="2" ry="1.5" fill="#222" />
+    <ellipse cx="19" cy="9" rx="2" ry="1.5" fill="#222" />
+    <ellipse cx="19" cy="23" rx="2" ry="1.5" fill="#222" />
+  </svg>
+);
+
+const VanLegendIcon = ({ color }: { color: string }) => (
+  <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+    {/* Main body */}
+    <rect
+      x="3"
+      y="11"
+      width="18"
+      height="10"
+      rx="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Cab */}
+    <path
+      d="M21 13 L25 13 Q26 13, 26 14 L26 18 Q26 19, 25 19 L21 19 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Windshield */}
+    <rect
+      x="22"
+      y="14"
+      width="3"
+      height="4"
+      rx="0.5"
+      fill="#87CEEB"
+      opacity="0.8"
+    />
+    {/* Wheels */}
+    <ellipse cx="8" cy="10" rx="2" ry="1.5" fill="#222" />
+    <ellipse cx="8" cy="22" rx="2" ry="1.5" fill="#222" />
+    <ellipse cx="17" cy="10" rx="2" ry="1.5" fill="#222" />
+    <ellipse cx="17" cy="22" rx="2" ry="1.5" fill="#222" />
+  </svg>
+);
+
+/**
  * MapLegend displays the meaning of ambulance colors and icons
  */
 export function MapLegend() {
@@ -27,11 +169,24 @@ export function MapLegend() {
     { color: "#B0BEC5", label: "Returning", description: "Back to base" },
   ];
 
+  // Vehicle types with SVG icon components
   const vehicleTypes = [
-    { icon: "🚁", label: "Helicopter", description: "Rotor-wing (135 mph)" },
-    { icon: "✈️", label: "Fixed Wing", description: "King Air (280 mph)" },
-    { icon: "🚑", label: "CCT/ALS", description: "Critical Care / Advanced" },
-    { icon: "🚐", label: "BLS", description: "Basic Life Support" },
+    {
+      Icon: HelicopterLegendIcon,
+      label: "Helicopter",
+      description: "Rotor-wing (135 mph)",
+    },
+    {
+      Icon: FixedWingLegendIcon,
+      label: "Fixed Wing",
+      description: "King Air (280 mph)",
+    },
+    {
+      Icon: AmbulanceLegendIcon,
+      label: "CCT/ALS",
+      description: "Critical Care / Advanced",
+    },
+    { Icon: VanLegendIcon, label: "BLS", description: "Basic Life Support" },
   ];
 
   const hospitalColors = [
@@ -88,9 +243,11 @@ export function MapLegend() {
               Vehicle Types
             </h4>
             <div className="space-y-1.5">
-              {vehicleTypes.map(({ icon, label, description }) => (
+              {vehicleTypes.map(({ Icon, label, description }) => (
                 <div key={label} className="flex items-center gap-2">
-                  <span className="text-base w-5 text-center">{icon}</span>
+                  <div className="w-8 flex-shrink-0">
+                    <Icon color="#64B5F6" />
+                  </div>
                   <span className="text-xs text-gray-200 font-medium">
                     {label}
                   </span>

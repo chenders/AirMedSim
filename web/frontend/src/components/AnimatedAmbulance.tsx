@@ -1,67 +1,299 @@
-import { useEffect, useRef } from "react";
+import { useMemo } from "react";
 import { OverlayView } from "@react-google-maps/api";
 import type { AmbulanceState } from "../types";
+import { useSmoothedPosition } from "../hooks/useSmoothedPosition";
+
+/**
+ * Calculate heading (bearing) between two positions in degrees
+ * 0 = North, 90 = East, 180 = South, 270 = West
+ */
+function calculateBearing(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+): number {
+  const lat1 = (from.lat * Math.PI) / 180;
+  const lat2 = (to.lat * Math.PI) / 180;
+  const dLng = ((to.lng - from.lng) * Math.PI) / 180;
+
+  const y = Math.sin(dLng) * Math.cos(lat2);
+  const x =
+    Math.cos(lat1) * Math.sin(lat2) -
+    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+
+  const bearing = (Math.atan2(y, x) * 180) / Math.PI;
+  return (bearing + 360) % 360;
+}
 
 interface AnimatedAmbulanceProps {
   ambulanceState: AmbulanceState;
 }
 
 /**
- * AnimatedAmbulance component renders a moving ambulance marker on the map
- * Color-coded by status with smooth position transitions
+ * SVG icon components for each vehicle type
+ * All icons are designed to point RIGHT (East) by default
+ * They get rotated based on heading
+ */
+
+// Helicopter icon - realistic top-down view (60x60)
+// Designed to point RIGHT (East) - nose on right, tail on left
+const HelicopterIcon = ({ color }: { color: string }) => (
+  <svg width="60" height="60" viewBox="0 0 32 32" fill="none">
+    {/* Main rotor disc (translucent) - centered over fuselage */}
+    <ellipse
+      cx="20"
+      cy="16"
+      rx="10"
+      ry="10"
+      fill={color}
+      opacity="0.2"
+      stroke={color}
+      strokeWidth="0.5"
+    />
+    {/* Rotor blades */}
+    <line x1="10" y1="16" x2="30" y2="16" stroke={color} strokeWidth="1.5" />
+    <line x1="20" y1="6" x2="20" y2="26" stroke={color} strokeWidth="1.5" />
+    {/* Fuselage - teardrop shape pointing right (nose on right) */}
+    <path
+      d="M26 16 Q26 12, 20 12 L14 14 Q12 16, 14 18 L20 20 Q26 20, 26 16 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Tail boom - extends to the left */}
+    <rect
+      x="4"
+      y="15"
+      width="10"
+      height="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.3"
+    />
+    {/* Tail fin - on the left */}
+    <path
+      d="M5 15 L2 12 L2 20 L5 17 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.3"
+    />
+    {/* Tail rotor - on the left */}
+    <ellipse cx="3" cy="16" rx="1" ry="3" fill={color} opacity="0.6" />
+    {/* Cockpit glass - on the right (front) */}
+    <ellipse cx="22" cy="16" rx="2.5" ry="2" fill="#87CEEB" opacity="0.7" />
+    {/* Landing skids */}
+    <rect x="16" y="11" width="8" height="0.8" fill="#333" rx="0.4" />
+    <rect x="16" y="20.2" width="8" height="0.8" fill="#333" rx="0.4" />
+  </svg>
+);
+
+// Fixed-wing aircraft icon - clean airplane silhouette (60x60)
+// Designed to look like a classic airplane from above, pointing RIGHT
+const FixedWingIcon = ({ color }: { color: string }) => (
+  <svg width="60" height="60" viewBox="0 0 32 32" fill="none">
+    {/* Single path for clean airplane silhouette - pointing right */}
+    <path
+      d={`
+        M 30 16
+        L 26 14.5
+        L 20 14.5
+        L 18 6
+        L 16 6
+        L 17 14.5
+        L 6 14.5
+        L 4 11
+        L 2 11
+        L 3 14.5
+        L 1 14.5
+        L 1 17.5
+        L 3 17.5
+        L 2 21
+        L 4 21
+        L 6 17.5
+        L 17 17.5
+        L 16 26
+        L 18 26
+        L 20 17.5
+        L 26 17.5
+        L 30 16
+        Z
+      `}
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+// Ground ambulance icon - realistic top-down view (50x50)
+const AmbulanceIcon = ({ color }: { color: string }) => (
+  <svg width="50" height="50" viewBox="0 0 32 32" fill="none">
+    {/* Main body - box ambulance shape */}
+    <rect
+      x="2"
+      y="9"
+      width="24"
+      height="14"
+      rx="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Cab section - slightly narrower */}
+    <path
+      d="M26 11 L30 11 Q31 11, 31 12 L31 20 Q31 21, 30 21 L26 21 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Windshield */}
+    <rect
+      x="27"
+      y="12"
+      width="3"
+      height="8"
+      rx="1"
+      fill="#87CEEB"
+      opacity="0.8"
+    />
+    {/* Emergency lights on roof */}
+    <rect x="20" y="14" width="4" height="1.5" fill="#FF0000" rx="0.5" />
+    <rect x="20" y="16.5" width="4" height="1.5" fill="#0066FF" rx="0.5" />
+    {/* Medical cross on roof */}
+    <rect x="8" y="14.5" width="8" height="3" fill="white" />
+    <rect x="10.5" y="12" width="3" height="8" fill="white" />
+    {/* Side mirrors */}
+    <rect x="28" y="9" width="1.5" height="2" fill="#333" rx="0.3" />
+    <rect x="28" y="21" width="1.5" height="2" fill="#333" rx="0.3" />
+    {/* Wheels */}
+    <ellipse cx="7" cy="8" rx="3" ry="2" fill="#222" />
+    <ellipse cx="7" cy="24" rx="3" ry="2" fill="#222" />
+    <ellipse cx="22" cy="8" rx="3" ry="2" fill="#222" />
+    <ellipse cx="22" cy="24" rx="3" ry="2" fill="#222" />
+    {/* Wheel hubs */}
+    <ellipse cx="7" cy="8" rx="1.2" ry="0.8" fill="#666" />
+    <ellipse cx="7" cy="24" rx="1.2" ry="0.8" fill="#666" />
+    <ellipse cx="22" cy="8" rx="1.2" ry="0.8" fill="#666" />
+    <ellipse cx="22" cy="24" rx="1.2" ry="0.8" fill="#666" />
+  </svg>
+);
+
+// Van/BLS icon - realistic top-down view (45x45)
+const VanIcon = ({ color }: { color: string }) => (
+  <svg width="45" height="45" viewBox="0 0 32 32" fill="none">
+    {/* Main body - van shape */}
+    <rect
+      x="2"
+      y="10"
+      width="22"
+      height="12"
+      rx="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Cab/front section */}
+    <path
+      d="M24 12 L28 12 Q30 12, 30 14 L30 18 Q30 20, 28 20 L24 20 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Windshield */}
+    <rect
+      x="25"
+      y="13"
+      width="4"
+      height="6"
+      rx="1"
+      fill="#87CEEB"
+      opacity="0.8"
+    />
+    {/* Side windows */}
+    <rect
+      x="16"
+      y="11"
+      width="6"
+      height="3"
+      rx="0.5"
+      fill="#87CEEB"
+      opacity="0.5"
+    />
+    <rect
+      x="16"
+      y="18"
+      width="6"
+      height="3"
+      rx="0.5"
+      fill="#87CEEB"
+      opacity="0.5"
+    />
+    {/* Side mirrors */}
+    <rect x="26" y="10" width="1.2" height="1.5" fill="#333" rx="0.2" />
+    <rect x="26" y="20.5" width="1.2" height="1.5" fill="#333" rx="0.2" />
+    {/* Wheels */}
+    <ellipse cx="7" cy="9" rx="2.5" ry="1.8" fill="#222" />
+    <ellipse cx="7" cy="23" rx="2.5" ry="1.8" fill="#222" />
+    <ellipse cx="20" cy="9" rx="2.5" ry="1.8" fill="#222" />
+    <ellipse cx="20" cy="23" rx="2.5" ry="1.8" fill="#222" />
+    {/* Wheel hubs */}
+    <ellipse cx="7" cy="9" rx="1" ry="0.7" fill="#666" />
+    <ellipse cx="7" cy="23" rx="1" ry="0.7" fill="#666" />
+    <ellipse cx="20" cy="9" rx="1" ry="0.7" fill="#666" />
+    <ellipse cx="20" cy="23" rx="1" ry="0.7" fill="#666" />
+  </svg>
+);
+
+/**
+ * AnimatedAmbulance component renders a compact vehicle marker on the map
+ * - SVG icons shaped like the actual vehicle
+ * - Rotates to show direction of travel
+ * - Color-coded by status
+ * - ID shown on hover only
  */
 export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
-  const markerRef = useRef<HTMLDivElement>(null);
-
   // Get color based on status
   const getStatusColor = (status: AmbulanceState["status"]): string => {
     switch (status) {
       case "idle":
-        return "#90CAF9"; // Blue - at base
+        return "#64B5F6"; // Blue - at base
       case "dispatched":
       case "en_route_to_scene":
-        return "#FFD54F"; // Yellow - en route to scene
+        return "#FFC107"; // Amber - en route to scene
       case "at_scene":
-        return "#81C784"; // Green - loading patient
+        return "#4CAF50"; // Green - at scene
       case "en_route_to_hospital":
-        return "#E57373"; // Red - transporting patient
+        return "#F44336"; // Red - transporting patient
       case "at_hospital":
-        return "#BA68C8"; // Purple - at hospital
+        return "#9C27B0"; // Purple - at hospital
       case "returning":
-        return "#B0BEC5"; // Gray - returning to base
+        return "#78909C"; // Gray - returning to base
       default:
-        return "#90CAF9";
+        return "#64B5F6";
     }
   };
 
-  // Get icon based on vehicle type and status
-  const getVehicleIcon = (
-    vehicleType: AmbulanceState["vehicle_type"],
-    status: AmbulanceState["status"],
-  ): string => {
-    // At scene or hospital, show medical/facility icons regardless of vehicle type
-    if (status === "at_scene") return "⚕️";
-    if (status === "at_hospital" || status === "idle") return "🏥";
+  // Get the appropriate icon - always show vehicle-specific icons
+  const renderIcon = () => {
+    const color = getStatusColor(ambulanceState.status);
 
-    // For movement states, differentiate by vehicle type
-    switch (vehicleType) {
+    // Always show vehicle-specific icons regardless of status
+    switch (ambulanceState.vehicle_type) {
       case "air":
-        return "🚁"; // Helicopter for air ambulance
+        return <HelicopterIcon color={color} />;
       case "air_fixed_wing":
-        return "✈️"; // Fixed-wing aircraft (e.g., King Air)
+        return <FixedWingIcon color={color} />;
       case "ground_cct":
-        return "🚑"; // Ambulance (CCT is advanced)
       case "ground_als":
-        return "🚑"; // Ambulance (ALS)
+        return <AmbulanceIcon color={color} />;
       case "ground_bls":
-        return "🚐"; // Van (BLS is basic)
+        return <VanIcon color={color} />;
       default:
-        // Fallback based on status if vehicle type unknown
-        return status === "returning" ? "↩️" : "🚑";
+        return <AmbulanceIcon color={color} />;
     }
   };
 
-  // Get status label
+  // Get status label for tooltip
   const getStatusLabel = (status: AmbulanceState["status"]): string => {
     switch (status) {
       case "idle":
@@ -83,26 +315,6 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     }
   };
 
-  // Animate marker on status change
-  useEffect(() => {
-    if (markerRef.current) {
-      markerRef.current.classList.add("pulse");
-      const timer = setTimeout(() => {
-        if (markerRef.current) {
-          markerRef.current.classList.remove("pulse");
-        }
-      }, 600);
-      return () => clearTimeout(timer);
-    }
-  }, [ambulanceState.status]);
-
-  const statusColor = getStatusColor(ambulanceState.status);
-  const vehicleIcon = getVehicleIcon(
-    ambulanceState.vehicle_type,
-    ambulanceState.status,
-  );
-  const statusLabel = getStatusLabel(ambulanceState.status);
-
   // Get vehicle type label for tooltip
   const getVehicleTypeLabel = (
     vehicleType?: AmbulanceState["vehicle_type"],
@@ -119,69 +331,100 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
       case "ground_bls":
         return "Ground BLS";
       default:
-        return "Ambulance";
-    }
-  };
-
-  // Get service type label for tooltip
-  const getServiceTypeLabel = (
-    serviceType?: AmbulanceState["service_type"],
-  ): string => {
-    switch (serviceType) {
-      case "dedicated":
-        return "Dedicated";
-      case "dual_use":
-        return "Dual-Use (911)";
-      default:
         return "";
     }
   };
 
+  const statusColor = getStatusColor(ambulanceState.status);
+  const statusLabel = getStatusLabel(ambulanceState.status);
   const vehicleTypeLabel = getVehicleTypeLabel(ambulanceState.vehicle_type);
-  const serviceTypeLabel = getServiceTypeLabel(ambulanceState.service_type);
-  const operatorLabel = ambulanceState.operator || "";
+  const isDualUse = ambulanceState.service_type === "dual_use";
 
   // Build tooltip text
   const tooltipParts = [
     ambulanceState.id,
     vehicleTypeLabel,
-    serviceTypeLabel,
-    operatorLabel,
+    ambulanceState.operator,
     statusLabel,
+    isDualUse ? "(Dual-Use)" : "",
   ].filter(Boolean);
   const tooltipText = tooltipParts.join(" | ");
 
-  // Dual-use ambulances get a dashed border to indicate limited availability
-  const isDualUse = ambulanceState.service_type === "dual_use";
-  const borderStyle = isDualUse ? "dashed" : "solid";
+  // Calculate heading from path segment based on progress
+  // This ensures the vehicle points in the direction of the current route segment
+  const targetHeading = useMemo(() => {
+    const { path, progress } = ambulanceState;
+
+    // No path available - default to East
+    if (!path || path.length < 2) {
+      return 0;
+    }
+
+    // Find the current segment based on progress
+    // Use segment 0 if progress is 0 (just started moving)
+    const segmentIndex = Math.min(
+      Math.max(0, Math.floor(progress * (path.length - 1))),
+      path.length - 2,
+    );
+
+    const segmentStart = path[segmentIndex];
+    const segmentEnd = path[segmentIndex + 1];
+
+    // Calculate bearing from segment start to end
+    const bearing = calculateBearing(segmentStart, segmentEnd);
+
+    // Convert to rotation: SVG icons point right (East = 90°)
+    // So we need: bearing - 90 to align with the heading
+    return bearing - 90;
+  }, [ambulanceState]);
+
+  // Apply position and rotation smoothing for fluid animation
+  const { position: smoothedPosition, rotation: smoothedRotation } =
+    useSmoothedPosition(ambulanceState.position, targetHeading, 0.15);
 
   return (
     <OverlayView
       position={{
-        lat: ambulanceState.position.lat,
-        lng: ambulanceState.position.lng,
+        lat: smoothedPosition.lat,
+        lng: smoothedPosition.lng,
       }}
       mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
     >
       <div
-        ref={markerRef}
-        className="relative flex flex-col items-center p-2 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-all duration-300 ease-in-out cursor-pointer min-w-[60px] border-2 hover:scale-115 hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] hover:z-[1000]"
+        className="relative cursor-pointer transition-transform duration-200 hover:scale-150 hover:z-[1000]"
         style={{
-          backgroundColor: statusColor,
-          transform: "translate(-50%, -50%)",
-          borderStyle: borderStyle,
-          borderColor: isDualUse ? "#FFA500" : "white",
+          transform: `translate(-50%, -50%) rotate(${smoothedRotation}deg)`,
+          filter: `drop-shadow(0 1px 2px rgba(0,0,0,0.4))`,
         }}
         title={tooltipText}
+        data-testid={`ambulance-${ambulanceState.id}`}
+        data-ambulance-id={ambulanceState.id}
+        data-rotation={smoothedRotation.toFixed(1)}
+        data-target-heading={targetHeading.toFixed(1)}
+        data-lat={smoothedPosition.lat.toFixed(6)}
+        data-lng={smoothedPosition.lng.toFixed(6)}
+        data-status={ambulanceState.status}
+        data-progress={ambulanceState.progress.toFixed(4)}
+        data-path-length={ambulanceState.path?.length || 0}
       >
-        <div className="text-2xl leading-none mb-1">{vehicleIcon}</div>
-        <div className="text-[0.7rem] font-semibold text-gray-800 text-center bg-white/90 px-1.5 py-0.5 rounded-lg whitespace-nowrap overflow-hidden text-ellipsis max-w-[80px]">
-          {ambulanceState.id}
-        </div>
-        <div
-          className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white shadow-[0_2px_4px_rgba(0,0,0,0.2)] animate-blink"
-          style={{ backgroundColor: statusColor }}
-        />
+        {renderIcon()}
+        {/* Dual-use indicator - orange dot (always visible for dual-use ambulances) */}
+        {isDualUse && (
+          <div
+            className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+            style={{ backgroundColor: "#FF9800" }}
+          />
+        )}
+        {/* Pulsing ring for active transport */}
+        {ambulanceState.status === "en_route_to_hospital" && (
+          <div
+            className="absolute inset-0 rounded-full animate-ping opacity-30"
+            style={{
+              backgroundColor: statusColor,
+              transform: `rotate(-${smoothedRotation}deg)`,
+            }}
+          />
+        )}
       </div>
     </OverlayView>
   );

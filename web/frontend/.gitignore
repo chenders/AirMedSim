@@ -29,3 +29,7 @@ playwright-report/
 playwright/.cache/
 .env
 !.env.example
+
+# E2E test debug artifacts
+tests/e2e/screenshots/
+tests/e2e/heading-video-capture.spec.ts

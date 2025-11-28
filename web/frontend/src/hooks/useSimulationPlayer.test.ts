@@ -591,6 +591,206 @@ describe("useSimulationPlayer hook", () => {
     });
   });
 
+  describe("Path for heading calculation", () => {
+    it("should set path with start/end points during en_route_to_scene without route geometry", () => {
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "AMB001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, ambulanceConfig),
+      );
+
+      // Seek to en_route_to_scene phase
+      act(() => {
+        result.current.seek(15);
+      });
+
+      const ambState = result.current.ambulances.get("AMB001");
+      expect(ambState?.status).toBe("en_route_to_scene");
+      // Path should have at least 2 points for heading calculation
+      expect(ambState?.path).toBeDefined();
+      expect(ambState?.path?.length).toBeGreaterThanOrEqual(2);
+      // First point should be near base, last point should be near origin
+      if (ambState?.path && ambState.path.length >= 2) {
+        expect(ambState.path[0].lat).toBeCloseTo(basePosition.lat, 1);
+        expect(ambState.path[ambState.path.length - 1].lat).toBeCloseTo(
+          origin.lat,
+          1,
+        );
+      }
+    });
+
+    it("should set path with start/end points during en_route_to_hospital without route geometry", () => {
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "AMB001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, ambulanceConfig),
+      );
+
+      // Seek to en_route_to_hospital phase (after departed_scene at t=22, before arrived_at_hospital at t=35)
+      act(() => {
+        result.current.seek(28);
+      });
+
+      const ambState = result.current.ambulances.get("AMB001");
+      expect(ambState?.status).toBe("en_route_to_hospital");
+      // Path should have at least 2 points for heading calculation
+      expect(ambState?.path).toBeDefined();
+      expect(ambState?.path?.length).toBeGreaterThanOrEqual(2);
+      // First point should be near origin (scene), last point should be near destination (hospital)
+      if (ambState?.path && ambState.path.length >= 2) {
+        expect(ambState.path[0].lat).toBeCloseTo(origin.lat, 1);
+        expect(ambState.path[ambState.path.length - 1].lat).toBeCloseTo(
+          destination.lat,
+          1,
+        );
+      }
+    });
+
+    it("should set path with start/end points during returning without route geometry", () => {
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "AMB001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, ambulanceConfig),
+      );
+
+      // Seek to returning phase
+      act(() => {
+        result.current.seek(45);
+      });
+
+      const ambState = result.current.ambulances.get("AMB001");
+      expect(ambState?.status).toBe("returning");
+      // Path should have at least 2 points for heading calculation
+      expect(ambState?.path).toBeDefined();
+      expect(ambState?.path?.length).toBeGreaterThanOrEqual(2);
+      // First point should be near hospital (destination), last point should be near base
+      if (ambState?.path && ambState.path.length >= 2) {
+        expect(ambState.path[0].lat).toBeCloseTo(destination.lat, 1);
+        expect(ambState.path[ambState.path.length - 1].lat).toBeCloseTo(
+          basePosition.lat,
+          1,
+        );
+      }
+    });
+
+    it("should enable correct heading calculation for westbound return journey", () => {
+      // Test case: ambulance returning from east (hospital) to west (base)
+      // If path is set correctly, heading should be westward (~270°)
+      const eastHospital = { lat: 46.8, lng: -110.5 }; // east of base
+      const westBase = { lat: 46.6, lng: -112.0 }; // west (base)
+
+      const westAmbulance = [
+        createAmbulanceConfig("AMB001", westBase.lat, westBase.lng),
+      ];
+
+      const events: SimulationEvent[] = [
+        {
+          event_type: "ambulance_dispatched",
+          timestamp: 0,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+          origin_lat: origin.lat,
+          origin_lng: origin.lng,
+          destination_lat: eastHospital.lat,
+          destination_lng: eastHospital.lng,
+        },
+        {
+          event_type: "ambulance_arrived_at_scene",
+          timestamp: 10,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+        },
+        {
+          event_type: "ambulance_departed_scene",
+          timestamp: 12,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+        },
+        {
+          event_type: "ambulance_arrived_at_hospital",
+          timestamp: 25,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+          destination_lat: eastHospital.lat,
+          destination_lng: eastHospital.lng,
+        },
+        {
+          event_type: "transfer_completed",
+          timestamp: 30,
+          transfer_id: "transfer-001",
+        },
+        {
+          event_type: "ambulance_returning",
+          timestamp: 32,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+          origin_lat: eastHospital.lat,
+          origin_lng: eastHospital.lng,
+          destination_lat: westBase.lat,
+          destination_lng: westBase.lng,
+        },
+        {
+          event_type: "ambulance_returned",
+          timestamp: 50,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+          base_lat: westBase.lat,
+          base_lng: westBase.lng,
+        },
+      ];
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, westAmbulance),
+      );
+
+      // Seek to returning phase
+      act(() => {
+        result.current.seek(40);
+      });
+
+      const ambState = result.current.ambulances.get("AMB001");
+      expect(ambState?.status).toBe("returning");
+
+      // Path should be set for heading calculation
+      expect(ambState?.path).toBeDefined();
+      expect(ambState?.path?.length).toBeGreaterThanOrEqual(2);
+
+      // Verify path goes from hospital (east) to base (west)
+      if (ambState?.path && ambState.path.length >= 2) {
+        const startLng = ambState.path[0].lng;
+        const endLng = ambState.path[ambState.path.length - 1].lng;
+        // Start should be east of end (startLng > endLng since negative values)
+        expect(startLng).toBeGreaterThan(endLng);
+      }
+    });
+  });
+
   describe("Vehicle type handling", () => {
     it("should normalize uppercase GROUND_ALS to lowercase ground_als", () => {
       const alsAmbulance = [
