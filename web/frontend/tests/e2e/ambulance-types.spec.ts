@@ -95,24 +95,30 @@ test.describe("Ambulance Types Visualization", () => {
     await page.waitForTimeout(2000);
 
     // Check for ambulance markers with different icons
-    // Ambulance IDs follow patterns like ALS-BIL-01, BLS-MIS-01, AIR-GF-01, CCT-BIL-01
-    // The markers have title attribute containing vehicle type like "(Ground ALS)", "(Air Ambulance)"
-    const markers = page.locator('[title*="Ambulance"]');
+    // New ambulance ID format: LFN-BOZ-01 (LifeFlight), ALERT-KAL-01, RICH-ALS-01, FALLON-BLS-01, BC-CCT-01
+    // Tooltip format: "ID | VehicleType | ServiceType | Operator | Status"
+    // Example: "LFN-BOZ-01 | Helicopter | Dedicated | LifeFlight | Idle"
+    // Vehicle types: "Ground ALS", "Ground BLS", "Ground CCT", "Helicopter", "Fixed-Wing"
+    const markers = page.locator(
+      '[title*="Ground ALS"], [title*="Ground BLS"], [title*="Ground CCT"], [title*="Helicopter"], [title*="Fixed-Wing"]',
+    );
     const count = await markers.count();
 
     // Should have ambulance markers visible on the map
     expect(count).toBeGreaterThan(0);
 
     // Verify that markers have proper title format with ID patterns
-    // Title format: "ALS-BIL-01 (Ground ALS) - En Route to Scene"
+    // Title format: "LFN-BOZ-01 | Helicopter | Dedicated | LifeFlight | Idle"
     if (count > 0) {
       const firstMarker = markers.first();
       const title = await firstMarker.getAttribute("title");
       expect(title).toBeTruthy();
-      // Title should contain recognizable ID pattern (ALS-, BLS-, AIR-, or CCT-)
-      expect(title).toMatch(/ALS-|BLS-|AIR-|CCT-/);
-      // Title should contain vehicle type info in parentheses
-      expect(title).toMatch(/\(.*Ambulance.*\)|\(Ground.*\)/);
+      // Title should contain pipe-separated format
+      expect(title).toContain(" | ");
+      // Title should contain vehicle type info
+      expect(title).toMatch(
+        /Ground ALS|Ground BLS|Ground CCT|Helicopter|Fixed-Wing/,
+      );
     }
   });
 
@@ -173,17 +179,20 @@ test.describe("Ambulance Types Visualization", () => {
       timeout: 120000,
     });
 
-    // Look for air ambulance markers (AIR-GF-01 or similar patterns)
-    // Air ambulances have "(Air Ambulance)" in their title
-    const airMarkers = page.locator('[title*="Air Ambulance"]');
+    // Look for air ambulance markers
+    // Air ambulances have "Helicopter" or "Fixed-Wing" in their tooltip
+    // New ID format: LFN-BOZ-01, ALERT-KAL-01, MEDFLT-BIL-01
+    const airMarkers = page.locator(
+      '[title*="Helicopter"], [title*="Fixed-Wing"]',
+    );
 
     // If air ambulances exist in the view
     if ((await airMarkers.count()) > 0) {
       const title = await airMarkers.first().getAttribute("title");
 
-      // Should identify as Air Ambulance with AIR- prefix in ID
+      // Should identify as air ambulance with Helicopter or Fixed-Wing type
       expect(title).toBeTruthy();
-      expect(title).toMatch(/AIR-.*Air Ambulance/);
+      expect(title).toMatch(/Helicopter|Fixed-Wing/);
     }
   });
 

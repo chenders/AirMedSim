@@ -47,6 +47,8 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     switch (vehicleType) {
       case "air":
         return "🚁"; // Helicopter for air ambulance
+      case "air_fixed_wing":
+        return "✈️"; // Fixed-wing aircraft (e.g., King Air)
       case "ground_cct":
         return "🚑"; // Ambulance (CCT is advanced)
       case "ground_als":
@@ -107,7 +109,9 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
   ): string => {
     switch (vehicleType) {
       case "air":
-        return "Air Ambulance";
+        return "Helicopter";
+      case "air_fixed_wing":
+        return "Fixed-Wing";
       case "ground_cct":
         return "Ground CCT";
       case "ground_als":
@@ -119,7 +123,37 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     }
   };
 
+  // Get service type label for tooltip
+  const getServiceTypeLabel = (
+    serviceType?: AmbulanceState["service_type"],
+  ): string => {
+    switch (serviceType) {
+      case "dedicated":
+        return "Dedicated";
+      case "dual_use":
+        return "Dual-Use (911)";
+      default:
+        return "";
+    }
+  };
+
   const vehicleTypeLabel = getVehicleTypeLabel(ambulanceState.vehicle_type);
+  const serviceTypeLabel = getServiceTypeLabel(ambulanceState.service_type);
+  const operatorLabel = ambulanceState.operator || "";
+
+  // Build tooltip text
+  const tooltipParts = [
+    ambulanceState.id,
+    vehicleTypeLabel,
+    serviceTypeLabel,
+    operatorLabel,
+    statusLabel,
+  ].filter(Boolean);
+  const tooltipText = tooltipParts.join(" | ");
+
+  // Dual-use ambulances get a dashed border to indicate limited availability
+  const isDualUse = ambulanceState.service_type === "dual_use";
+  const borderStyle = isDualUse ? "dashed" : "solid";
 
   return (
     <OverlayView
@@ -131,12 +165,14 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     >
       <div
         ref={markerRef}
-        className="relative flex flex-col items-center p-2 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-all duration-300 ease-in-out cursor-pointer min-w-[60px] border-2 border-white hover:scale-115 hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] hover:z-[1000]"
+        className="relative flex flex-col items-center p-2 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-all duration-300 ease-in-out cursor-pointer min-w-[60px] border-2 hover:scale-115 hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] hover:z-[1000]"
         style={{
           backgroundColor: statusColor,
           transform: "translate(-50%, -50%)",
+          borderStyle: borderStyle,
+          borderColor: isDualUse ? "#FFA500" : "white",
         }}
-        title={`${ambulanceState.id} (${vehicleTypeLabel}) - ${statusLabel}`}
+        title={tooltipText}
       >
         <div className="text-2xl leading-none mb-1">{vehicleIcon}</div>
         <div className="text-[0.7rem] font-semibold text-gray-800 text-center bg-white/90 px-1.5 py-0.5 rounded-lg whitespace-nowrap overflow-hidden text-ellipsis max-w-[80px]">

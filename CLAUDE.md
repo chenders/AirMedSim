@@ -149,8 +149,9 @@ docker compose exec backend alembic upgrade head
 
 **Dashboard Layout**:
 - Map (60% width): Hospital markers color-coded by beds (green >20%, yellow 10-20%, red <10%), ambulance markers, route polylines, weather overlays
-- Metrics sidebar (20%): KPI cards, sparkline trends (24hr)
-- Event feed (20%): Scrolling log, filterable
+- Right Panel (40%): Split into two sections:
+  - **MetricsDashboard** (compact): 4 inline KPI cards (Active, Done, Avg Wait, Avg Transport) + 2 mini sparklines for time series
+  - **TransfersPanel**: Transfer-centric view grouped by lifecycle stage (active vs completed), with progress bars and timing info
 
 **Performance**:
 - Limit animated markers <100 (use clustering)
@@ -170,6 +171,21 @@ docker compose exec backend alembic upgrade head
   - Vehicle Types: Air/CCT+ALS/BLS with icons and descriptions
   - Hospital Markers: Acute Care (red), Critical Access (blue), Veterans (green), Other (purple)
   - Tests: `MapLegend.test.tsx`
+- **MetricsDashboard.tsx**: Compact metrics display with inline KPI cards and mini sparklines
+  - 4 metrics: Active Transfers, Completed, Avg Wait Time, Avg Transport Time
+  - Mini sparkline charts for wait/transport time series
+  - Tests: `MetricsDashboard.test.tsx`
+- **TransfersPanel.tsx**: Transfer-centric view grouped by lifecycle stage
+  - Active transfers with progress bars, route info, timing details
+  - Completed transfers in collapsible section (compact view)
+  - Limits: 50 active, 20 completed shown
+  - Tests: `TransfersPanel.test.tsx`
+- **TransferCard.tsx**: Individual transfer card with full and compact views
+  - Full view: progress bar, priority badge, route, timing info
+  - Compact view: checkmark, ID, route, total time
+  - Tests: `TransferCard.test.tsx`
+- **TransferProgressBar.tsx**: Visual progress indicator for transfer lifecycle stages
+  - Stages: Requested → Dispatched → At Scene → In Transit → At Hospital → Completed
 - **PlaybackControls.tsx**: Compact simulation playback controls with timeline scrubber
 - **SimulationViewer.tsx**: Main simulation view integrating map, filters, legend, and playback
 - **SimulationPage.tsx**: URL-routable page for loading saved simulations by ID
