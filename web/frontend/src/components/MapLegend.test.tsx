@@ -96,12 +96,16 @@ describe("MapLegend", () => {
   });
 
   it("renders vehicle icons", () => {
-    render(<MapLegend />);
+    const { container } = render(<MapLegend />);
 
-    // Check for emoji icons
-    expect(screen.getByText("🚁")).toBeInTheDocument(); // Helicopter
-    expect(screen.getByText("✈️")).toBeInTheDocument(); // Fixed Wing
-    expect(screen.getByText("🚑")).toBeInTheDocument(); // CCT/ALS
-    expect(screen.getByText("🚐")).toBeInTheDocument(); // BLS
+    // Check for SVG vehicle icons (4 vehicle types: helicopter, fixed-wing, ambulance, van)
+    const svgElements = container.querySelectorAll("svg");
+    expect(svgElements.length).toBeGreaterThanOrEqual(4);
+
+    // Check that vehicle type labels are present
+    expect(screen.getByText("Helicopter")).toBeInTheDocument();
+    expect(screen.getByText("Fixed Wing")).toBeInTheDocument();
+    expect(screen.getByText("CCT/ALS")).toBeInTheDocument();
+    expect(screen.getByText("BLS")).toBeInTheDocument();
   });
 });

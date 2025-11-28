@@ -9,6 +9,10 @@ import type {
   Ambulance,
 } from "../types";
 
+// Time compression: At 1x speed, 1 real second = 1 simulation minute = 1/60 simulation hours
+// This makes ambulance movement observable without appearing to teleport
+const SIM_HOURS_PER_REAL_SECOND = 1 / 60;
+
 interface UseSimulationPlayerReturn {
   isPlaying: boolean;
   currentTime: number;
@@ -375,6 +379,11 @@ export function useSimulationPlayer(
                     lng:
                       hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
                   };
+                  // Set path for heading calculation
+                  path = [
+                    { lat: hospitalLat!, lng: hospitalLng! },
+                    { lat: returnBaseLat!, lng: returnBaseLng! },
+                  ];
                 }
               } else {
                 // Linear interpolation hospital -> base
@@ -384,6 +393,11 @@ export function useSimulationPlayer(
                   lng:
                     hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
                 };
+                // Set path for heading calculation even without route geometry
+                path = [
+                  { lat: hospitalLat!, lng: hospitalLng! },
+                  { lat: returnBaseLat!, lng: returnBaseLng! },
+                ];
               }
             } else {
               // Ultimate fallback: stay at base (shouldn't happen with proper events)
@@ -454,6 +468,11 @@ export function useSimulationPlayer(
                     lat: originLat! + (destLat! - originLat!) * progress,
                     lng: originLng! + (destLng! - originLng!) * progress,
                   };
+                  // Set path for heading calculation
+                  path = [
+                    { lat: originLat!, lng: originLng! },
+                    { lat: destLat!, lng: destLng! },
+                  ];
                 }
               } else {
                 // Linear interpolation origin -> destination
@@ -461,6 +480,11 @@ export function useSimulationPlayer(
                   lat: originLat! + (destLat! - originLat!) * progress,
                   lng: originLng! + (destLng! - originLng!) * progress,
                 };
+                // Set path for heading calculation even without route geometry
+                path = [
+                  { lat: originLat!, lng: originLng! },
+                  { lat: destLat!, lng: destLng! },
+                ];
               }
             }
           } else if (
@@ -521,6 +545,8 @@ export function useSimulationPlayer(
                     basePosition.lng +
                     (originLng! - basePosition.lng) * progress,
                 };
+                // Set path for heading calculation even without route geometry
+                path = [basePosition, { lat: originLat!, lng: originLng! }];
               }
             }
           }
@@ -552,7 +578,7 @@ export function useSimulationPlayer(
   const animate = useCallback(() => {
     const now = Date.now();
     const delta = (now - lastUpdateRef.current) / 1000; // seconds
-    const simTimeDelta = delta * speed; // scaled by playback speed
+    const simTimeDelta = delta * speed * SIM_HOURS_PER_REAL_SECOND; // scaled by playback speed with time compression
 
     setCurrentTime((prevTime) => {
       const newTime = prevTime + simTimeDelta;
