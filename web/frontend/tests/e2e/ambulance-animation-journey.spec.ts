@@ -384,9 +384,10 @@ test.describe("Ambulance Animation Journey", () => {
     // Wait for simulation to progress
     await page.waitForTimeout(3000);
 
-    // Check that ambulance markers exist (using the CSS class selector from AnimatedAmbulance component)
+    // Check that ambulance markers exist (using title attribute selector)
+    // Vehicle types in tooltip: "Ground ALS", "Ground BLS", "Ground CCT", "Helicopter", "Fixed-Wing"
     const ambulanceMarkers = page.locator(
-      ".relative.flex.flex-col.items-center",
+      '[title*="Ground ALS"], [title*="Ground BLS"], [title*="Ground CCT"], [title*="Helicopter"], [title*="Fixed-Wing"]',
     );
     const ambulanceCount = await ambulanceMarkers.count();
 
@@ -424,9 +425,9 @@ test.describe("Ambulance Animation Journey", () => {
     for (let i = 0; i < 5; i++) {
       await page.waitForTimeout(500);
 
-      // Use CSS class selector from AnimatedAmbulance component
+      // Use title attribute selector for ambulance markers
       const ambulanceMarkers = page.locator(
-        ".relative.flex.flex-col.items-center",
+        '[title*="Ground ALS"], [title*="Ground BLS"], [title*="Ground CCT"], [title*="Helicopter"], [title*="Fixed-Wing"]',
       );
       const count = await ambulanceMarkers.count();
 
