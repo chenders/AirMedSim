@@ -495,6 +495,38 @@ it("should work", () => {
 });
 ```
 
+**CRITICAL: Frontend tests MUST use `data-testid` or `id` attributes for element selection**
+
+All frontend tests (unit tests and E2E tests) MUST use stable selectors:
+- ✅ `data-testid` attributes (preferred): `[data-testid="submit-button"]`
+- ✅ `id` attributes: `#submit-button`
+- ✅ Semantic roles: `getByRole("button", { name: "Submit" })`
+- ✅ Text content for labels: `getByText("Submit")`
+- ❌ **NEVER use CSS/Tailwind classes**: `.bg-red-500`, `.flex-1`, `.cursor-pointer`
+
+**Why this matters:**
+- CSS classes are for styling, not element identification
+- Tailwind classes change frequently during UI refinement
+- Class-based selectors make tests brittle and hard to maintain
+- `data-testid` attributes explicitly mark elements for testing
+
+**Example - Adding test IDs to components:**
+```tsx
+// Component
+<button
+  className="px-4 py-2 bg-primary-600 hover:bg-primary-500"
+  data-testid="load-simulation-button"
+>
+  Load Simulation
+</button>
+
+// Test
+const button = page.locator('[data-testid="load-simulation-button"]');
+await button.click();
+```
+
+**Exception:** Checking computed styles (e.g., dark mode tests) may verify style properties via `getComputedStyle()`, but element selection must still use `data-testid`.
+
 ### Code Organization
 
 - Keep business logic separate from UI/presentation

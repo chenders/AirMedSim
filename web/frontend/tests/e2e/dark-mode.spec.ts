@@ -13,7 +13,7 @@ test.describe("Dark Mode", () => {
   });
 
   test("should have dark background on main container", async ({ page }) => {
-    const mainContainer = page.locator("div.flex.flex-col.h-screen").first();
+    const mainContainer = page.locator('[data-testid="app-container"]');
     const backgroundColor = await mainContainer.evaluate((el) => {
       return window.getComputedStyle(el).backgroundColor;
     });

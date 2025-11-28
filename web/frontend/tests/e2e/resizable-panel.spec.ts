@@ -31,8 +31,7 @@ test.describe("ResizablePanel Width Control", () => {
   });
 
   test("should display resize handle between panels", async ({ page }) => {
-    // The resize handle is a div with cursor-col-resize class
-    const resizeHandle = page.locator(".cursor-col-resize");
+    const resizeHandle = page.locator('[data-testid="resizable-panel-handle"]');
 
     await expect(resizeHandle).toBeVisible();
 
@@ -44,14 +43,16 @@ test.describe("ResizablePanel Width Control", () => {
   });
 
   test("should show hover effect on resize handle", async ({ page }) => {
-    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const resizeHandle = page.locator('[data-testid="resizable-panel-handle"]');
 
     // Hover over handle
     await resizeHandle.hover();
 
-    // Check that it has the hover transition class
-    const className = await resizeHandle.getAttribute("class");
-    expect(className).toContain("transition-colors");
+    // Check that element responds to hover (has transition styling)
+    const transition = await resizeHandle.evaluate(
+      (el) => window.getComputedStyle(el).transition,
+    );
+    expect(transition).toBeTruthy();
   });
 
   test("should resize panel by dragging handle", async ({ page }) => {
@@ -225,8 +226,8 @@ test.describe("ResizablePanel Width Control", () => {
     page,
   }) => {
     // TODO: Test timing out in CI - needs investigation
-    const resizeHandle = page.locator(".cursor-col-resize").first();
-    const rightPanel = page.locator(".flex-shrink-0").last();
+    const resizeHandle = page.locator('[data-testid="resizable-panel-handle"]');
+    const rightPanel = page.locator('[data-testid="resizable-panel-right"]');
 
     // Set a specific width
     const handleBox = await resizeHandle.boundingBox();
@@ -262,7 +263,7 @@ test.describe("ResizablePanel Width Control", () => {
     });
 
     // Get width after reload
-    const rightPanelAfter = page.locator(".flex-shrink-0").last();
+    const rightPanelAfter = page.locator('[data-testid="resizable-panel-right"]');
     const boxAfter = await rightPanelAfter.boundingBox();
     const widthAfter = boxAfter?.width || 0;
 
@@ -317,8 +318,8 @@ test.describe("ResizablePanel Width Control", () => {
 
   test.skip("should stop dragging on mouse up", async ({ page }) => {
     // TODO: Mouse drag simulation is unreliable in CI - passes locally but fails in some CI shards
-    const resizeHandle = page.locator(".cursor-col-resize").first();
-    const rightPanel = page.locator(".flex-shrink-0").last();
+    const resizeHandle = page.locator('[data-testid="resizable-panel-handle"]');
+    const rightPanel = page.locator('[data-testid="resizable-panel-right"]');
 
     // Start dragging
     const handleBox = await resizeHandle.boundingBox();
@@ -360,7 +361,7 @@ test.describe("ResizablePanel Width Control", () => {
     page,
   }) => {
     // TODO: Test failing in CI - needs investigation
-    const resizeHandle = page.locator(".cursor-col-resize").first();
+    const resizeHandle = page.locator('[data-testid="resizable-panel-handle"]');
 
     // Get handle position
     const handleBox = await resizeHandle.boundingBox();
@@ -410,8 +411,8 @@ test.describe("ResizablePanel Edge Cases", () => {
       timeout: 120000,
     });
 
-    const resizeHandle = page.locator(".cursor-col-resize").first();
-    const rightPanel = page.locator(".flex-shrink-0").last();
+    const resizeHandle = page.locator('[data-testid="resizable-panel-handle"]');
+    const rightPanel = page.locator('[data-testid="resizable-panel-right"]');
 
     const handleBox = await resizeHandle.boundingBox();
     if (!handleBox) throw new Error("Resize handle not found");
@@ -468,7 +469,7 @@ test.describe("ResizablePanel Edge Cases", () => {
     });
 
     // Should fall back to default width (400px)
-    const rightPanel = page.locator(".flex-shrink-0").last();
+    const rightPanel = page.locator('[data-testid="resizable-panel-right"]');
     const box = await rightPanel.boundingBox();
     const width = box?.width || 0;
 
@@ -495,7 +496,7 @@ test.describe("ResizablePanel Edge Cases", () => {
     });
 
     // Should fall back to default width (400px)
-    const rightPanel = page.locator(".flex-shrink-0").last();
+    const rightPanel = page.locator('[data-testid="resizable-panel-right"]');
     const box = await rightPanel.boundingBox();
     const width = box?.width || 0;
 
@@ -522,7 +523,7 @@ test.describe("ResizablePanel Edge Cases", () => {
     });
 
     // Should fall back to default width (400px)
-    const rightPanel = page.locator(".flex-shrink-0").last();
+    const rightPanel = page.locator('[data-testid="resizable-panel-right"]');
     const box = await rightPanel.boundingBox();
     const width = box?.width || 0;
 

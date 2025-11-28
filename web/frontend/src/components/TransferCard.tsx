@@ -88,6 +88,8 @@ export const TransferCard = memo(function TransferCard({
         {priority && (
           <span
             className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${getPriorityClasses(priority)}`}
+            data-testid="priority-badge"
+            data-priority={priority.toLowerCase()}
           >
             {priority}
           </span>
