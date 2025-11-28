@@ -81,54 +81,42 @@ const HelicopterIcon = ({ color }: { color: string }) => (
   </svg>
 );
 
-// Fixed-wing aircraft icon - realistic top-down view (60x60)
+// Fixed-wing aircraft icon - clean airplane silhouette (60x60)
+// Designed to look like a classic airplane from above, pointing RIGHT
 const FixedWingIcon = ({ color }: { color: string }) => (
   <svg width="60" height="60" viewBox="0 0 32 32" fill="none">
-    {/* Main wings - swept back */}
+    {/* Single path for clean airplane silhouette - pointing right */}
     <path
-      d="M8 16 L4 8 L14 14 L18 14 L28 8 L24 16 L28 24 L18 18 L14 18 L4 24 Z"
+      d={`
+        M 30 16
+        L 26 14.5
+        L 20 14.5
+        L 18 6
+        L 16 6
+        L 17 14.5
+        L 6 14.5
+        L 4 11
+        L 2 11
+        L 3 14.5
+        L 1 14.5
+        L 1 17.5
+        L 3 17.5
+        L 2 21
+        L 4 21
+        L 6 17.5
+        L 17 17.5
+        L 16 26
+        L 18 26
+        L 20 17.5
+        L 26 17.5
+        L 30 16
+        Z
+      `}
       fill={color}
       stroke="#333"
       strokeWidth="0.5"
+      strokeLinejoin="round"
     />
-    {/* Fuselage */}
-    <path
-      d="M2 16 Q2 14, 6 14 L26 14 Q30 14, 30 16 Q30 18, 26 18 L6 18 Q2 18, 2 16 Z"
-      fill={color}
-      stroke="#333"
-      strokeWidth="0.5"
-    />
-    {/* Tail horizontal stabilizer */}
-    <path
-      d="M2 16 L0 12 L6 15 L6 17 L0 20 Z"
-      fill={color}
-      stroke="#333"
-      strokeWidth="0.3"
-    />
-    {/* Cockpit glass */}
-    <ellipse cx="26" cy="16" rx="2" ry="1.5" fill="#87CEEB" opacity="0.8" />
-    {/* Engine nacelles */}
-    <ellipse
-      cx="10"
-      cy="12"
-      rx="2"
-      ry="1"
-      fill={color}
-      stroke="#333"
-      strokeWidth="0.3"
-    />
-    <ellipse
-      cx="10"
-      cy="20"
-      rx="2"
-      ry="1"
-      fill={color}
-      stroke="#333"
-      strokeWidth="0.3"
-    />
-    {/* Propeller discs */}
-    <ellipse cx="12" cy="12" rx="0.8" ry="2" fill="#333" opacity="0.4" />
-    <ellipse cx="12" cy="20" rx="0.8" ry="2" fill="#333" opacity="0.4" />
   </svg>
 );
 
