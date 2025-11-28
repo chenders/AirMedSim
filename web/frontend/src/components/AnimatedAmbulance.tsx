@@ -30,67 +30,140 @@ function calculateHeading(from: Position, to: Position): number {
  * They get rotated based on heading
  */
 
-// Helicopter icon - top-down view with rotor (60x60 = 2.5x original 24x24)
+// Helicopter icon - realistic top-down view (60x60)
 const HelicopterIcon = ({ color }: { color: string }) => (
-  <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
-    {/* Main body */}
-    <ellipse cx="12" cy="12" rx="4" ry="6" fill={color} />
+  <svg width="60" height="60" viewBox="0 0 32 32" fill="none">
+    {/* Main rotor disc (translucent) */}
+    <ellipse
+      cx="12"
+      cy="16"
+      rx="10"
+      ry="10"
+      fill={color}
+      opacity="0.2"
+      stroke={color}
+      strokeWidth="0.5"
+    />
+    {/* Rotor blades */}
+    <line x1="2" y1="16" x2="22" y2="16" stroke={color} strokeWidth="1.5" />
+    <line x1="12" y1="6" x2="12" y2="26" stroke={color} strokeWidth="1.5" />
+    {/* Fuselage - teardrop shape pointing right */}
+    <path
+      d="M6 16 Q6 12, 12 12 L18 14 Q20 16, 18 18 L12 20 Q6 20, 6 16 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
     {/* Tail boom */}
-    <rect x="16" y="11" width="6" height="2" fill={color} />
+    <rect x="18" y="15" width="10" height="2" fill={color} stroke="#333" strokeWidth="0.3" />
+    {/* Tail fin */}
+    <path d="M27 15 L30 12 L30 20 L27 17 Z" fill={color} stroke="#333" strokeWidth="0.3" />
     {/* Tail rotor */}
-    <rect x="21" y="9" width="2" height="6" fill={color} rx="1" />
-    {/* Main rotor - horizontal line */}
-    <rect x="2" y="11.5" width="20" height="1" fill={color} opacity="0.7" />
-    {/* Cockpit */}
-    <ellipse cx="10" cy="12" rx="2" ry="3" fill="white" opacity="0.4" />
+    <ellipse cx="29" cy="16" rx="1" ry="3" fill={color} opacity="0.6" />
+    {/* Cockpit glass */}
+    <ellipse cx="10" cy="16" rx="2.5" ry="2" fill="#87CEEB" opacity="0.7" />
+    {/* Landing skids */}
+    <rect x="8" y="11" width="8" height="0.8" fill="#333" rx="0.4" />
+    <rect x="8" y="20.2" width="8" height="0.8" fill="#333" rx="0.4" />
   </svg>
 );
 
-// Fixed-wing aircraft icon - top-down view (60x60 = 2.5x original 24x24)
+// Fixed-wing aircraft icon - realistic top-down view (60x60)
 const FixedWingIcon = ({ color }: { color: string }) => (
-  <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
+  <svg width="60" height="60" viewBox="0 0 32 32" fill="none">
+    {/* Main wings - swept back */}
+    <path
+      d="M8 16 L4 8 L14 14 L18 14 L28 8 L24 16 L28 24 L18 18 L14 18 L4 24 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
     {/* Fuselage */}
-    <ellipse cx="12" cy="12" rx="8" ry="2" fill={color} />
-    {/* Wings */}
-    <path d="M8 12 L6 6 L10 10 L14 10 L18 6 L16 12 Z" fill={color} />
-    {/* Tail */}
-    <path d="M3 12 L1 9 L4 11 L4 13 L1 15 Z" fill={color} />
-    {/* Nose */}
-    <ellipse cx="20" cy="12" rx="2" ry="1.5" fill="white" opacity="0.4" />
+    <path
+      d="M2 16 Q2 14, 6 14 L26 14 Q30 14, 30 16 Q30 18, 26 18 L6 18 Q2 18, 2 16 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Tail horizontal stabilizer */}
+    <path d="M2 16 L0 12 L6 15 L6 17 L0 20 Z" fill={color} stroke="#333" strokeWidth="0.3" />
+    {/* Cockpit glass */}
+    <ellipse cx="26" cy="16" rx="2" ry="1.5" fill="#87CEEB" opacity="0.8" />
+    {/* Engine nacelles */}
+    <ellipse cx="10" cy="12" rx="2" ry="1" fill={color} stroke="#333" strokeWidth="0.3" />
+    <ellipse cx="10" cy="20" rx="2" ry="1" fill={color} stroke="#333" strokeWidth="0.3" />
+    {/* Propeller discs */}
+    <ellipse cx="12" cy="12" rx="0.8" ry="2" fill="#333" opacity="0.4" />
+    <ellipse cx="12" cy="20" rx="0.8" ry="2" fill="#333" opacity="0.4" />
   </svg>
 );
 
-// Ground ambulance icon - top-down view (50x50 = 2.5x original 20x20)
+// Ground ambulance icon - realistic top-down view (50x50)
 const AmbulanceIcon = ({ color }: { color: string }) => (
-  <svg width="50" height="50" viewBox="0 0 20 20" fill="none">
-    {/* Body */}
-    <rect x="2" y="6" width="16" height="8" rx="2" fill={color} />
-    {/* Front/cab area */}
-    <rect x="14" y="7" width="3" height="6" rx="1" fill="white" opacity="0.3" />
-    {/* Cross symbol */}
-    <rect x="6" y="9" width="6" height="2" fill="white" />
-    <rect x="8" y="7" width="2" height="6" fill="white" />
-    {/* Wheels - left */}
-    <circle cx="5" cy="6" r="1.5" fill="#333" />
-    <circle cx="5" cy="14" r="1.5" fill="#333" />
-    {/* Wheels - right */}
-    <circle cx="15" cy="6" r="1.5" fill="#333" />
-    <circle cx="15" cy="14" r="1.5" fill="#333" />
+  <svg width="50" height="50" viewBox="0 0 32 32" fill="none">
+    {/* Main body - box ambulance shape */}
+    <rect x="2" y="9" width="24" height="14" rx="2" fill={color} stroke="#333" strokeWidth="0.5" />
+    {/* Cab section - slightly narrower */}
+    <path
+      d="M26 11 L30 11 Q31 11, 31 12 L31 20 Q31 21, 30 21 L26 21 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Windshield */}
+    <rect x="27" y="12" width="3" height="8" rx="1" fill="#87CEEB" opacity="0.8" />
+    {/* Emergency lights on roof */}
+    <rect x="20" y="14" width="4" height="1.5" fill="#FF0000" rx="0.5" />
+    <rect x="20" y="16.5" width="4" height="1.5" fill="#0066FF" rx="0.5" />
+    {/* Medical cross on roof */}
+    <rect x="8" y="14.5" width="8" height="3" fill="white" />
+    <rect x="10.5" y="12" width="3" height="8" fill="white" />
+    {/* Side mirrors */}
+    <rect x="28" y="9" width="1.5" height="2" fill="#333" rx="0.3" />
+    <rect x="28" y="21" width="1.5" height="2" fill="#333" rx="0.3" />
+    {/* Wheels */}
+    <ellipse cx="7" cy="8" rx="3" ry="2" fill="#222" />
+    <ellipse cx="7" cy="24" rx="3" ry="2" fill="#222" />
+    <ellipse cx="22" cy="8" rx="3" ry="2" fill="#222" />
+    <ellipse cx="22" cy="24" rx="3" ry="2" fill="#222" />
+    {/* Wheel hubs */}
+    <ellipse cx="7" cy="8" rx="1.2" ry="0.8" fill="#666" />
+    <ellipse cx="7" cy="24" rx="1.2" ry="0.8" fill="#666" />
+    <ellipse cx="22" cy="8" rx="1.2" ry="0.8" fill="#666" />
+    <ellipse cx="22" cy="24" rx="1.2" ry="0.8" fill="#666" />
   </svg>
 );
 
-// Van/BLS icon - simpler vehicle (45x45 = 2.5x original 18x18)
+// Van/BLS icon - realistic top-down view (45x45)
 const VanIcon = ({ color }: { color: string }) => (
-  <svg width="45" height="45" viewBox="0 0 18 18" fill="none">
-    {/* Body */}
-    <rect x="2" y="5" width="14" height="8" rx="2" fill={color} />
-    {/* Cab window */}
-    <rect x="12" y="6" width="3" height="6" rx="1" fill="white" opacity="0.3" />
+  <svg width="45" height="45" viewBox="0 0 32 32" fill="none">
+    {/* Main body - van shape */}
+    <rect x="2" y="10" width="22" height="12" rx="2" fill={color} stroke="#333" strokeWidth="0.5" />
+    {/* Cab/front section */}
+    <path
+      d="M24 12 L28 12 Q30 12, 30 14 L30 18 Q30 20, 28 20 L24 20 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
+    {/* Windshield */}
+    <rect x="25" y="13" width="4" height="6" rx="1" fill="#87CEEB" opacity="0.8" />
+    {/* Side windows */}
+    <rect x="16" y="11" width="6" height="3" rx="0.5" fill="#87CEEB" opacity="0.5" />
+    <rect x="16" y="18" width="6" height="3" rx="0.5" fill="#87CEEB" opacity="0.5" />
+    {/* Side mirrors */}
+    <rect x="26" y="10" width="1.2" height="1.5" fill="#333" rx="0.2" />
+    <rect x="26" y="20.5" width="1.2" height="1.5" fill="#333" rx="0.2" />
     {/* Wheels */}
-    <circle cx="5" cy="5" r="1.5" fill="#333" />
-    <circle cx="5" cy="13" r="1.5" fill="#333" />
-    <circle cx="13" cy="5" r="1.5" fill="#333" />
-    <circle cx="13" cy="13" r="1.5" fill="#333" />
+    <ellipse cx="7" cy="9" rx="2.5" ry="1.8" fill="#222" />
+    <ellipse cx="7" cy="23" rx="2.5" ry="1.8" fill="#222" />
+    <ellipse cx="20" cy="9" rx="2.5" ry="1.8" fill="#222" />
+    <ellipse cx="20" cy="23" rx="2.5" ry="1.8" fill="#222" />
+    {/* Wheel hubs */}
+    <ellipse cx="7" cy="9" rx="1" ry="0.7" fill="#666" />
+    <ellipse cx="7" cy="23" rx="1" ry="0.7" fill="#666" />
+    <ellipse cx="20" cy="9" rx="1" ry="0.7" fill="#666" />
+    <ellipse cx="20" cy="23" rx="1" ry="0.7" fill="#666" />
   </svg>
 );
 
