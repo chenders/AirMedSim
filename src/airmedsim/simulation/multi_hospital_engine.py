@@ -21,6 +21,7 @@ from airmedsim.core.entities import (
     TransportMode,
     TransferState,
     Location,
+    ServiceType,
 )
 from airmedsim.utils.config import Config
 from airmedsim.utils.routing import RoutingService, get_routing_service
@@ -177,11 +178,23 @@ class MultiHospitalSimulation:
                 longitude=amb_config["base_lon"],
                 name=f"Base for {amb_config['id']}",
             )
+            # Parse service_type (default: dedicated)
+            service_type_str = amb_config.get("service_type", "dedicated").lower()
+            service_type = (
+                ServiceType.DUAL_USE
+                if service_type_str == "dual_use"
+                else ServiceType.DEDICATED
+            )
+
             ambulance = Ambulance(
                 id=amb_config["id"],
                 transport_mode=TransportMode(amb_config["transport_mode"].lower()),
                 base_location=location,
                 speed_mph=amb_config.get("speed_mph", 50.0),
+                max_range_miles=amb_config.get("max_range_miles"),
+                service_type=service_type,
+                availability_factor=amb_config.get("availability_factor", 1.0),
+                operator=amb_config.get("operator"),
             )
             self.ambulances.append(ambulance)
 
@@ -282,6 +295,28 @@ class MultiHospitalSimulation:
         impact = WeatherImpact.from_conditions(self.current_weather)
         return not impact.air_ambulance_restricted
 
+    def _is_available_for_interfacility(self, ambulance: Ambulance) -> bool:
+        """
+        Check if ambulance is available for interfacility transfer.
+
+        For dedicated ambulances, always returns True.
+        For dual-use ambulances, uses probabilistic availability based on
+        availability_factor (simulating that the ambulance may be busy
+        handling 911 calls).
+
+        Args:
+            ambulance: Ambulance to check
+
+        Returns:
+            True if available for interfacility transfer
+        """
+        if ambulance.service_type == ServiceType.DEDICATED:
+            return True  # Dedicated interfacility units are always available
+
+        # For dual-use ambulances, roll a random check against availability_factor
+        # If availability_factor is 0.3, there's a 30% chance the ambulance is available
+        return self.rng.random() < ambulance.availability_factor
+
     def apply_weather_travel_multiplier(
         self, base_duration_minutes: float, ambulance: Ambulance
     ) -> float:
@@ -378,12 +413,14 @@ class MultiHospitalSimulation:
         transfer.destination_hospital = destination
 
         # Step 2: Select ambulance
-        # Get available ambulances (not currently in use and can operate in weather)
+        # Get available ambulances (not currently in use, can operate in weather,
+        # and available for interfacility transfer)
         available_ambulances = [
             amb
             for amb in self.ambulances
             if self.ambulance_resources[amb.id].count == 0
             and self.can_air_ambulance_operate(amb)
+            and self._is_available_for_interfacility(amb)
         ]
 
         ambulance = self.dispatcher.select_ambulance(
@@ -455,6 +492,10 @@ class MultiHospitalSimulation:
                 if hasattr(route_to_origin, "geometry")
                 else None,
                 "wait_time": wait_time,
+                # Ambulance type info for UI
+                "transport_mode": ambulance.transport_mode.value,
+                "service_type": ambulance.service_type.value,
+                "operator": ambulance.operator,
             }
 
             # Add weather information if available

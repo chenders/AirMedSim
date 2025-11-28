@@ -14,6 +14,8 @@ export interface Hospital {
   rating?: number | null;
 }
 
+export type ServiceType = "dedicated" | "dual_use";
+
 export interface SimulationEvent {
   timestamp: number;
   event_type:
@@ -53,6 +55,10 @@ export interface SimulationEvent {
   base_lat?: number;
   base_lng?: number;
   return_travel_time?: number;
+  // Ambulance type fields (from ambulance_dispatched event)
+  transport_mode?: string;
+  service_type?: ServiceType;
+  operator?: string;
 }
 
 export interface SimulationResults {
@@ -98,6 +104,11 @@ export interface Ambulance {
   speed_mph: number;
   current_lat?: number;
   current_lon?: number;
+  // New fields for realistic EMS modeling
+  service_type?: ServiceType;
+  availability_factor?: number;
+  operator?: string;
+  max_range_miles?: number;
 }
 
 export interface SimulationConfig {
@@ -152,6 +163,9 @@ export interface AmbulanceState {
   currentTransferId?: string;
   path?: Position[];
   progress: number; // 0-1 for current segment
+  // New fields for ambulance type visualization
+  service_type?: ServiceType;
+  operator?: string;
 }
 
 export interface AnimationState {

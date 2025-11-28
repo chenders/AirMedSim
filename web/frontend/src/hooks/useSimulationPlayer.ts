@@ -70,6 +70,8 @@ export function useSimulationPlayer(
         vehicle_type: vehicleType,
         progress: 0,
         path: [],
+        service_type: amb.service_type,
+        operator: amb.operator,
       });
     });
     setAmbulances(initialAmbulances);
@@ -193,6 +195,8 @@ export function useSimulationPlayer(
             vehicle_type: vehicleType,
             progress: 0,
             path: [],
+            service_type: ambConfig.service_type,
+            operator: ambConfig.operator,
           });
           return;
         }
@@ -534,6 +538,8 @@ export function useSimulationPlayer(
           progress,
           path,
           currentTransferId: lastEvent.transfer_id,
+          service_type: ambConfig.service_type,
+          operator: ambConfig.operator,
         });
       });
 

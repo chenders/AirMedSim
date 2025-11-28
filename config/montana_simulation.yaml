@@ -28,124 +28,486 @@ demand:
     general: 0.4
 resources:
   ambulances:
-  - id: ALS-BIL-01
-    transport_mode: GROUND_ALS
+  # ============================================================================
+  # REAL MONTANA AIR AMBULANCE SERVICES (11 aircraft)
+  # Sources: Life Flight Network, Logan Health A.L.E.R.T., Billings Clinic MedFlight
+  # ============================================================================
+
+  # Life Flight Network - Helicopters (3 bases in Montana)
+  # Source: https://www.lifeflight.org/service-area/montana/
+  - id: LFN-BOZ-01
+    transport_mode: AIR
+    base_lat: 45.7775
+    base_lon: -111.1530
+    speed_mph: 150.0
+    max_range_miles: 175.0
+    service_type: dedicated
+    operator: Life Flight Network
+  - id: LFN-BUT-01
+    transport_mode: AIR
+    base_lat: 45.9548
+    base_lon: -112.4977
+    speed_mph: 150.0
+    max_range_miles: 175.0
+    service_type: dedicated
+    operator: Life Flight Network
+  - id: LFN-MIS-01
+    transport_mode: AIR
+    base_lat: 46.9164
+    base_lon: -114.0906
+    speed_mph: 150.0
+    max_range_miles: 175.0
+    service_type: dedicated
+    operator: Life Flight Network
+
+  # Logan Health A.L.E.R.T. - Kalispell (2 Bell 407 helicopters + 1 Pilatus PC-12)
+  # Source: https://www.logan.org/services/emergency-services/a-l-e-r-t-program/
+  - id: ALERT-KAL-01
+    transport_mode: AIR
+    base_lat: 48.3105
+    base_lon: -114.2553
+    speed_mph: 140.0
+    max_range_miles: 350.0
+    service_type: dedicated
+    operator: Logan Health A.L.E.R.T.
+  - id: ALERT-KAL-02
+    transport_mode: AIR
+    base_lat: 48.3105
+    base_lon: -114.2553
+    speed_mph: 140.0
+    max_range_miles: 350.0
+    service_type: dedicated
+    operator: Logan Health A.L.E.R.T.
+  - id: ALERT-KAL-FW
+    transport_mode: AIR_FIXED_WING
+    base_lat: 48.3105
+    base_lon: -114.2553
+    speed_mph: 280.0
+    max_range_miles: 600.0
+    service_type: dedicated
+    operator: Logan Health A.L.E.R.T.
+
+  # Billings Clinic MedFlight (2 EC145 helicopters + 2 King Air fixed-wing)
+  # Source: https://www.billingsclinic.com/services-specialties/medflight-air-ambulance/
+  - id: MEDFLT-BIL-01
+    transport_mode: AIR
+    base_lat: 45.8077
+    base_lon: -108.5429
+    speed_mph: 145.0
+    max_range_miles: 150.0
+    service_type: dedicated
+    operator: Billings Clinic MedFlight
+  - id: MEDFLT-BOZ-01
+    transport_mode: AIR
+    base_lat: 45.7775
+    base_lon: -111.1530
+    speed_mph: 145.0
+    max_range_miles: 150.0
+    service_type: dedicated
+    operator: Billings Clinic MedFlight
+  - id: MEDFLT-BIL-FW1
+    transport_mode: AIR_FIXED_WING
+    base_lat: 45.8077
+    base_lon: -108.5429
+    speed_mph: 280.0
+    max_range_miles: 400.0
+    service_type: dedicated
+    operator: Billings Clinic MedFlight
+  - id: MEDFLT-BIL-FW2
+    transport_mode: AIR_FIXED_WING
+    base_lat: 45.8077
+    base_lon: -108.5429
+    speed_mph: 280.0
+    max_range_miles: 400.0
+    service_type: dedicated
+    operator: Billings Clinic MedFlight
+
+  # Benefis Mercy Flight - Great Falls
+  - id: MERCY-GF-01
+    transport_mode: AIR
+    base_lat: 47.4820
+    base_lon: -111.3707
+    speed_mph: 140.0
+    max_range_miles: 200.0
+    service_type: dedicated
+    operator: Benefis Mercy Flight
+
+  # Air Idaho Rescue - West Yellowstone (serves SW Montana)
+  - id: AIRID-WY-01
+    transport_mode: AIR
+    base_lat: 44.6883
+    base_lon: -111.1176
+    speed_mph: 140.0
+    max_range_miles: 175.0
+    service_type: dedicated
+    operator: Air Idaho Rescue
+
+  # ============================================================================
+  # HOSPITAL-BASED GROUND CCT (Dedicated Interfacility - 8 units)
+  # Critical Care Transport for hospital-to-hospital transfers
+  # ============================================================================
+  - id: BC-CCT-01
+    transport_mode: GROUND_CCT
     base_lat: 45.789606
     base_lon: -108.5136577
-    speed_mph: 55.0
-  - id: ALS-BIL-02
-    transport_mode: GROUND_ALS
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: Billings Clinic
+  - id: STV-CCT-01
+    transport_mode: GROUND_CCT
     base_lat: 45.7925604
     base_lon: -108.519395
-    speed_mph: 55.0
-  - id: ALS-GF-01
-    transport_mode: GROUND_ALS
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: St. Vincent Healthcare
+  - id: BEN-CCT-01
+    transport_mode: GROUND_CCT
     base_lat: 47.4906909
     base_lon: -111.2617623
-    speed_mph: 55.0
-  - id: ALS-GF-02
-    transport_mode: GROUND_ALS
-    base_lat: 47.4894946
-    base_lon: -111.2566264
-    speed_mph: 55.0
-  - id: ALS-MIS-01
-    transport_mode: GROUND_ALS
-    base_lat: 46.8751479
-    base_lon: -114.0002654
-    speed_mph: 55.0
-  - id: ALS-MIS-02
-    transport_mode: GROUND_ALS
-    base_lat: 46.8469869
-    base_lon: -114.0478243
-    speed_mph: 55.0
-  - id: ALS-BOZ-01
-    transport_mode: GROUND_ALS
-    base_lat: 45.6696572
-    base_lon: -111.020895
-    speed_mph: 55.0
-  - id: ALS-HEL-01
-    transport_mode: GROUND_ALS
-    base_lat: 46.5829746
-    base_lon: -111.9966801
-    speed_mph: 55.0
-  - id: ALS-KAL-01
-    transport_mode: GROUND_ALS
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: Benefis Health System
+  - id: LOG-CCT-01
+    transport_mode: GROUND_CCT
     base_lat: 48.2146042
     base_lon: -114.3233174
-    speed_mph: 55.0
-  - id: ALS-BUT-01
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: Logan Health
+  - id: STP-CCT-01
+    transport_mode: GROUND_CCT
+    base_lat: 46.8751479
+    base_lon: -114.0002654
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: St. Patrick Hospital
+  - id: CMC-CCT-01
+    transport_mode: GROUND_CCT
+    base_lat: 46.8469869
+    base_lon: -114.0478243
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: Community Medical Center
+  - id: BZH-CCT-01
+    transport_mode: GROUND_CCT
+    base_lat: 45.6696572
+    base_lon: -111.020895
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: Bozeman Health
+  - id: SPH-CCT-01
+    transport_mode: GROUND_CCT
+    base_lat: 46.5829746
+    base_lon: -111.9966801
+    speed_mph: 50.0
+    service_type: dedicated
+    operator: St. Peter's Health
+
+  # ============================================================================
+  # DUAL-USE COUNTY/REGIONAL EMS (35 units)
+  # These handle both 911 calls and interfacility transfers
+  # availability_factor represents % of time available for interfacility
+  # ============================================================================
+
+  # EASTERN MONTANA (sparse population, higher availability 30-35%)
+  - id: RICH-ALS-01
     transport_mode: GROUND_ALS
-    base_lat: 46.0086447
-    base_lon: -112.5449069
+    base_lat: 47.7161
+    base_lon: -104.1730
     speed_mph: 55.0
-  - id: BLS-BIL-01
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Richland County Ambulance
+  - id: DAWS-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 47.1178
+    base_lon: -104.7041
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Dawson County Ambulance
+  - id: ROOSE-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.1015
+    base_lon: -105.6419
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Roosevelt County EMS
+  - id: VALLEY-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.1895
+    base_lon: -106.6349
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Valley County Ambulance
+  - id: CUSTER-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.3952
+    base_lon: -105.8285
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Custer County Ambulance
+  - id: FALLON-BLS-01
     transport_mode: GROUND_BLS
-    base_lat: 45.789606
-    base_lon: -108.5136577
+    base_lat: 46.3655
+    base_lon: -104.2807
     speed_mph: 45.0
-  - id: BLS-MIS-01
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Fallon County Ambulance
+  - id: CARTER-BLS-01
     transport_mode: GROUND_BLS
-    base_lat: 46.8751479
-    base_lon: -114.0002654
+    base_lat: 45.8882
+    base_lon: -104.5498
     speed_mph: 45.0
-  - id: BLS-MIL-01
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Carter County Ambulance
+
+  # CENTRAL MONTANA (moderate population, 25-30% availability)
+  - id: FERG-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 47.0585
+    base_lon: -109.4442
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Fergus County Ambulance
+  - id: MUSSEL-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.4538
+    base_lon: -108.5457
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Musselshell County EMS
+  - id: WHEAT-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.4373
+    base_lon: -109.8408
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Wheatland County EMS
+  - id: MEAGH-BLS-01
     transport_mode: GROUND_BLS
-    base_lat: 46.3951681
-    base_lon: -105.8284869
+    base_lat: 46.5475
+    base_lon: -110.9043
     speed_mph: 45.0
-  - id: BLS-HAV-01
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Meagher County Ambulance
+  - id: BROAD-BLS-01
     transport_mode: GROUND_BLS
-    base_lat: 48.5386253
-    base_lon: -109.6857779
+    base_lat: 46.3218
+    base_lon: -111.5163
     speed_mph: 45.0
-  - id: CCT-BIL-01
-    transport_mode: GROUND_CCT
-    base_lat: 45.789606
-    base_lon: -108.5136577
-    speed_mph: 50.0
-  - id: CCT-GF-01
-    transport_mode: GROUND_CCT
-    base_lat: 47.4906909
-    base_lon: -111.2617623
-    speed_mph: 50.0
-  # Air ambulances based on H125 (AStar AS350) specifications from REACH Air Medical
-  # H125: Cruising speed ~135 mph, max one-way range ~345 miles
-  # Round-trip mission range: ~300-350 miles with fuel reserves
-  # Source: https://www.reachair.com/about/our-fleet
-  - id: AIR-BIL-01
-    transport_mode: AIR
-    base_lat: 45.789606
-    base_lon: -108.5136577
-    speed_mph: 135.0  # H125 cruising speed
-    max_range_miles: 350.0  # Round-trip mission range with safety margin
-  - id: AIR-GF-01
-    transport_mode: AIR
-    base_lat: 47.4906909
-    base_lon: -111.2617623
-    speed_mph: 135.0  # H125 cruising speed
-    max_range_miles: 350.0  # Round-trip mission range with safety margin
-  - id: AIR-MIS-01
-    transport_mode: AIR
-    base_lat: 46.8751479
-    base_lon: -114.0002654
-    speed_mph: 135.0  # H125 cruising speed
-    max_range_miles: 350.0  # Round-trip mission range with safety margin
-  # Fixed-wing air ambulances based on King Air specifications from REACH Air Medical
-  # King Air: Speed up to 310 mph, range ~900 miles round trip
-  # Used for longer distance transfers requiring fast transport
-  # Source: https://www.reachair.com/about/our-fleet
-  - id: FW-BIL-01
-    transport_mode: AIR_FIXED_WING
-    base_lat: 45.8077485  # Billings Logan International Airport
-    base_lon: -108.5428895
-    speed_mph: 280.0  # King Air cruising speed (conservative)
-    max_range_miles: 800.0  # Round-trip mission range with safety margin
-  - id: FW-GF-01
-    transport_mode: AIR_FIXED_WING
-    base_lat: 47.4819999  # Great Falls International Airport
-    base_lon: -111.3707025
-    speed_mph: 280.0  # King Air cruising speed (conservative)
-    max_range_miles: 800.0  # Round-trip mission range with safety margin
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Broadwater County EMS
+
+  # NORTH CENTRAL (mix of urban/rural, 25-30% availability)
+  - id: HILL-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.5386
+    base_lon: -109.6858
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Hill County Ambulance
+  - id: BLAINE-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.4824
+    base_lon: -108.7710
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Blaine County EMS
+  - id: CHOU-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 47.8205
+    base_lon: -110.6723
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Chouteau County Ambulance
+  - id: PHILL-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.3571
+    base_lon: -107.8593
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Phillips County Ambulance
+  - id: TOOLE-BLS-01
+    transport_mode: GROUND_BLS
+    base_lat: 48.6281
+    base_lon: -112.3265
+    speed_mph: 45.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Toole County EMS
+  - id: POND-BLS-01
+    transport_mode: GROUND_BLS
+    base_lat: 48.1744
+    base_lon: -111.9584
+    speed_mph: 45.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Pondera County EMS
+  - id: TETON-BLS-01
+    transport_mode: GROUND_BLS
+    base_lat: 47.8143
+    base_lon: -112.1928
+    speed_mph: 45.0
+    service_type: dual_use
+    availability_factor: 0.30
+    operator: Teton County EMS
+
+  # SOUTHWEST MONTANA (tourism impact, 20-25% availability)
+  - id: SILVER-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.0086
+    base_lon: -112.5449
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Silver Bow County EMS
+  - id: BEAVER-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 45.2255
+    base_lon: -112.6296
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Beaverhead County Ambulance
+  - id: DEER-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.4132
+    base_lon: -112.7269
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Deer Lodge County EMS
+  - id: MADI-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 45.3488
+    base_lon: -111.7279
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Madison County Ambulance
+  - id: GRAN-BLS-01
+    transport_mode: GROUND_BLS
+    base_lat: 46.3301
+    base_lon: -113.2943
+    speed_mph: 45.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Granite County EMS
+
+  # NORTHWEST MONTANA (highest tourism, lowest availability 15-20%)
+  - id: FLAT-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.2146
+    base_lon: -114.3233
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.20
+    operator: Flathead County Ambulance
+  - id: FLAT-ALS-02
+    transport_mode: GROUND_ALS
+    base_lat: 48.3805
+    base_lon: -114.3315
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.20
+    operator: Flathead County Ambulance - Whitefish
+  - id: LAKE-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 47.5284
+    base_lon: -114.1066
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.20
+    operator: Lake County Ambulance
+  - id: LINC-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 48.3921
+    base_lon: -115.5461
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.20
+    operator: Lincoln County Ambulance
+  - id: SAND-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 47.4684
+    base_lon: -114.8883
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.20
+    operator: Sanders County Ambulance
+  - id: MINER-BLS-01
+    transport_mode: GROUND_BLS
+    base_lat: 47.1852
+    base_lon: -114.8762
+    speed_mph: 45.0
+    service_type: dual_use
+    availability_factor: 0.20
+    operator: Mineral County EMS
+  - id: RAVAL-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 46.2480
+    base_lon: -114.1721
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.15
+    operator: Ravalli County Ambulance
+
+  # SOUTH CENTRAL (Yellowstone tourism impact, 20-25% availability)
+  - id: PARK-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 45.6753
+    base_lon: -110.5263
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.20
+    operator: Park County Ambulance
+  - id: STILL-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 45.6372
+    base_lon: -109.2444
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Stillwater County EMS
+  - id: CARB-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 45.2124
+    base_lon: -109.2438
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Carbon County Ambulance
+  - id: SWEET-BLS-01
+    transport_mode: GROUND_BLS
+    base_lat: 45.8281
+    base_lon: -109.9519
+    speed_mph: 45.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Sweet Grass County EMS
+  - id: BIGHORN-ALS-01
+    transport_mode: GROUND_ALS
+    base_lat: 45.7286
+    base_lon: -107.6164
+    speed_mph: 55.0
+    service_type: dual_use
+    availability_factor: 0.25
+    operator: Big Horn County Ambulance
   hospitals:
   - id: '270004'
     name: BILLINGS CLINIC

@@ -134,6 +134,13 @@ class Hospital:
         return f"Hospital(id={self.id}, name={self.name}, beds={self.available_beds}/{self.total_beds})"
 
 
+class ServiceType(Enum):
+    """Service type for ambulances."""
+
+    DEDICATED = "dedicated"  # Dedicated interfacility transport
+    DUAL_USE = "dual_use"  # Also handles 911 calls (limited availability)
+
+
 @dataclass
 class Ambulance:
     """Transport vehicle for patient transfers."""
@@ -145,6 +152,10 @@ class Ambulance:
     speed_mph: float = 50.0  # Average speed
     max_range_miles: Optional[float] = None  # For air ambulances
     available: bool = True
+    # New fields for dual-use ambulance modeling
+    service_type: ServiceType = ServiceType.DEDICATED
+    availability_factor: float = 1.0  # 0.0-1.0, for dual-use ambulances
+    operator: Optional[str] = None  # Service operator name
 
     def __post_init__(self):
         """Initialize current location to base."""

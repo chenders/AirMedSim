@@ -779,3 +779,237 @@ class TestEdgeCases:
 
         assert metrics is not None
         assert len(sim.ambulances) == 1
+
+
+class TestDualUseAmbulanceAvailability:
+    """Test dual-use ambulance availability logic (Plan A - probabilistic)."""
+
+    @pytest.fixture
+    def dual_use_config(self):
+        """Create configuration with dual-use ambulances."""
+        config_dict = {
+            "simulation": {
+                "duration_hours": 1,
+                "warm_up_hours": 0,
+                "replications": 1,
+                "random_seed": 42,
+            },
+            "demand": {
+                "arrival_rate_per_hour": 5.0,
+                "priority_distribution": {
+                    "CRITICAL": 0.3,
+                    "URGENT": 0.5,
+                    "STABLE": 0.2,
+                },
+                "condition_distribution": {
+                    "sepsis": 0.2,
+                    "trauma": 0.3,
+                    "stroke": 0.2,
+                    "cardiac": 0.2,
+                    "general": 0.1,
+                },
+            },
+            "hospitals": [
+                {
+                    "id": "TRAUMA_CENTER",
+                    "name": "Regional Trauma Center",
+                    "lat": 46.5,
+                    "lon": -111.5,
+                    "total_beds": 200,
+                    "available_beds": 50,
+                    "trauma_level": 1,
+                },
+            ],
+            "ambulances": [
+                {
+                    "id": "DEDICATED_001",
+                    "transport_mode": "GROUND_ALS",
+                    "base_lat": 46.6,
+                    "base_lon": -111.6,
+                    "speed_mph": 55.0,
+                    "service_type": "dedicated",
+                    "availability_factor": 1.0,
+                    "operator": "Metro EMS",
+                },
+                {
+                    "id": "DUAL_USE_001",
+                    "transport_mode": "GROUND_BLS",
+                    "base_lat": 46.7,
+                    "base_lon": -111.7,
+                    "speed_mph": 50.0,
+                    "service_type": "dual_use",
+                    "availability_factor": 0.25,  # 25% available for interfacility
+                    "operator": "County Fire",
+                },
+                {
+                    "id": "DUAL_USE_ZERO",
+                    "transport_mode": "GROUND_BLS",
+                    "base_lat": 46.8,
+                    "base_lon": -111.8,
+                    "speed_mph": 50.0,
+                    "service_type": "dual_use",
+                    "availability_factor": 0.0,  # Never available
+                    "operator": "Rural EMS",
+                },
+            ],
+            "transfer_origins": [
+                {
+                    "id": "RURAL_01",
+                    "name": "Rural Clinic 1",
+                    "lat": 46.3,
+                    "lon": -111.3,
+                    "arrival_rate": 2.0,
+                },
+            ],
+            "operations": {
+                "dispatch_time_mean": 5.0,
+                "dispatch_time_std": 2.0,
+                "scene_time_mean": 15.0,
+                "scene_time_std": 5.0,
+                "handoff_time_mean": 10.0,
+                "handoff_time_std": 3.0,
+            },
+            "routing": {"method": "haversine"},
+        }
+        return Config.from_dict(config_dict)
+
+    def test_dedicated_ambulance_always_available(
+        self, dual_use_config, test_hospitals
+    ):
+        """Dedicated ambulances should always pass availability check."""
+        sim = MultiHospitalSimulation(dual_use_config, test_hospitals)
+        sim.setup()
+
+        # Find the dedicated ambulance
+        dedicated_amb = next(amb for amb in sim.ambulances if amb.id == "DEDICATED_001")
+
+        # Check availability multiple times - should always be True
+        for _ in range(100):
+            assert sim._is_available_for_interfacility(dedicated_amb) is True
+
+    def test_dual_use_zero_availability_never_available(
+        self, dual_use_config, test_hospitals
+    ):
+        """Dual-use ambulance with 0% availability should never be available."""
+        sim = MultiHospitalSimulation(dual_use_config, test_hospitals)
+        sim.setup()
+
+        # Find the zero-availability ambulance
+        zero_amb = next(amb for amb in sim.ambulances if amb.id == "DUAL_USE_ZERO")
+
+        # Check availability multiple times - should always be False
+        for _ in range(100):
+            assert sim._is_available_for_interfacility(zero_amb) is False
+
+    def test_dual_use_probabilistic_availability(self, dual_use_config, test_hospitals):
+        """Dual-use ambulance availability should follow probabilistic pattern."""
+        sim = MultiHospitalSimulation(dual_use_config, test_hospitals)
+        sim.setup()
+
+        # Find the 25% availability ambulance
+        dual_use_amb = next(amb for amb in sim.ambulances if amb.id == "DUAL_USE_001")
+
+        # Check availability many times and count results
+        available_count = 0
+        total_checks = 1000
+
+        for _ in range(total_checks):
+            if sim._is_available_for_interfacility(dual_use_amb):
+                available_count += 1
+
+        # Should be roughly 25% available (within reasonable statistical bounds)
+        availability_rate = available_count / total_checks
+        assert (
+            0.15 <= availability_rate <= 0.35
+        ), f"Expected ~25% availability, got {availability_rate * 100:.1f}%"
+
+    def test_ambulance_service_type_parsed_correctly(
+        self, dual_use_config, test_hospitals
+    ):
+        """Should correctly parse service_type from config."""
+        from airmedsim.core.entities import ServiceType
+
+        sim = MultiHospitalSimulation(dual_use_config, test_hospitals)
+        sim.setup()
+
+        # Check dedicated ambulance
+        dedicated_amb = next(amb for amb in sim.ambulances if amb.id == "DEDICATED_001")
+        assert dedicated_amb.service_type == ServiceType.DEDICATED
+
+        # Check dual-use ambulance
+        dual_use_amb = next(amb for amb in sim.ambulances if amb.id == "DUAL_USE_001")
+        assert dual_use_amb.service_type == ServiceType.DUAL_USE
+
+    def test_ambulance_operator_parsed_correctly(self, dual_use_config, test_hospitals):
+        """Should correctly parse operator from config."""
+        sim = MultiHospitalSimulation(dual_use_config, test_hospitals)
+        sim.setup()
+
+        dedicated_amb = next(amb for amb in sim.ambulances if amb.id == "DEDICATED_001")
+        assert dedicated_amb.operator == "Metro EMS"
+
+        dual_use_amb = next(amb for amb in sim.ambulances if amb.id == "DUAL_USE_001")
+        assert dual_use_amb.operator == "County Fire"
+
+    def test_dispatch_event_includes_service_type(
+        self, dual_use_config, test_hospitals
+    ):
+        """Dispatch events should include service_type, operator fields."""
+        # Only use dedicated ambulance to ensure predictable dispatch
+        dual_use_config.ambulances = [dual_use_config.ambulances[0]]
+        dual_use_config.simulation.duration_hours = 2.0
+
+        sim = MultiHospitalSimulation(dual_use_config, test_hospitals)
+        metrics = sim.run()
+
+        dispatch_events = [
+            e for e in metrics.events if e["event_type"] == "ambulance_dispatched"
+        ]
+
+        if len(dispatch_events) > 0:
+            event = dispatch_events[0]
+            assert "service_type" in event
+            assert "operator" in event
+            assert event["service_type"] == "dedicated"
+            assert event["operator"] == "Metro EMS"
+
+    def test_only_available_ambulances_dispatched(
+        self, dual_use_config, test_hospitals
+    ):
+        """Should only dispatch ambulances that pass availability check."""
+        # Set up: only dual-use ambulances with 0% availability
+        dual_use_config.ambulances = [
+            {
+                "id": "UNAVAILABLE_001",
+                "transport_mode": "GROUND_BLS",
+                "base_lat": 46.7,
+                "base_lon": -111.7,
+                "speed_mph": 50.0,
+                "service_type": "dual_use",
+                "availability_factor": 0.0,  # Never available
+            },
+        ]
+        dual_use_config.simulation.duration_hours = 0.5
+
+        sim = MultiHospitalSimulation(dual_use_config, test_hospitals)
+        metrics = sim.run()
+
+        # Should have no successful dispatches (ambulance never available)
+        dispatch_events = [
+            e for e in metrics.events if e["event_type"] == "ambulance_dispatched"
+        ]
+        assert len(dispatch_events) == 0
+
+    def test_default_service_type_is_dedicated(
+        self, multi_hospital_config, test_hospitals
+    ):
+        """Ambulances without service_type should default to dedicated."""
+        from airmedsim.core.entities import ServiceType
+
+        sim = MultiHospitalSimulation(multi_hospital_config, test_hospitals)
+        sim.setup()
+
+        # All ambulances should be dedicated by default
+        for amb in sim.ambulances:
+            assert amb.service_type == ServiceType.DEDICATED
+            assert amb.availability_factor == 1.0
