@@ -55,9 +55,22 @@ const HelicopterIcon = ({ color }: { color: string }) => (
       strokeWidth="0.5"
     />
     {/* Tail boom */}
-    <rect x="18" y="15" width="10" height="2" fill={color} stroke="#333" strokeWidth="0.3" />
+    <rect
+      x="18"
+      y="15"
+      width="10"
+      height="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.3"
+    />
     {/* Tail fin */}
-    <path d="M27 15 L30 12 L30 20 L27 17 Z" fill={color} stroke="#333" strokeWidth="0.3" />
+    <path
+      d="M27 15 L30 12 L30 20 L27 17 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.3"
+    />
     {/* Tail rotor */}
     <ellipse cx="29" cy="16" rx="1" ry="3" fill={color} opacity="0.6" />
     {/* Cockpit glass */}
@@ -86,12 +99,33 @@ const FixedWingIcon = ({ color }: { color: string }) => (
       strokeWidth="0.5"
     />
     {/* Tail horizontal stabilizer */}
-    <path d="M2 16 L0 12 L6 15 L6 17 L0 20 Z" fill={color} stroke="#333" strokeWidth="0.3" />
+    <path
+      d="M2 16 L0 12 L6 15 L6 17 L0 20 Z"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.3"
+    />
     {/* Cockpit glass */}
     <ellipse cx="26" cy="16" rx="2" ry="1.5" fill="#87CEEB" opacity="0.8" />
     {/* Engine nacelles */}
-    <ellipse cx="10" cy="12" rx="2" ry="1" fill={color} stroke="#333" strokeWidth="0.3" />
-    <ellipse cx="10" cy="20" rx="2" ry="1" fill={color} stroke="#333" strokeWidth="0.3" />
+    <ellipse
+      cx="10"
+      cy="12"
+      rx="2"
+      ry="1"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.3"
+    />
+    <ellipse
+      cx="10"
+      cy="20"
+      rx="2"
+      ry="1"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.3"
+    />
     {/* Propeller discs */}
     <ellipse cx="12" cy="12" rx="0.8" ry="2" fill="#333" opacity="0.4" />
     <ellipse cx="12" cy="20" rx="0.8" ry="2" fill="#333" opacity="0.4" />
@@ -102,7 +136,16 @@ const FixedWingIcon = ({ color }: { color: string }) => (
 const AmbulanceIcon = ({ color }: { color: string }) => (
   <svg width="50" height="50" viewBox="0 0 32 32" fill="none">
     {/* Main body - box ambulance shape */}
-    <rect x="2" y="9" width="24" height="14" rx="2" fill={color} stroke="#333" strokeWidth="0.5" />
+    <rect
+      x="2"
+      y="9"
+      width="24"
+      height="14"
+      rx="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
     {/* Cab section - slightly narrower */}
     <path
       d="M26 11 L30 11 Q31 11, 31 12 L31 20 Q31 21, 30 21 L26 21 Z"
@@ -111,7 +154,15 @@ const AmbulanceIcon = ({ color }: { color: string }) => (
       strokeWidth="0.5"
     />
     {/* Windshield */}
-    <rect x="27" y="12" width="3" height="8" rx="1" fill="#87CEEB" opacity="0.8" />
+    <rect
+      x="27"
+      y="12"
+      width="3"
+      height="8"
+      rx="1"
+      fill="#87CEEB"
+      opacity="0.8"
+    />
     {/* Emergency lights on roof */}
     <rect x="20" y="14" width="4" height="1.5" fill="#FF0000" rx="0.5" />
     <rect x="20" y="16.5" width="4" height="1.5" fill="#0066FF" rx="0.5" />
@@ -138,7 +189,16 @@ const AmbulanceIcon = ({ color }: { color: string }) => (
 const VanIcon = ({ color }: { color: string }) => (
   <svg width="45" height="45" viewBox="0 0 32 32" fill="none">
     {/* Main body - van shape */}
-    <rect x="2" y="10" width="22" height="12" rx="2" fill={color} stroke="#333" strokeWidth="0.5" />
+    <rect
+      x="2"
+      y="10"
+      width="22"
+      height="12"
+      rx="2"
+      fill={color}
+      stroke="#333"
+      strokeWidth="0.5"
+    />
     {/* Cab/front section */}
     <path
       d="M24 12 L28 12 Q30 12, 30 14 L30 18 Q30 20, 28 20 L24 20 Z"
@@ -147,10 +207,34 @@ const VanIcon = ({ color }: { color: string }) => (
       strokeWidth="0.5"
     />
     {/* Windshield */}
-    <rect x="25" y="13" width="4" height="6" rx="1" fill="#87CEEB" opacity="0.8" />
+    <rect
+      x="25"
+      y="13"
+      width="4"
+      height="6"
+      rx="1"
+      fill="#87CEEB"
+      opacity="0.8"
+    />
     {/* Side windows */}
-    <rect x="16" y="11" width="6" height="3" rx="0.5" fill="#87CEEB" opacity="0.5" />
-    <rect x="16" y="18" width="6" height="3" rx="0.5" fill="#87CEEB" opacity="0.5" />
+    <rect
+      x="16"
+      y="11"
+      width="6"
+      height="3"
+      rx="0.5"
+      fill="#87CEEB"
+      opacity="0.5"
+    />
+    <rect
+      x="16"
+      y="18"
+      width="6"
+      height="3"
+      rx="0.5"
+      fill="#87CEEB"
+      opacity="0.5"
+    />
     {/* Side mirrors */}
     <rect x="26" y="10" width="1.2" height="1.5" fill="#333" rx="0.2" />
     <rect x="26" y="20.5" width="1.2" height="1.5" fill="#333" rx="0.2" />
@@ -164,14 +248,6 @@ const VanIcon = ({ color }: { color: string }) => (
     <ellipse cx="7" cy="23" rx="1" ry="0.7" fill="#666" />
     <ellipse cx="20" cy="9" rx="1" ry="0.7" fill="#666" />
     <ellipse cx="20" cy="23" rx="1" ry="0.7" fill="#666" />
-  </svg>
-);
-
-// Stationary marker for idle/at_scene/at_hospital (40x40 = 2.5x original 16x16)
-const StationaryMarker = ({ color }: { color: string }) => (
-  <svg width="40" height="40" viewBox="0 0 16 16" fill="none">
-    <circle cx="8" cy="8" r="6" fill={color} stroke="white" strokeWidth="2" />
-    <circle cx="8" cy="8" r="2" fill="white" opacity="0.6" />
   </svg>
 );
 
@@ -240,16 +316,11 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     ambulanceState.status === "at_scene" ||
     ambulanceState.status === "at_hospital";
 
-  // Get the appropriate icon
+  // Get the appropriate icon - always show vehicle-specific icons
   const renderIcon = () => {
     const color = getStatusColor(ambulanceState.status);
 
-    // Use stationary marker for non-moving states
-    if (isStationary) {
-      return <StationaryMarker color={color} />;
-    }
-
-    // Use vehicle-specific icons for moving states
+    // Always show vehicle-specific icons regardless of status
     switch (ambulanceState.vehicle_type) {
       case "air":
         return <HelicopterIcon color={color} />;
