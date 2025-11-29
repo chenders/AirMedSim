@@ -331,6 +331,20 @@ export function MapLegend({ defaultExpanded = true }: MapLegendProps) {
                     </span>
                   </div>
                 ))}
+                {/* 911 Badge indicator */}
+                <div className="flex items-center gap-2 pt-1 border-t border-gray-600/50 mt-1">
+                  <div className="w-8 flex-shrink-0 flex justify-center">
+                    <span className="px-1 py-0.5 rounded text-[9px] font-black text-white bg-red-600 border-2 border-white">
+                      911
+                    </span>
+                  </div>
+                  <span className="text-xs text-gray-200 font-medium">
+                    Dual-Use
+                  </span>
+                  <span className="text-[10px] text-gray-400">
+                    Also responds to 911
+                  </span>
+                </div>
               </div>
             </CollapsibleSection>
 
