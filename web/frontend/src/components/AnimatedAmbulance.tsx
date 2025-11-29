@@ -413,7 +413,7 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         {/* Dual-use indicator - 911 badge (always visible, rotated to fit along vehicle) */}
         {isDualUse && (
           <div
-            className="absolute top-1/2 left-1/2 pointer-events-none"
+            className="absolute top-1/2 left-[58%] pointer-events-none"
             style={{
               transform: `translate(-50%, -50%) rotate(${90 - smoothedRotation}deg)`,
             }}
