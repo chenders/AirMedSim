@@ -28,7 +28,7 @@ const mapOptions: google.maps.MapOptions = {
   zoomControl: true,
   streetViewControl: false,
   mapTypeControl: false,
-  fullscreenControl: true,
+  fullscreenControl: false,
   styles: darkMapStyles,
 };
 
