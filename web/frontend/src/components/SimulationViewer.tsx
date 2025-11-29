@@ -1,5 +1,5 @@
 import { GoogleMap, MarkerF, InfoWindow } from "@react-google-maps/api";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
@@ -17,6 +17,8 @@ interface SimulationViewerProps {
   hospitals: Hospital[];
   ambulances: Ambulance[];
 }
+
+type PlaybackMode = "normal" | "yakety";
 
 const MONTANA_CENTER = { lat: 46.8797, lng: -110.3626 };
 const DEFAULT_ZOOM = 7;
@@ -78,6 +80,10 @@ export function SimulationViewer({
     null,
   );
 
+  // Playback mode state
+  const [playbackMode, setPlaybackMode] = useState<PlaybackMode>("normal");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
   // Ambulance type filter state - all types visible by default
   const [visibleAmbulanceTypes, setVisibleAmbulanceTypes] = useState<
     Set<AmbulanceType>
@@ -118,6 +124,41 @@ export function SimulationViewer({
     seek,
   } = useSimulationPlayer(results, ambulances);
 
+  // Sync audio playback with simulation state in Yakety mode
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || playbackMode !== "yakety") return;
+
+    if (isPlaying) {
+      audio.play().catch(() => {
+        // Browser may block autoplay - user interaction required
+      });
+    } else {
+      audio.pause();
+    }
+  }, [isPlaying, playbackMode]);
+
+  // Reset audio when simulation resets (currentTime goes to 0)
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || playbackMode !== "yakety") return;
+
+    if (currentTime === 0) {
+      audio.currentTime = 0;
+    }
+  }, [currentTime, playbackMode]);
+
+  // Stop audio when switching away from Yakety mode
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (playbackMode !== "yakety") {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  }, [playbackMode]);
+
   return (
     <div
       className="relative w-full h-screen flex flex-col bg-gray-900"
@@ -134,14 +175,24 @@ export function SimulationViewer({
           >
             🚑 AirMedSim
           </Link>
-          <p
-            className="m-0 text-sm text-gray-300"
-            data-testid="simulation-summary"
-          >
-            Simulation Playback | {results.summary.total_requests} requests |{" "}
-            {results.summary.completed} completed
-          </p>
+          <div className="flex items-center gap-2">
+            <label htmlFor="mode-select" className="text-sm text-gray-300">
+              Mode:
+            </label>
+            <select
+              id="mode-select"
+              value={playbackMode}
+              onChange={(e) => setPlaybackMode(e.target.value as PlaybackMode)}
+              className="px-2 py-1 rounded border border-gray-500 bg-gray-600 text-white text-sm font-medium cursor-pointer hover:bg-gray-500 focus:outline-none focus:border-gray-400"
+              data-testid="mode-select"
+            >
+              <option value="normal">Normal</option>
+              <option value="yakety">Yakety</option>
+            </select>
+          </div>
         </div>
+        {/* Hidden audio element for Yakety mode */}
+        <audio ref={audioRef} src="/audio/yakety.mp3" loop />
       </header>
 
       <div className="flex-1 overflow-hidden">
