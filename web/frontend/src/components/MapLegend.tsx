@@ -334,7 +334,7 @@ export function MapLegend({ defaultExpanded = true }: MapLegendProps) {
                 {/* 911 Badge indicator */}
                 <div className="flex items-center gap-2 pt-1 border-t border-gray-600/50 mt-1">
                   <div className="w-8 flex-shrink-0 flex justify-center">
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black text-white bg-black border border-white">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black text-white bg-black border border-white shadow-md">
                       911
                     </span>
                   </div>
