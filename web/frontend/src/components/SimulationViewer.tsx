@@ -176,22 +176,40 @@ export function SimulationViewer({
     hasScrolledToTransfers.current = true;
     const cardHeight = transferCards[0]?.clientHeight || 100;
 
+    // Check if at least one transfer is already visible in the viewport
+    const firstCard = transferCards[0];
+    const isTransferVisible = firstCard && (() => {
+      const rect = firstCard.getBoundingClientRect();
+      const scrollContainer = panelElement.closest('.overflow-y-auto');
+      if (!scrollContainer) return false;
+      const containerRect = scrollContainer.getBoundingClientRect();
+      // Check if the card is at least partially visible within the scroll container
+      return rect.top < containerRect.bottom && rect.bottom > containerRect.top;
+    })();
+
     // Wait 0.5s so user can see the transfer appear before scrolling
     setTimeout(() => {
-      // Scroll to show transfers panel with offset to peek at second card
-      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+      // Only scroll if transfers aren't already visible
+      if (!isTransferVisible) {
+        // Scroll to show transfers panel with offset to peek at second card
+        panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
 
-      // After scrolling into view, adjust to show peek of second card and trigger highlight
-      setTimeout(() => {
-        const scrollContainer = panelElement.closest('.overflow-y-auto');
-        if (scrollContainer) {
-          // Add a small offset so user sees there's more content
-          scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
-        }
-        // Trigger attention animation after scroll completes
+        // After scrolling into view, adjust to show peek of second card and trigger highlight
+        setTimeout(() => {
+          const scrollContainer = panelElement.closest('.overflow-y-auto');
+          if (scrollContainer) {
+            // Add a small offset so user sees there's more content
+            scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
+          }
+          // Trigger attention animation after scroll completes
+          setHighlightTransfers(true);
+          setTimeout(() => setHighlightTransfers(false), 100);
+        }, 500);
+      } else {
+        // Transfers already visible, just trigger attention animation
         setHighlightTransfers(true);
         setTimeout(() => setHighlightTransfers(false), 100);
-      }, 500);
+      }
     }, 500);
   }, [isPlaying, events, currentTime]);
 
