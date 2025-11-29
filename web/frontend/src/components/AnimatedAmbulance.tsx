@@ -391,7 +391,7 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
       mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
     >
       <div
-        className="relative cursor-pointer transition-transform duration-200 hover:scale-150 hover:z-[1000]"
+        className="group relative cursor-pointer transition-transform duration-200 hover:scale-150 hover:z-[1000]"
         style={{
           transform: `translate(-50%, -50%) rotate(${smoothedRotation}deg)`,
           filter: `drop-shadow(0 1px 2px rgba(0,0,0,0.4))`,
@@ -408,12 +408,15 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         data-path-length={ambulanceState.path?.length || 0}
       >
         {renderIcon()}
-        {/* Dual-use indicator - orange dot (always visible for dual-use ambulances) */}
+        {/* Dual-use indicator - 911 badge (visible on hover) */}
         {isDualUse && (
           <div
-            className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
-            style={{ backgroundColor: "#FF9800" }}
-          />
+            className="absolute -top-2 -right-2 px-1 py-0.5 rounded text-[8px] font-bold text-white bg-red-600 border border-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap"
+            style={{ transform: `rotate(-${smoothedRotation}deg)` }}
+            data-testid="dual-use-badge"
+          >
+            911
+          </div>
         )}
         {/* Pulsing ring for active transport */}
         {ambulanceState.status === "en_route_to_hospital" && (
