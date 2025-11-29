@@ -158,29 +158,35 @@ export function SimulationViewer({
     }
   }, [playbackMode]);
 
-  // Scroll to transfers panel when play is first clicked
+  // Scroll to transfers panel when playing and at least 2 transfers are active
   useEffect(() => {
-    if (isPlaying && !hasScrolledToTransfers.current && transfersPanelRef.current) {
-      hasScrolledToTransfers.current = true;
-      // Scroll so the transfers panel is visible with the header at top
-      // and a peek of the second transfer visible (about 75% of first transfer height offset)
-      const panelElement = transfersPanelRef.current;
-      const transferCard = panelElement.querySelector('[data-testid="transfer-card"]');
-      const cardHeight = transferCard?.clientHeight || 100;
-
-      // Scroll to show transfers panel with offset to peek at second card
-      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
-
-      // After scrolling into view, adjust to show peek of second card
-      setTimeout(() => {
-        const scrollContainer = panelElement.closest('.overflow-y-auto');
-        if (scrollContainer) {
-          // Add a small offset so user sees there's more content
-          scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
-        }
-      }, 500);
+    if (!isPlaying || hasScrolledToTransfers.current || !transfersPanelRef.current) {
+      return;
     }
-  }, [isPlaying]);
+
+    const panelElement = transfersPanelRef.current;
+    const transferCards = panelElement.querySelectorAll('[data-testid="transfer-card"]');
+
+    // Wait until we have at least 2 transfers before scrolling
+    if (transferCards.length < 2) {
+      return;
+    }
+
+    hasScrolledToTransfers.current = true;
+    const cardHeight = transferCards[0]?.clientHeight || 100;
+
+    // Scroll to show transfers panel with offset to peek at second card
+    panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // After scrolling into view, adjust to show peek of second card
+    setTimeout(() => {
+      const scrollContainer = panelElement.closest('.overflow-y-auto');
+      if (scrollContainer) {
+        // Add a small offset so user sees there's more content
+        scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
+      }
+    }, 500);
+  }, [isPlaying, events, currentTime]);
 
   // Reset scroll flag when simulation is reset
   useEffect(() => {
