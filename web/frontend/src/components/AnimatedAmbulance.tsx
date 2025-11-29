@@ -415,7 +415,7 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
             style={{ transform: `rotate(-${smoothedRotation}deg)` }}
           >
             <div
-              className="px-0.5 rounded text-[6px] font-bold text-white bg-red-600/90 border border-white/80 leading-none"
+              className="px-1 py-0.5 rounded text-[11px] font-black text-white bg-red-600 border-2 border-white shadow-md"
               data-testid="dual-use-badge"
             >
               911
