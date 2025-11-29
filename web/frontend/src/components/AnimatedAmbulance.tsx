@@ -410,14 +410,16 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         data-path-length={ambulanceState.path?.length || 0}
       >
         {renderIcon()}
-        {/* Dual-use indicator - 911 badge (always visible, centered on vehicle) */}
+        {/* Dual-use indicator - 911 badge (always visible, centered on vehicle body) */}
         {isDualUse && (
           <div
-            className="absolute inset-0 flex items-center justify-center pointer-events-none"
-            style={{ transform: `rotate(-${smoothedRotation}deg)` }}
+            className="absolute top-1/2 left-[45%] pointer-events-none"
+            style={{
+              transform: `translate(-50%, -50%) rotate(-${smoothedRotation}deg)`,
+            }}
           >
             <div
-              className="px-0.5 py-0 rounded text-[7px] font-black text-white bg-black border border-white shadow-md"
+              className="px-0.5 py-0 rounded text-[10px] font-black text-white bg-black border border-white shadow-md"
               data-testid="dual-use-badge"
             >
               911
