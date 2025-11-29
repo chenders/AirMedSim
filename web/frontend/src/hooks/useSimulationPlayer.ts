@@ -38,7 +38,7 @@ export function useSimulationPlayer(
 ): UseSimulationPlayerReturn {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [speed, setSpeedState] = useState(1);
+  const [speed, setSpeedState] = useState(10); // Default to 10 min/s
   const [ambulances, setAmbulances] = useState<Map<string, AmbulanceState>>(
     new Map(),
   );
