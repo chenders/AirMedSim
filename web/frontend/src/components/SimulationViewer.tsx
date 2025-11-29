@@ -82,6 +82,7 @@ export function SimulationViewer({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const transfersPanelRef = useRef<HTMLDivElement | null>(null);
   const hasScrolledToTransfers = useRef(false);
+  const [highlightTransfers, setHighlightTransfers] = useState(false);
 
   // Ambulance type filter state - all types visible by default
   const [visibleAmbulanceTypes, setVisibleAmbulanceTypes] = useState<
@@ -175,16 +176,22 @@ export function SimulationViewer({
     hasScrolledToTransfers.current = true;
     const cardHeight = transferCards[0]?.clientHeight || 100;
 
-    // Scroll to show transfers panel with offset to peek at second card
-    panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
-
-    // After scrolling into view, adjust to show peek of second card
+    // Wait 0.5s so user can see the transfer appear before scrolling
     setTimeout(() => {
-      const scrollContainer = panelElement.closest('.overflow-y-auto');
-      if (scrollContainer) {
-        // Add a small offset so user sees there's more content
-        scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
-      }
+      // Scroll to show transfers panel with offset to peek at second card
+      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      // After scrolling into view, adjust to show peek of second card and trigger highlight
+      setTimeout(() => {
+        const scrollContainer = panelElement.closest('.overflow-y-auto');
+        if (scrollContainer) {
+          // Add a small offset so user sees there's more content
+          scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
+        }
+        // Trigger attention animation after scroll completes
+        setHighlightTransfers(true);
+        setTimeout(() => setHighlightTransfers(false), 100);
+      }, 500);
     }, 500);
   }, [isPlaying, events, currentTime]);
 
@@ -345,7 +352,11 @@ export function SimulationViewer({
                 <MetricsDashboard metrics={metrics} currentTime={currentTime} />
 
                 <div ref={transfersPanelRef}>
-                  <TransfersPanel events={events} currentTime={currentTime} />
+                  <TransfersPanel
+                    events={events}
+                    currentTime={currentTime}
+                    highlightActive={highlightTransfers}
+                  />
                 </div>
               </div>
             </div>
