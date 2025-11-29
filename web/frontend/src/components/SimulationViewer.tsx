@@ -161,12 +161,18 @@ export function SimulationViewer({
 
   // Scroll to transfers panel when playing and at least 2 transfers are active
   useEffect(() => {
-    if (!isPlaying || hasScrolledToTransfers.current || !transfersPanelRef.current) {
+    if (
+      !isPlaying ||
+      hasScrolledToTransfers.current ||
+      !transfersPanelRef.current
+    ) {
       return;
     }
 
     const panelElement = transfersPanelRef.current;
-    const transferCards = panelElement.querySelectorAll('[data-testid="transfer-card"]');
+    const transferCards = panelElement.querySelectorAll(
+      '[data-testid="transfer-card"]',
+    );
 
     // Wait until we have at least 2 transfers before scrolling
     if (transferCards.length < 2) {
@@ -184,10 +190,13 @@ export function SimulationViewer({
 
       // After scrolling into view, adjust to show peek of second card and trigger highlight
       setTimeout(() => {
-        const scrollContainer = panelElement.closest('.overflow-y-auto');
+        const scrollContainer = panelElement.closest(".overflow-y-auto");
         if (scrollContainer) {
           // Add a small offset so user sees there's more content
-          scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
+          scrollContainer.scrollTop = Math.max(
+            0,
+            scrollContainer.scrollTop - cardHeight * 0.25,
+          );
         }
         // Trigger attention animation after scroll completes
         setHighlightTransfers(true);

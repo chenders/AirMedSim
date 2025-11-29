@@ -130,7 +130,9 @@ describe("MetricsDashboard", () => {
     // Note: Metric cards also have similar labels, so we check for presence, not count
     expect(screen.getByText("Avg Wait")).toBeInTheDocument();
     // "Avg Transport" appears twice - once in metric card (title) and once in sparkline
-    expect(screen.getAllByText("Avg Transport").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Avg Transport").length).toBeGreaterThanOrEqual(
+      1,
+    );
   });
 
   it("displays sparklines with data values below chart", () => {

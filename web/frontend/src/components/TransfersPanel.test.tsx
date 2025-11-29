@@ -211,10 +211,14 @@ describe("TransfersPanel", () => {
 
   describe("highlightActive prop", () => {
     it("applies attention animation to header when highlightActive is true", () => {
-      const events: SimulationEvent[] = [
-        createTransferRequestEvent("T1", 1),
-      ];
-      render(<TransfersPanel events={events} currentTime={10} highlightActive={true} />);
+      const events: SimulationEvent[] = [createTransferRequestEvent("T1", 1)];
+      render(
+        <TransfersPanel
+          events={events}
+          currentTime={10}
+          highlightActive={true}
+        />,
+      );
 
       const header = screen.getByText("Transfers");
       expect(header).toHaveClass("animate-header-attention");
@@ -226,20 +230,28 @@ describe("TransfersPanel", () => {
         createTransferRequestEvent("T2", 2),
       ];
       const { container } = render(
-        <TransfersPanel events={events} currentTime={10} highlightActive={true} />
+        <TransfersPanel
+          events={events}
+          currentTime={10}
+          highlightActive={true}
+        />,
       );
 
       // First card should have the shimmer animation class
-      const firstCardWrapper = container.querySelector(".animate-shimmer-border");
+      const firstCardWrapper = container.querySelector(
+        ".animate-shimmer-border",
+      );
       expect(firstCardWrapper).toBeInTheDocument();
     });
 
     it("does not apply animations when highlightActive is false", () => {
-      const events: SimulationEvent[] = [
-        createTransferRequestEvent("T1", 1),
-      ];
+      const events: SimulationEvent[] = [createTransferRequestEvent("T1", 1)];
       const { container } = render(
-        <TransfersPanel events={events} currentTime={10} highlightActive={false} />
+        <TransfersPanel
+          events={events}
+          currentTime={10}
+          highlightActive={false}
+        />,
       );
 
       const header = screen.getByText("Transfers");
@@ -250,11 +262,9 @@ describe("TransfersPanel", () => {
     });
 
     it("defaults to no animation when highlightActive is not provided", () => {
-      const events: SimulationEvent[] = [
-        createTransferRequestEvent("T1", 1),
-      ];
+      const events: SimulationEvent[] = [createTransferRequestEvent("T1", 1)];
       const { container } = render(
-        <TransfersPanel events={events} currentTime={10} />
+        <TransfersPanel events={events} currentTime={10} />,
       );
 
       const header = screen.getByText("Transfers");

@@ -136,7 +136,11 @@ function buildTransferStates(
  * TransfersPanel displays transfers grouped by lifecycle stage
  * Shows active transfers at top, completed transfers in collapsible section
  */
-export function TransfersPanel({ events, currentTime, highlightActive = false }: TransfersPanelProps) {
+export function TransfersPanel({
+  events,
+  currentTime,
+  highlightActive = false,
+}: TransfersPanelProps) {
   const [showCompleted, setShowCompleted] = useState(false);
   const [showAttentionAnimation, setShowAttentionAnimation] = useState(false);
 
@@ -195,7 +199,11 @@ export function TransfersPanel({ events, currentTime, highlightActive = false }:
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
-        <h3 className={`text-sm font-semibold text-gray-100 ${showAttentionAnimation ? 'animate-header-attention' : ''}`}>Transfers</h3>
+        <h3
+          className={`text-sm font-semibold text-gray-100 ${showAttentionAnimation ? "animate-header-attention" : ""}`}
+        >
+          Transfers
+        </h3>
         <div className="flex items-center gap-2 text-xs">
           <span className="text-yellow-400">{activeCount} active</span>
           <span className="text-gray-500">|</span>
@@ -219,12 +227,9 @@ export function TransfersPanel({ events, currentTime, highlightActive = false }:
             {activeTransfers.map((transfer, index) => (
               <div
                 key={transfer.transferId}
-                className={`rounded ${index === 0 && showAttentionAnimation ? 'animate-shimmer-border' : ''}`}
+                className={`rounded ${index === 0 && showAttentionAnimation ? "animate-shimmer-border" : ""}`}
               >
-                <TransferCard
-                  transfer={transfer}
-                  currentTime={currentTime}
-                />
+                <TransferCard transfer={transfer} currentTime={currentTime} />
               </div>
             ))}
           </div>
