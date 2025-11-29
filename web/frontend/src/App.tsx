@@ -67,7 +67,10 @@ function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-gray-900">
+    <div
+      className="flex flex-col h-screen bg-gray-900"
+      data-testid="app-container"
+    >
       <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-6 py-2 shadow-lg border-b border-gray-700">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-bold">
@@ -141,7 +144,7 @@ function App() {
 
         {!loading && !error && hospitals.length > 0 && activeTab === "map" && (
           <>
-            <div className="flex-1 relative">
+            <div className="flex-1 relative" data-testid="map-container">
               <Map hospitals={hospitals} />
             </div>
 

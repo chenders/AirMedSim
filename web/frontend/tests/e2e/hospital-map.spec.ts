@@ -81,10 +81,12 @@ test.describe("Hospital Map Visualization", () => {
 
   test("should display the map container", async ({ page }) => {
     // Wait for map container (real backend)
-    await page.waitForSelector(".flex-1.relative", { timeout: 10000 });
+    await page.waitForSelector('[data-testid="map-container"]', {
+      timeout: 10000,
+    });
 
     // Verify map container is visible
-    await expect(page.locator(".flex-1.relative")).toBeVisible();
+    await expect(page.locator('[data-testid="map-container"]')).toBeVisible();
   });
 
   test("should show legend with hospital types", async ({ page }) => {

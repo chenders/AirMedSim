@@ -38,27 +38,30 @@ describe("TransferCard", () => {
       const transfer = createTransferState({ priority: "CRITICAL" });
       render(<TransferCard transfer={transfer} currentTime={10} />);
 
-      const badge = screen.getByText("CRITICAL");
+      const badge = screen.getByTestId("priority-badge");
       expect(badge).toBeInTheDocument();
-      expect(badge).toHaveClass("bg-red-600");
+      expect(badge).toHaveTextContent("CRITICAL");
+      expect(badge).toHaveAttribute("data-priority", "critical");
     });
 
     it("displays priority badge for urgent", () => {
       const transfer = createTransferState({ priority: "URGENT" });
       render(<TransferCard transfer={transfer} currentTime={10} />);
 
-      const badge = screen.getByText("URGENT");
+      const badge = screen.getByTestId("priority-badge");
       expect(badge).toBeInTheDocument();
-      expect(badge).toHaveClass("bg-yellow-500");
+      expect(badge).toHaveTextContent("URGENT");
+      expect(badge).toHaveAttribute("data-priority", "urgent");
     });
 
     it("displays priority badge for stable", () => {
       const transfer = createTransferState({ priority: "STABLE" });
       render(<TransferCard transfer={transfer} currentTime={10} />);
 
-      const badge = screen.getByText("STABLE");
+      const badge = screen.getByTestId("priority-badge");
       expect(badge).toBeInTheDocument();
-      expect(badge).toHaveClass("bg-green-600");
+      expect(badge).toHaveTextContent("STABLE");
+      expect(badge).toHaveAttribute("data-priority", "stable");
     });
 
     it("displays route information", () => {
