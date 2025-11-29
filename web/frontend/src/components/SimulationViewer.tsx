@@ -176,15 +176,14 @@ export function SimulationViewer({
     hasScrolledToTransfers.current = true;
     const cardHeight = transferCards[0]?.clientHeight || 100;
 
-    // Check if at least one transfer is already visible in the viewport
-    const firstCard = transferCards[0];
+    // Check if the first transfer card is actually visible (not just the header)
+    const firstCard = transferCards[0] as HTMLElement | undefined;
     const isTransferVisible = firstCard && (() => {
       const rect = firstCard.getBoundingClientRect();
-      const scrollContainer = panelElement.closest('.overflow-y-auto');
-      if (!scrollContainer) return false;
-      const containerRect = scrollContainer.getBoundingClientRect();
-      // Check if the card is at least partially visible within the scroll container
-      return rect.top < containerRect.bottom && rect.bottom > containerRect.top;
+      // Check if the card is visible in the viewport (at least 50% of it)
+      const viewportHeight = window.innerHeight;
+      const cardMidpoint = rect.top + rect.height / 2;
+      return cardMidpoint > 0 && cardMidpoint < viewportHeight;
     })();
 
     // Wait 0.5s so user can see the transfer appear before scrolling
