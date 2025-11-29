@@ -234,7 +234,7 @@ export function SimulationViewer({
 
           <div className="flex flex-col h-full overflow-hidden">
             <div className="flex-1 overflow-y-auto p-6 md:p-3 bg-gray-800 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-3">
                 <PlaybackControls
                   isPlaying={isPlaying}
                   currentTime={currentTime}
@@ -247,12 +247,13 @@ export function SimulationViewer({
                   onSeek={seek}
                 />
 
+                <MapLegend />
+
                 <AmbulanceFilter
                   visibleTypes={visibleAmbulanceTypes}
                   onToggle={toggleAmbulanceType}
+                  defaultExpanded={false}
                 />
-
-                <MapLegend />
 
                 <MetricsDashboard metrics={metrics} currentTime={currentTime} />
 

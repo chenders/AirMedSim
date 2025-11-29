@@ -10,6 +10,8 @@ export type AmbulanceType =
 interface AmbulanceFilterProps {
   visibleTypes: Set<AmbulanceType>;
   onToggle: (type: AmbulanceType) => void;
+  /** Whether the filter starts expanded. Defaults to true. */
+  defaultExpanded?: boolean;
 }
 
 const AMBULANCE_TYPES: {
@@ -51,8 +53,9 @@ const AMBULANCE_TYPES: {
 export function AmbulanceFilter({
   visibleTypes,
   onToggle,
+  defaultExpanded = true,
 }: AmbulanceFilterProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   return (
     <div className="bg-gray-700/50 rounded-lg p-3 border border-gray-600">
