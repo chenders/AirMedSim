@@ -24,11 +24,11 @@ const MONTANA_CENTER = { lat: 46.8797, lng: -110.3626 };
 const DEFAULT_ZOOM = 7;
 
 const mapOptions: google.maps.MapOptions = {
-  disableDefaultUI: false,
+  disableDefaultUI: true,
   zoomControl: true,
-  streetViewControl: false,
-  mapTypeControl: false,
-  fullscreenControl: false,
+  zoomControlOptions: {
+    position: google.maps.ControlPosition.RIGHT_BOTTOM,
+  },
   styles: darkMapStyles,
 };
 
