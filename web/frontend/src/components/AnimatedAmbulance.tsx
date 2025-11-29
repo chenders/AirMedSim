@@ -419,7 +419,8 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
             }}
           >
             <div
-              className="px-0.5 py-0 rounded text-[10px] font-black text-white bg-black border border-white shadow-md"
+              className="px-0.5 py-0 rounded text-[8px] font-black text-white bg-black border border-white shadow-md whitespace-nowrap"
+              style={{ maxWidth: '40px' }}
               data-testid="dual-use-badge"
             >
               911
