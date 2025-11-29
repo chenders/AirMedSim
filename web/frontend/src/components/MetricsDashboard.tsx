@@ -59,12 +59,7 @@ function MiniSparkline({
 
   return (
     <div className="bg-gray-800/50 rounded p-2 border border-gray-600/50">
-      <div className="flex justify-between items-center mb-1">
-        <span className="text-[10px] text-gray-400 uppercase">{label}</span>
-        <span className="text-xs font-medium" style={{ color }}>
-          {formatDuration(latestValue || 0)}
-        </span>
-      </div>
+      <span className="text-[10px] text-gray-400 uppercase">{label}</span>
       <ResponsiveContainer width="100%" height={40}>
         <LineChart data={data}>
           <Line
@@ -76,6 +71,9 @@ function MiniSparkline({
           />
         </LineChart>
       </ResponsiveContainer>
+      <span className="text-xs font-medium text-left block" style={{ color }}>
+        {formatDuration(latestValue || 0)}
+      </span>
     </div>
   );
 }
