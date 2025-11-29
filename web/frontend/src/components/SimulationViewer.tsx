@@ -80,6 +80,8 @@ export function SimulationViewer({
   // Playback mode state
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>("normal");
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const transfersPanelRef = useRef<HTMLDivElement | null>(null);
+  const hasScrolledToTransfers = useRef(false);
 
   // Ambulance type filter state - all types visible by default
   const [visibleAmbulanceTypes, setVisibleAmbulanceTypes] = useState<
@@ -155,6 +157,37 @@ export function SimulationViewer({
       audio.currentTime = 0;
     }
   }, [playbackMode]);
+
+  // Scroll to transfers panel when play is first clicked
+  useEffect(() => {
+    if (isPlaying && !hasScrolledToTransfers.current && transfersPanelRef.current) {
+      hasScrolledToTransfers.current = true;
+      // Scroll so the transfers panel is visible with the header at top
+      // and a peek of the second transfer visible (about 75% of first transfer height offset)
+      const panelElement = transfersPanelRef.current;
+      const transferCard = panelElement.querySelector('[data-testid="transfer-card"]');
+      const cardHeight = transferCard?.clientHeight || 100;
+
+      // Scroll to show transfers panel with offset to peek at second card
+      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      // After scrolling into view, adjust to show peek of second card
+      setTimeout(() => {
+        const scrollContainer = panelElement.closest('.overflow-y-auto');
+        if (scrollContainer) {
+          // Add a small offset so user sees there's more content
+          scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
+        }
+      }, 500);
+    }
+  }, [isPlaying]);
+
+  // Reset scroll flag when simulation is reset
+  useEffect(() => {
+    if (currentTime === 0) {
+      hasScrolledToTransfers.current = false;
+    }
+  }, [currentTime]);
 
   return (
     <div
@@ -305,7 +338,9 @@ export function SimulationViewer({
 
                 <MetricsDashboard metrics={metrics} currentTime={currentTime} />
 
-                <TransfersPanel events={events} currentTime={currentTime} />
+                <div ref={transfersPanelRef}>
+                  <TransfersPanel events={events} currentTime={currentTime} />
+                </div>
               </div>
             </div>
           </div>
