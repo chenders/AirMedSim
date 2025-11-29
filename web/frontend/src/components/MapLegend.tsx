@@ -165,9 +165,7 @@ function CollapsibleSection({
   return (
     <div
       className={`transition-all duration-300 ${
-        showHighlight && !isExpanded
-          ? "bg-blue-500/10 rounded"
-          : ""
+        showHighlight && !isExpanded ? "bg-blue-500/10 rounded" : ""
       }`}
     >
       <button
@@ -278,92 +276,92 @@ export function MapLegend({ defaultExpanded = true }: MapLegendProps) {
           showHighlight ? "border-transparent" : "border-gray-600"
         }`}
       >
-      <button
-        className="flex items-center justify-between w-full text-left text-sm font-medium text-gray-200 hover:text-white"
-        onClick={() => {
-          setIsExpanded(!isExpanded);
-          setShowHighlight(false); // Stop highlight when clicked
-        }}
-      >
-        <span>🗺️ Map Legend</span>
-        <span className="text-gray-400">{isExpanded ? "▼" : "▶"}</span>
-      </button>
+        <button
+          className="flex items-center justify-between w-full text-left text-sm font-medium text-gray-200 hover:text-white"
+          onClick={() => {
+            setIsExpanded(!isExpanded);
+            setShowHighlight(false); // Stop highlight when clicked
+          }}
+        >
+          <span>🗺️ Map Legend</span>
+          <span className="text-gray-400">{isExpanded ? "▼" : "▶"}</span>
+        </button>
 
-      {isExpanded && (
-        <div className="mt-3 space-y-3">
-          {/* Ambulance Status Colors - expanded by default */}
-          <CollapsibleSection title="Ambulance Status" defaultExpanded={true}>
-            <div className="grid grid-cols-2 gap-2">
-              {statusColors.map(({ color, label, description }) => (
-                <div key={label} className="flex items-start gap-2">
-                  <div
-                    className="w-4 h-4 rounded-md border border-white/30 flex-shrink-0 mt-0.5"
-                    style={{ backgroundColor: color }}
-                  />
-                  <div className="min-w-0 flex flex-col">
-                    <span className="text-xs text-gray-200 font-semibold">
-                      {label}
-                    </span>
-                    <span className="text-[10px] text-gray-400 leading-tight">
-                      {description}
-                    </span>
+        {isExpanded && (
+          <div className="mt-3 space-y-3">
+            {/* Ambulance Status Colors - expanded by default */}
+            <CollapsibleSection title="Ambulance Status" defaultExpanded={true}>
+              <div className="grid grid-cols-2 gap-2">
+                {statusColors.map(({ color, label, description }) => (
+                  <div key={label} className="flex items-start gap-2">
+                    <div
+                      className="w-4 h-4 rounded-md border border-white/30 flex-shrink-0 mt-0.5"
+                      style={{ backgroundColor: color }}
+                    />
+                    <div className="min-w-0 flex flex-col">
+                      <span className="text-xs text-gray-200 font-semibold">
+                        {label}
+                      </span>
+                      <span className="text-[10px] text-gray-400 leading-tight">
+                        {description}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </CollapsibleSection>
+                ))}
+              </div>
+            </CollapsibleSection>
 
-          {/* Vehicle Type Icons - collapsed by default */}
-          <CollapsibleSection
-            title="Vehicle Types"
-            defaultExpanded={false}
-            showHighlight={showHighlight}
-          >
-            <div className="space-y-1.5">
-              {vehicleTypes.map(({ Icon, label, description }) => (
-                <div key={label} className="flex items-center gap-2">
-                  <div className="w-8 flex-shrink-0">
-                    <Icon color="#64B5F6" />
-                  </div>
-                  <span className="text-xs text-gray-200 font-medium">
-                    {label}
-                  </span>
-                  <span className="text-[10px] text-gray-400">
-                    {description}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CollapsibleSection>
-
-          {/* Hospital Markers - collapsed by default */}
-          <CollapsibleSection
-            title="Hospital Markers"
-            defaultExpanded={false}
-            showHighlight={showHighlight}
-          >
-            <div className="grid grid-cols-2 gap-1.5">
-              {hospitalColors.map(({ color, label, description }) => (
-                <div
-                  key={label}
-                  className="flex items-center gap-2"
-                  title={description}
-                >
-                  <div
-                    className="w-3 h-3 rounded-full border-2 border-white flex-shrink-0"
-                    style={{ backgroundColor: color }}
-                  />
-                  <div className="min-w-0">
+            {/* Vehicle Type Icons - collapsed by default */}
+            <CollapsibleSection
+              title="Vehicle Types"
+              defaultExpanded={false}
+              showHighlight={showHighlight}
+            >
+              <div className="space-y-1.5">
+                {vehicleTypes.map(({ Icon, label, description }) => (
+                  <div key={label} className="flex items-center gap-2">
+                    <div className="w-8 flex-shrink-0">
+                      <Icon color="#64B5F6" />
+                    </div>
                     <span className="text-xs text-gray-200 font-medium">
                       {label}
                     </span>
+                    <span className="text-[10px] text-gray-400">
+                      {description}
+                    </span>
                   </div>
-                </div>
-              ))}
-            </div>
-          </CollapsibleSection>
-        </div>
-      )}
+                ))}
+              </div>
+            </CollapsibleSection>
+
+            {/* Hospital Markers - collapsed by default */}
+            <CollapsibleSection
+              title="Hospital Markers"
+              defaultExpanded={false}
+              showHighlight={showHighlight}
+            >
+              <div className="grid grid-cols-2 gap-1.5">
+                {hospitalColors.map(({ color, label, description }) => (
+                  <div
+                    key={label}
+                    className="flex items-center gap-2"
+                    title={description}
+                  >
+                    <div
+                      className="w-3 h-3 rounded-full border-2 border-white flex-shrink-0"
+                      style={{ backgroundColor: color }}
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs text-gray-200 font-medium">
+                        {label}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CollapsibleSection>
+          </div>
+        )}
       </div>
     </div>
   );
