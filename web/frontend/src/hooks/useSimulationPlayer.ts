@@ -126,12 +126,12 @@ export function useSimulationPlayer(
 
     const completedWithTransport = relevantEvents.filter(
       (e) =>
-        e.event_type === "transfer_completed" && e.total_time !== undefined,
+        e.event_type === "transfer_completed" && e.transport_time !== undefined,
     );
     const avgTransportTime =
       completedWithTransport.length > 0
         ? completedWithTransport.reduce(
-            (sum, e) => sum + (e.total_time || 0),
+            (sum, e) => sum + (e.transport_time || 0),
             0,
           ) / completedWithTransport.length
         : 0;
@@ -149,7 +149,7 @@ export function useSimulationPlayer(
           eventsUpToT.reduce((sum, e) => sum + (e.wait_time || 0), 0) /
           eventsUpToT.length;
         const avgTransport =
-          eventsUpToT.reduce((sum, e) => sum + (e.total_time || 0), 0) /
+          eventsUpToT.reduce((sum, e) => sum + (e.transport_time || 0), 0) /
           eventsUpToT.length;
         waitTimeSeries.push({ time: t, value: avgWait });
         transportTimeSeries.push({ time: t, value: avgTransport });

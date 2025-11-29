@@ -45,8 +45,9 @@ export interface SimulationEvent {
   priority?: string;
   condition?: string;
   wait_time?: number;
+  transport_time?: number; // Just the transport portion (scene to hospital)
   transport_distance_km?: number;
-  total_time?: number;
+  total_time?: number; // Complete transfer duration (wait + scene + transport + handoff)
   // Fields for ambulance_arrived_at_hospital event
   travel_time_to_hospital?: number;
   // Fields for ambulance_returning event
