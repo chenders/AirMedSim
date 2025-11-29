@@ -37,8 +37,10 @@
   }
 }
 
-/* Scale Google Maps zoom control buttons to half size */
-.gm-bundled-control .gmnoprint {
-  transform: scale(0.5);
-  transform-origin: bottom right;
+@layer components {
+  /* Scale Google Maps zoom control buttons to half size */
+  .gm-bundled-control .gmnoprint {
+    transform: scale(0.5);
+    transform-origin: bottom right;
+  }
 }
