@@ -26,9 +26,6 @@ const DEFAULT_ZOOM = 7;
 const mapOptions: google.maps.MapOptions = {
   disableDefaultUI: true,
   zoomControl: true,
-  zoomControlOptions: {
-    position: google.maps.ControlPosition.RIGHT_BOTTOM,
-  },
   styles: darkMapStyles,
 };
 
