@@ -104,8 +104,8 @@ export function MetricsDashboard({
         </span>
       </div>
 
-      {/* Metrics row - all 4 inline */}
-      <div className="flex gap-2 mb-3" data-testid="metrics-grid">
+      {/* Metrics row - wraps on narrow widths */}
+      <div className="flex flex-wrap gap-2 mb-3" data-testid="metrics-grid">
         <CompactMetric
           value={metrics.activeTransfers}
           label="Active Transfers"
@@ -132,10 +132,10 @@ export function MetricsDashboard({
         />
       </div>
 
-      {/* Sparklines row - side by side */}
+      {/* Sparklines row - wraps on narrow widths */}
       {(metrics.waitTimeSeries.length > 0 ||
         metrics.transportTimeSeries.length > 0) && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-[120px]">
           {metrics.waitTimeSeries.length > 0 && (
             <MiniSparkline
               data={metrics.waitTimeSeries}
