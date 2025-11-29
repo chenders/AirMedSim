@@ -13,7 +13,7 @@ describe("MapLegend", () => {
     expect(screen.getByText("Ambulance Status")).toBeInTheDocument();
   });
 
-  it("renders all ambulance status colors", () => {
+  it("renders all ambulance status colors (expanded by default)", () => {
     render(<MapLegend />);
 
     expect(screen.getByText("Idle")).toBeInTheDocument();
@@ -35,13 +35,16 @@ describe("MapLegend", () => {
     expect(screen.getByText("Back to base")).toBeInTheDocument();
   });
 
-  it("renders vehicle types section", () => {
+  it("renders vehicle types section header (collapsed by default)", () => {
     render(<MapLegend />);
     expect(screen.getByText("Vehicle Types")).toBeInTheDocument();
   });
 
-  it("renders all vehicle type icons and labels", () => {
+  it("renders vehicle type content when expanded", () => {
     render(<MapLegend />);
+
+    // Vehicle Types is collapsed by default, so expand it
+    fireEvent.click(screen.getByText("Vehicle Types"));
 
     expect(screen.getByText("Helicopter")).toBeInTheDocument();
     expect(screen.getByText("Fixed Wing")).toBeInTheDocument();
@@ -49,8 +52,11 @@ describe("MapLegend", () => {
     expect(screen.getByText("BLS")).toBeInTheDocument();
   });
 
-  it("renders vehicle type descriptions", () => {
+  it("renders vehicle type descriptions when expanded", () => {
     render(<MapLegend />);
+
+    // Vehicle Types is collapsed by default, so expand it
+    fireEvent.click(screen.getByText("Vehicle Types"));
 
     expect(screen.getByText("Rotor-wing (135 mph)")).toBeInTheDocument();
     expect(screen.getByText("King Air (280 mph)")).toBeInTheDocument();
@@ -58,13 +64,16 @@ describe("MapLegend", () => {
     expect(screen.getByText("Basic Life Support")).toBeInTheDocument();
   });
 
-  it("renders hospital markers section", () => {
+  it("renders hospital markers section header (collapsed by default)", () => {
     render(<MapLegend />);
     expect(screen.getByText("Hospital Markers")).toBeInTheDocument();
   });
 
-  it("renders all hospital marker types", () => {
+  it("renders hospital marker content when expanded", () => {
     render(<MapLegend />);
+
+    // Hospital Markers is collapsed by default, so expand it
+    fireEvent.click(screen.getByText("Hospital Markers"));
 
     expect(screen.getByText("Acute Care")).toBeInTheDocument();
     expect(screen.getByText("Critical Access")).toBeInTheDocument();
@@ -72,18 +81,18 @@ describe("MapLegend", () => {
     expect(screen.getByText("Other")).toBeInTheDocument();
   });
 
-  it("can collapse and expand the legend", () => {
+  it("can collapse and expand the main legend", () => {
     render(<MapLegend />);
 
-    // Initially expanded - sections should be visible
+    // Initially expanded - section headers should be visible
     expect(screen.getByText("Ambulance Status")).toBeInTheDocument();
     expect(screen.getByText("Vehicle Types")).toBeInTheDocument();
     expect(screen.getByText("Hospital Markers")).toBeInTheDocument();
 
-    // Click to collapse
+    // Click to collapse main legend
     fireEvent.click(screen.getByText("🗺️ Map Legend"));
 
-    // Sections should be hidden
+    // Section headers should be hidden
     expect(screen.queryByText("Ambulance Status")).not.toBeInTheDocument();
     expect(screen.queryByText("Vehicle Types")).not.toBeInTheDocument();
     expect(screen.queryByText("Hospital Markers")).not.toBeInTheDocument();
@@ -91,12 +100,33 @@ describe("MapLegend", () => {
     // Click to expand again
     fireEvent.click(screen.getByText("🗺️ Map Legend"));
 
-    // Sections should be visible again
+    // Section headers should be visible again
     expect(screen.getByText("Ambulance Status")).toBeInTheDocument();
   });
 
-  it("renders vehicle icons", () => {
+  it("can expand and collapse individual sections", () => {
+    render(<MapLegend />);
+
+    // Ambulance Status is expanded by default
+    expect(screen.getByText("Idle")).toBeInTheDocument();
+
+    // Vehicle Types is collapsed by default - content not visible
+    expect(screen.queryByText("Helicopter")).not.toBeInTheDocument();
+
+    // Expand Vehicle Types
+    fireEvent.click(screen.getByText("Vehicle Types"));
+    expect(screen.getByText("Helicopter")).toBeInTheDocument();
+
+    // Collapse Vehicle Types
+    fireEvent.click(screen.getByText("Vehicle Types"));
+    expect(screen.queryByText("Helicopter")).not.toBeInTheDocument();
+  });
+
+  it("renders vehicle icons when section is expanded", () => {
     const { container } = render(<MapLegend />);
+
+    // Vehicle Types is collapsed by default, so expand it
+    fireEvent.click(screen.getByText("Vehicle Types"));
 
     // Check for SVG vehicle icons (4 vehicle types: helicopter, fixed-wing, ambulance, van)
     const svgElements = container.querySelectorAll("svg");

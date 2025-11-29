@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 /**
  * Mini SVG icons for the legend - simplified versions of the map icons
@@ -143,10 +143,71 @@ const VanLegendIcon = ({ color }: { color: string }) => (
 );
 
 /**
- * MapLegend displays the meaning of ambulance colors and icons
+ * Collapsible section component for legend subsections
  */
-export function MapLegend() {
-  const [isExpanded, setIsExpanded] = useState(true);
+interface CollapsibleSectionProps {
+  title: string;
+  defaultExpanded?: boolean;
+  showHighlight?: boolean;
+  onExpand?: () => void;
+  children: React.ReactNode;
+}
+
+function CollapsibleSection({
+  title,
+  defaultExpanded = true,
+  showHighlight = false,
+  onExpand,
+  children,
+}: CollapsibleSectionProps) {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+
+  return (
+    <div
+      className={`transition-all duration-300 ${
+        showHighlight && !isExpanded
+          ? "bg-blue-500/10 rounded"
+          : ""
+      }`}
+    >
+      <button
+        className="flex items-center justify-between w-full text-left text-xs font-semibold text-gray-400 uppercase tracking-wide hover:text-gray-200 py-1"
+        onClick={() => {
+          const newExpanded = !isExpanded;
+          setIsExpanded(newExpanded);
+          if (newExpanded && onExpand) {
+            onExpand();
+          }
+        }}
+      >
+        <span>{title}</span>
+        <span className="text-[10px]">{isExpanded ? "▼" : "▶"}</span>
+      </button>
+      {isExpanded && <div className="mt-1">{children}</div>}
+    </div>
+  );
+}
+
+interface MapLegendProps {
+  /** Whether the legend starts expanded. Defaults to true. */
+  defaultExpanded?: boolean;
+}
+
+/**
+ * MapLegend displays the meaning of ambulance colors and icons
+ * Contains 3 collapsible sections: Ambulance Status, Vehicle Types, Hospital Markers
+ */
+export function MapLegend({ defaultExpanded = true }: MapLegendProps) {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [showHighlight, setShowHighlight] = useState(!defaultExpanded);
+
+  // Clear highlight animation after 2 pulses (about 2 seconds)
+  useEffect(() => {
+    if (showHighlight) {
+      const timer = setTimeout(() => setShowHighlight(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [showHighlight]);
 
   const statusColors = [
     { color: "#90CAF9", label: "Idle", description: "At base, available" },
@@ -201,22 +262,37 @@ export function MapLegend() {
   ];
 
   return (
-    <div className="bg-gray-700/50 rounded-lg p-3 border border-gray-600">
+    <div className="relative">
+      {/* Shiny border animation overlay */}
+      {showHighlight && (
+        <div
+          className="absolute -inset-[2px] rounded-lg overflow-hidden"
+          style={{
+            background: `conic-gradient(from var(--angle, 0deg), transparent 0deg, #3b82f6 30deg, #60a5fa 60deg, transparent 90deg)`,
+            animation: "spin-border 1s linear 2",
+          }}
+        />
+      )}
+      <div
+        className={`relative bg-gray-700/50 rounded-lg p-3 border transition-all duration-300 ${
+          showHighlight ? "border-transparent" : "border-gray-600"
+        }`}
+      >
       <button
         className="flex items-center justify-between w-full text-left text-sm font-medium text-gray-200 hover:text-white"
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={() => {
+          setIsExpanded(!isExpanded);
+          setShowHighlight(false); // Stop highlight when clicked
+        }}
       >
         <span>🗺️ Map Legend</span>
         <span className="text-gray-400">{isExpanded ? "▼" : "▶"}</span>
       </button>
 
       {isExpanded && (
-        <div className="mt-3 space-y-4">
-          {/* Ambulance Status Colors */}
-          <div>
-            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-              Ambulance Status
-            </h4>
+        <div className="mt-3 space-y-3">
+          {/* Ambulance Status Colors - expanded by default */}
+          <CollapsibleSection title="Ambulance Status" defaultExpanded={true}>
             <div className="grid grid-cols-2 gap-2">
               {statusColors.map(({ color, label, description }) => (
                 <div key={label} className="flex items-start gap-2">
@@ -235,13 +311,14 @@ export function MapLegend() {
                 </div>
               ))}
             </div>
-          </div>
+          </CollapsibleSection>
 
-          {/* Vehicle Type Icons */}
-          <div>
-            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-              Vehicle Types
-            </h4>
+          {/* Vehicle Type Icons - collapsed by default */}
+          <CollapsibleSection
+            title="Vehicle Types"
+            defaultExpanded={false}
+            showHighlight={showHighlight}
+          >
             <div className="space-y-1.5">
               {vehicleTypes.map(({ Icon, label, description }) => (
                 <div key={label} className="flex items-center gap-2">
@@ -257,13 +334,14 @@ export function MapLegend() {
                 </div>
               ))}
             </div>
-          </div>
+          </CollapsibleSection>
 
-          {/* Hospital Markers */}
-          <div>
-            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-              Hospital Markers
-            </h4>
+          {/* Hospital Markers - collapsed by default */}
+          <CollapsibleSection
+            title="Hospital Markers"
+            defaultExpanded={false}
+            showHighlight={showHighlight}
+          >
             <div className="grid grid-cols-2 gap-1.5">
               {hospitalColors.map(({ color, label, description }) => (
                 <div
@@ -283,9 +361,10 @@ export function MapLegend() {
                 </div>
               ))}
             </div>
-          </div>
+          </CollapsibleSection>
         </div>
       )}
+      </div>
     </div>
   );
 }
