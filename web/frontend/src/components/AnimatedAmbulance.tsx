@@ -346,9 +346,11 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     vehicleTypeLabel,
     ambulanceState.operator,
     statusLabel,
-    isDualUse ? "(Dual-Use)" : "",
   ].filter(Boolean);
-  const tooltipText = tooltipParts.join(" | ");
+  const baseTooltip = tooltipParts.join(" | ");
+  const tooltipText = isDualUse
+    ? `${baseTooltip}\n🚨 Dual-Use: Also responds to 911 emergency calls`
+    : baseTooltip;
 
   // Calculate heading from path segment based on progress
   // This ensures the vehicle points in the direction of the current route segment
@@ -415,7 +417,7 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
             style={{ transform: `rotate(-${smoothedRotation}deg)` }}
           >
             <div
-              className="px-1 py-0.5 rounded text-[11px] font-black text-white bg-red-600 border-2 border-white shadow-md"
+              className="px-0.5 py-0 rounded text-[7px] font-black text-white bg-black border border-white shadow-md"
               data-testid="dual-use-badge"
             >
               911
