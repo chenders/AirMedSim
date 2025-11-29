@@ -148,8 +148,8 @@ describe("MetricsDashboard", () => {
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
     expect(screen.getAllByTestId("responsive-container")).toHaveLength(1);
-    // "Transport" appears in both metric card and sparkline label
-    expect(screen.getAllByText("Transport")).toHaveLength(2);
+    // Sparkline label should show "Transport"
+    expect(screen.getByText("Transport")).toBeInTheDocument();
   });
 
   it("handles zero values gracefully", () => {

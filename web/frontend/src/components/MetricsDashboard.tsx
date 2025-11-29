@@ -11,13 +11,11 @@ interface MetricsDashboardProps {
  * Compact inline metric component for ultra-compact view
  */
 function CompactMetric({
-  icon,
   value,
   label,
   colorClass,
   testId,
 }: {
-  icon: string;
   value: string | number;
   label: string;
   colorClass: string;
@@ -27,17 +25,18 @@ function CompactMetric({
     <div
       className={`flex-1 ${colorClass} rounded px-2 py-1.5 border text-white min-w-0`}
       data-testid={testId}
+      title={label}
     >
-      <div className="flex items-center gap-1.5">
-        <span className="text-sm flex-shrink-0">{icon}</span>
-        <span
-          className="text-base font-bold tabular-nums truncate"
-          data-testid="metric-value"
-        >
-          {value}
-        </span>
-      </div>
-      <div className="text-[10px] uppercase tracking-wide opacity-80 truncate">
+      <span
+        className="text-base font-bold tabular-nums truncate block"
+        data-testid="metric-value"
+      >
+        {value}
+      </span>
+      <div
+        className="text-[10px] uppercase tracking-wide opacity-80 truncate"
+        title={label}
+      >
         {label}
       </div>
     </div>
@@ -108,30 +107,26 @@ export function MetricsDashboard({
       {/* Metrics row - all 4 inline */}
       <div className="flex gap-2 mb-3" data-testid="metrics-grid">
         <CompactMetric
-          icon="🚁"
           value={metrics.activeTransfers}
-          label="Active"
+          label="Active Transfers"
           colorClass="bg-primary-600/80 border-primary-500/50"
           testId="metric-active-transfers"
         />
         <CompactMetric
-          icon="✓"
           value={metrics.completedTransfers}
-          label="Done"
+          label="Completed"
           colorClass="bg-green-600/80 border-green-500/50"
           testId="metric-completed"
         />
         <CompactMetric
-          icon="⏱"
           value={formatDuration(metrics.averageWaitTime)}
-          label="Wait"
+          label="Avg Wait Time"
           colorClass="bg-yellow-600/80 border-yellow-500/50"
           testId="metric-wait-time"
         />
         <CompactMetric
-          icon="🚑"
           value={formatDuration(metrics.averageTransportTime)}
-          label="Transport"
+          label="Avg Transport"
           colorClass="bg-cyan-600/80 border-cyan-500/50"
           testId="metric-transport-time"
         />
