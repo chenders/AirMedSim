@@ -295,7 +295,7 @@ export function MapLegend({ defaultExpanded = true }: MapLegendProps) {
                 {statusColors.map(({ color, label, description }) => (
                   <div key={label} className="flex items-start gap-2">
                     <div
-                      className="w-4 h-4 rounded-md border border-white/30 flex-shrink-0 mt-0.5"
+                      className="w-6 h-3 rounded-sm border border-white/30 flex-shrink-0 mt-0.5"
                       style={{ backgroundColor: color }}
                     />
                     <div className="min-w-0 flex flex-col">
