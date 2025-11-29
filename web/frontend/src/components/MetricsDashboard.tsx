@@ -132,26 +132,19 @@ export function MetricsDashboard({
         />
       </div>
 
-      {/* Sparklines row - wraps on narrow widths */}
-      {(metrics.waitTimeSeries.length > 0 ||
-        metrics.transportTimeSeries.length > 0) && (
-        <div className="flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-[120px]">
-          {metrics.waitTimeSeries.length > 0 && (
-            <MiniSparkline
-              data={metrics.waitTimeSeries}
-              label="Wait Time"
-              color="#ef4444"
-            />
-          )}
-          {metrics.transportTimeSeries.length > 0 && (
-            <MiniSparkline
-              data={metrics.transportTimeSeries}
-              label="Transport"
-              color="#06b6d4"
-            />
-          )}
-        </div>
-      )}
+      {/* Sparklines row - always visible to prevent layout shift */}
+      <div className="flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-[120px]">
+        <MiniSparkline
+          data={metrics.waitTimeSeries}
+          label="Wait Time"
+          color="#ef4444"
+        />
+        <MiniSparkline
+          data={metrics.transportTimeSeries}
+          label="Transport"
+          color="#06b6d4"
+        />
+      </div>
     </div>
   );
 }
