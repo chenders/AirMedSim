@@ -408,14 +408,18 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         data-path-length={ambulanceState.path?.length || 0}
       >
         {renderIcon()}
-        {/* Dual-use indicator - 911 badge (visible on hover) */}
+        {/* Dual-use indicator - 911 badge (always visible, centered on vehicle) */}
         {isDualUse && (
           <div
-            className="absolute -top-2 -right-2 px-1 py-0.5 rounded text-[8px] font-bold text-white bg-red-600 border border-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap"
+            className="absolute inset-0 flex items-center justify-center pointer-events-none"
             style={{ transform: `rotate(-${smoothedRotation}deg)` }}
-            data-testid="dual-use-badge"
           >
-            911
+            <div
+              className="px-0.5 rounded text-[6px] font-bold text-white bg-red-600/90 border border-white/80 leading-none"
+              data-testid="dual-use-badge"
+            >
+              911
+            </div>
           </div>
         )}
         {/* Pulsing ring for active transport */}
