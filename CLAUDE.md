@@ -167,18 +167,22 @@ docker compose exec backend alembic upgrade head
   - Props: `visibleTypes: Set<AmbulanceType>`, `onToggle: (type) => void`
   - Tests: `AmbulanceFilter.test.tsx`
 - **MapLegend.tsx**: Collapsible legend showing map symbology
-  - Ambulance Status Colors: Idle (light blue), En Route (yellow), At Scene (green), Transporting (red), At Hospital (purple), Returning (gray)
+  - Ambulance Status Colors: Idle (light blue), En Route (yellow), At Scene (green), Transporting (red), At Hospital (purple), Returning (gray) - displayed as rectangles
   - Vehicle Types: Air/CCT+ALS/BLS with icons and descriptions
+  - 911 Badge: Indicates dual-use ambulances that also respond to 911 calls
   - Hospital Markers: Acute Care (red), Critical Access (blue), Veterans (green), Other (purple)
   - Tests: `MapLegend.test.tsx`
 - **MetricsDashboard.tsx**: Compact metrics display with inline KPI cards and mini sparklines
   - 4 metrics: Active Transfers, Completed, Avg Wait Time, Avg Transport Time
-  - Mini sparkline charts for wait/transport time series
+  - Mini sparkline charts always visible (prevent layout shift): "Avg Wait" and "Avg Transport"
+  - Sparkline values displayed below chart, left-aligned
+  - Uses `transport_time` field (not `total_time`) for transport metric
   - Tests: `MetricsDashboard.test.tsx`
 - **TransfersPanel.tsx**: Transfer-centric view grouped by lifecycle stage
   - Active transfers with progress bars, route info, timing details
   - Completed transfers in collapsible section (compact view)
   - Limits: 50 active, 20 completed shown
+  - `highlightActive` prop: Triggers attention animations (header pulse, shimmer border on first card)
   - Tests: `TransfersPanel.test.tsx`
 - **TransferCard.tsx**: Individual transfer card with full and compact views
   - Full view: progress bar, priority badge, route, timing info
@@ -187,7 +191,14 @@ docker compose exec backend alembic upgrade head
 - **TransferProgressBar.tsx**: Visual progress indicator for transfer lifecycle stages
   - Stages: Requested → Dispatched → At Scene → In Transit → At Hospital → Completed
 - **PlaybackControls.tsx**: Compact simulation playback controls with timeline scrubber
+- **AnimatedAmbulance.tsx**: Animated ambulance marker on map
+  - 911 badge: Black badge with white text, rotated 90° to fit along vehicle length
+  - Displayed on dual-use ambulances (`service_type: "dual_use"`)
+  - Tests: `AnimatedAmbulance.test.tsx`
 - **SimulationViewer.tsx**: Main simulation view integrating map, filters, legend, and playback
+  - Mode dropdown: Normal/Yakety - plays Yakety Sax audio during playback
+  - Auto-scroll: Scrolls to transfers panel when 2+ transfers exist, with attention animations
+  - CSS animations: `animate-header-attention` (blue pulse), `animate-shimmer-border` (border glow)
 - **SimulationPage.tsx**: URL-routable page for loading saved simulations by ID
   - Enables shareable URLs like `/simulation/123`
   - Fetches simulation data via `GET /api/simulation/{run_id}`

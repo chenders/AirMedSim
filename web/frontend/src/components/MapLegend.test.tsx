@@ -138,4 +138,25 @@ describe("MapLegend", () => {
     expect(screen.getByText("CCT/ALS")).toBeInTheDocument();
     expect(screen.getByText("BLS")).toBeInTheDocument();
   });
+
+  it("renders 911 dual-use badge in Vehicle Types section", () => {
+    render(<MapLegend />);
+
+    // Vehicle Types is collapsed by default, so expand it
+    fireEvent.click(screen.getByText("Vehicle Types"));
+
+    // Check for 911 badge and dual-use indicator
+    expect(screen.getByText("911")).toBeInTheDocument();
+    expect(screen.getByText("Dual-Use")).toBeInTheDocument();
+    expect(screen.getByText("Also responds to 911")).toBeInTheDocument();
+  });
+
+  it("renders ambulance status colors as rectangles (not squares)", () => {
+    const { container } = render(<MapLegend />);
+
+    // Ambulance Status is expanded by default
+    // Check that status colors are rendered as rectangles (w-6 h-3)
+    const statusColorBoxes = container.querySelectorAll(".w-6.h-3.rounded-sm");
+    expect(statusColorBoxes.length).toBe(6); // 6 statuses: idle, en_route, at_scene, transporting, at_hospital, returning
+  });
 });

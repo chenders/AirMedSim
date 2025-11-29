@@ -990,4 +990,125 @@ describe("useSimulationPlayer hook", () => {
       );
     });
   });
+
+  describe("Metrics calculation", () => {
+    it("should calculate averageTransportTime from transport_time field (not total_time)", () => {
+      const events: SimulationEvent[] = [
+        {
+          event_type: "ambulance_dispatched",
+          timestamp: 10,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+          origin_lat: origin.lat,
+          origin_lng: origin.lng,
+          destination_lat: destination.lat,
+          destination_lng: destination.lng,
+        },
+        {
+          event_type: "transfer_completed",
+          timestamp: 50,
+          transfer_id: "transfer-001",
+          wait_time: 5, // 5 hours wait
+          transport_time: 2, // 2 hours transport (scene to hospital)
+          total_time: 40, // 40 hours total (wait + scene + transport + handoff)
+        },
+      ];
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, ambulanceConfig),
+      );
+
+      // Seek to after completion
+      act(() => {
+        result.current.seek(60);
+      });
+
+      // Should use transport_time (2), NOT total_time (40)
+      expect(result.current.metrics.averageTransportTime).toBe(2);
+      expect(result.current.metrics.averageWaitTime).toBe(5);
+    });
+
+    it("should build transportTimeSeries using transport_time values", () => {
+      const events: SimulationEvent[] = [
+        {
+          event_type: "ambulance_dispatched",
+          timestamp: 1,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+        },
+        {
+          event_type: "transfer_completed",
+          timestamp: 5,
+          transfer_id: "transfer-001",
+          wait_time: 1,
+          transport_time: 3,
+          total_time: 10,
+        },
+        {
+          event_type: "ambulance_dispatched",
+          timestamp: 6,
+          transfer_id: "transfer-002",
+          ambulance_id: "AMB001",
+        },
+        {
+          event_type: "transfer_completed",
+          timestamp: 10,
+          transfer_id: "transfer-002",
+          wait_time: 2,
+          transport_time: 5,
+          total_time: 15,
+        },
+      ];
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, ambulanceConfig),
+      );
+
+      // Seek to after both completions
+      act(() => {
+        result.current.seek(15);
+      });
+
+      // Average transport should be (3+5)/2 = 4, not (10+15)/2 = 12.5
+      expect(result.current.metrics.averageTransportTime).toBe(4);
+      // Average wait should be (1+2)/2 = 1.5
+      expect(result.current.metrics.averageWaitTime).toBe(1.5);
+    });
+
+    it("should handle events without transport_time field gracefully", () => {
+      const events: SimulationEvent[] = [
+        {
+          event_type: "ambulance_dispatched",
+          timestamp: 1,
+          transfer_id: "transfer-001",
+          ambulance_id: "AMB001",
+        },
+        {
+          event_type: "transfer_completed",
+          timestamp: 5,
+          transfer_id: "transfer-001",
+          wait_time: 1,
+          // No transport_time field - should default to 0 in average calculation
+          total_time: 10,
+        },
+      ];
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, ambulanceConfig),
+      );
+
+      act(() => {
+        result.current.seek(10);
+      });
+
+      // With no transport_time, average should be 0
+      expect(result.current.metrics.averageTransportTime).toBe(0);
+    });
+  });
 });

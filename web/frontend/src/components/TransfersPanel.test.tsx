@@ -208,4 +208,60 @@ describe("TransfersPanel", () => {
     expect(cards[1]).toHaveTextContent("MIDDLE");
     expect(cards[2]).toHaveTextContent("OLDEST");
   });
+
+  describe("highlightActive prop", () => {
+    it("applies attention animation to header when highlightActive is true", () => {
+      const events: SimulationEvent[] = [
+        createTransferRequestEvent("T1", 1),
+      ];
+      render(<TransfersPanel events={events} currentTime={10} highlightActive={true} />);
+
+      const header = screen.getByText("Transfers");
+      expect(header).toHaveClass("animate-header-attention");
+    });
+
+    it("applies shimmer animation to first transfer card when highlightActive is true", () => {
+      const events: SimulationEvent[] = [
+        createTransferRequestEvent("T1", 1),
+        createTransferRequestEvent("T2", 2),
+      ];
+      const { container } = render(
+        <TransfersPanel events={events} currentTime={10} highlightActive={true} />
+      );
+
+      // First card should have the shimmer animation class
+      const firstCardWrapper = container.querySelector(".animate-shimmer-border");
+      expect(firstCardWrapper).toBeInTheDocument();
+    });
+
+    it("does not apply animations when highlightActive is false", () => {
+      const events: SimulationEvent[] = [
+        createTransferRequestEvent("T1", 1),
+      ];
+      const { container } = render(
+        <TransfersPanel events={events} currentTime={10} highlightActive={false} />
+      );
+
+      const header = screen.getByText("Transfers");
+      expect(header).not.toHaveClass("animate-header-attention");
+
+      const shimmerElement = container.querySelector(".animate-shimmer-border");
+      expect(shimmerElement).not.toBeInTheDocument();
+    });
+
+    it("defaults to no animation when highlightActive is not provided", () => {
+      const events: SimulationEvent[] = [
+        createTransferRequestEvent("T1", 1),
+      ];
+      const { container } = render(
+        <TransfersPanel events={events} currentTime={10} />
+      );
+
+      const header = screen.getByText("Transfers");
+      expect(header).not.toHaveClass("animate-header-attention");
+
+      const shimmerElement = container.querySelector(".animate-shimmer-border");
+      expect(shimmerElement).not.toBeInTheDocument();
+    });
+  });
 });
