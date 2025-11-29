@@ -415,7 +415,7 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
           <div
             className="absolute top-1/2 left-[58%] pointer-events-none"
             style={{
-              transform: `translate(-50%, -50%) rotate(${90 - smoothedRotation}deg)`,
+              transform: `translate(-50%, -50%) rotate(90deg)`,
             }}
           >
             <div
