@@ -176,39 +176,23 @@ export function SimulationViewer({
     hasScrolledToTransfers.current = true;
     const cardHeight = transferCards[0]?.clientHeight || 100;
 
-    // Check if the first transfer card is actually visible (not just the header)
-    const firstCard = transferCards[0] as HTMLElement | undefined;
-    const isTransferVisible = firstCard && (() => {
-      const rect = firstCard.getBoundingClientRect();
-      // Check if the card is visible in the viewport (at least 50% of it)
-      const viewportHeight = window.innerHeight;
-      const cardMidpoint = rect.top + rect.height / 2;
-      return cardMidpoint > 0 && cardMidpoint < viewportHeight;
-    })();
-
     // Wait 0.5s so user can see the transfer appear before scrolling
+    // Always scroll since dynamic content (metrics graphs) can push transfers out of view
     setTimeout(() => {
-      // Only scroll if transfers aren't already visible
-      if (!isTransferVisible) {
-        // Scroll to show transfers panel with offset to peek at second card
-        panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+      // Scroll to show transfers panel with offset to peek at second card
+      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
 
-        // After scrolling into view, adjust to show peek of second card and trigger highlight
-        setTimeout(() => {
-          const scrollContainer = panelElement.closest('.overflow-y-auto');
-          if (scrollContainer) {
-            // Add a small offset so user sees there's more content
-            scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
-          }
-          // Trigger attention animation after scroll completes
-          setHighlightTransfers(true);
-          setTimeout(() => setHighlightTransfers(false), 100);
-        }, 500);
-      } else {
-        // Transfers already visible, just trigger attention animation
+      // After scrolling into view, adjust to show peek of second card and trigger highlight
+      setTimeout(() => {
+        const scrollContainer = panelElement.closest('.overflow-y-auto');
+        if (scrollContainer) {
+          // Add a small offset so user sees there's more content
+          scrollContainer.scrollTop = Math.max(0, scrollContainer.scrollTop - cardHeight * 0.25);
+        }
+        // Trigger attention animation after scroll completes
         setHighlightTransfers(true);
         setTimeout(() => setHighlightTransfers(false), 100);
-      }
+      }, 500);
     }, 500);
   }, [isPlaying, events, currentTime]);
 
