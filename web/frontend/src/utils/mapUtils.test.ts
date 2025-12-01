@@ -3,7 +3,6 @@ import { interpolatePosition, createMarkerIcon } from "./mapUtils";
 
 // Mock Google Maps API with class constructors
 beforeAll(() => {
-  // @ts-expect-error - mocking global google object
   globalThis.google = {
     maps: {
       Size: class {
@@ -13,6 +12,9 @@ beforeAll(() => {
           this.width = width;
           this.height = height;
         }
+        equals(other: google.maps.Size): boolean {
+          return this.width === other.width && this.height === other.height;
+        }
       },
       Point: class {
         x: number;
@@ -21,9 +23,12 @@ beforeAll(() => {
           this.x = x;
           this.y = y;
         }
+        equals(other: google.maps.Point): boolean {
+          return this.x === other.x && this.y === other.y;
+        }
       },
     },
-  };
+  } as typeof google;
 });
 
 describe("mapUtils", () => {
