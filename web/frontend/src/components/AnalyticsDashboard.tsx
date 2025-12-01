@@ -14,6 +14,7 @@ import {
 import { apiClient } from "../services/api";
 import type { AnalyticsKPIs, AnalyticsSummaryRun } from "../types";
 import { COLORS, PRIORITY_COLORS } from "../constants/colors";
+import { formatCurrency, formatDuration } from "../utils/formatters";
 
 interface AnalyticsDashboardProps {
   runId?: number;
@@ -69,24 +70,6 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
     };
     loadKPIs();
   }, [selectedRunId]);
-
-  const formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-  };
-
-  const formatDuration = (hours: number): string => {
-    if (hours < 1) {
-      return `${Math.round(hours * 60)}m`;
-    }
-    const h = Math.floor(hours);
-    const m = Math.round((hours - h) * 60);
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  };
 
   const [exportingPdf, setExportingPdf] = useState<string | null>(null);
 

@@ -26,6 +26,7 @@ import type {
   AnalyticsKPIs,
 } from "../types";
 import { getChartColor } from "../constants/colors";
+import { formatCurrency, formatDuration } from "../utils/formatters";
 
 interface ScenarioRun {
   id: string;
@@ -159,24 +160,6 @@ export function ScenarioComparison() {
   const completedRuns = selectedScenarios.filter(
     (run) => run.status === "completed" && run.kpis,
   );
-
-  const formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-  };
-
-  const formatDuration = (hours: number): string => {
-    if (hours < 1) {
-      return `${Math.round(hours * 60)}m`;
-    }
-    const h = Math.floor(hours);
-    const m = Math.round((hours - h) * 60);
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  };
 
   // Memoized comparison chart data
   const comparisonData = useMemo(() => {
