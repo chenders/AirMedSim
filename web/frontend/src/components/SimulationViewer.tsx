@@ -182,15 +182,29 @@ export function SimulationViewer({
     hasScrolledToTransfers.current = true;
     const cardHeight = transferCards[0]?.clientHeight || 100;
 
+    // Store timeout IDs for cleanup
+    let timer1: ReturnType<typeof setTimeout>;
+    let timer2: ReturnType<typeof setTimeout>;
+
     // Wait 0.5s so user can see the transfer appear before scrolling
     // Always scroll since dynamic content (metrics graphs) can push transfers out of view
-    setTimeout(() => {
+    timer1 = setTimeout(() => {
+      // Check ref is still valid after timeout
+      if (!transfersPanelRef.current) return;
+
       // Scroll to show transfers panel with offset to peek at second card
-      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+      transfersPanelRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
 
       // After scrolling into view, adjust to show peek of second card and trigger highlight
-      setTimeout(() => {
-        const scrollContainer = panelElement.closest(".overflow-y-auto");
+      timer2 = setTimeout(() => {
+        // Check ref is still valid after timeout
+        if (!transfersPanelRef.current) return;
+
+        const scrollContainer =
+          transfersPanelRef.current.closest(".overflow-y-auto");
         if (scrollContainer) {
           // Add a small offset so user sees there's more content
           scrollContainer.scrollTop = Math.max(
@@ -198,11 +212,16 @@ export function SimulationViewer({
             scrollContainer.scrollTop - cardHeight * 0.25,
           );
         }
-        // Trigger attention animation after scroll completes
+        // Trigger attention animation - TransfersPanel handles timing internally (2500ms)
         setHighlightTransfers(true);
-        setTimeout(() => setHighlightTransfers(false), 100);
       }, 500);
     }, 500);
+
+    // Cleanup timeouts on unmount or effect re-run
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+    };
   }, [isPlaying, events, currentTime]);
 
   // Reset scroll flag when simulation is reset
@@ -245,7 +264,12 @@ export function SimulationViewer({
           </div>
         </div>
         {/* Hidden audio element for Yakety mode */}
-        <audio ref={audioRef} src="/audio/yakety.mp3" loop />
+        <audio
+          ref={audioRef}
+          src="/audio/yakety.mp3"
+          loop
+          aria-label="Yakety Sax background music for playback mode"
+        />
       </header>
 
       <div className="flex-1 overflow-hidden">
