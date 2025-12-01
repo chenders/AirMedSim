@@ -67,6 +67,13 @@ services:
       - DB_POOL_TIMEOUT=30
       - DB_POOL_RECYCLE=1800
       - DB_POOL_PRE_PING=true
+      # New Relic APM Configuration
+      - NEW_RELIC_LICENSE_KEY=${NEW_RELIC_LICENSE_KEY:-}
+      - NEW_RELIC_APP_NAME=${NEW_RELIC_APP_NAME:-AirMedSim-Backend-Dev}
+      - NEW_RELIC_LOG_LEVEL=${NEW_RELIC_LOG_LEVEL:-info}
+      - NEW_RELIC_DISTRIBUTED_TRACING_ENABLED=true
+      - NEW_RELIC_APPLICATION_LOGGING_ENABLED=true
+      - NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED=true
     depends_on:
       postgres:
         condition: service_healthy
@@ -109,6 +116,25 @@ services:
     restart: unless-stopped
     networks:
       - airmedsim
+
+  # New Relic Infrastructure Agent (optional - run with: docker compose --profile monitoring up)
+  newrelic-infra:
+    image: newrelic/infrastructure:latest
+    container_name: airmedsim-newrelic-infra
+    privileged: true
+    pid: host
+    network_mode: host
+    cap_add:
+      - SYS_PTRACE
+    volumes:
+      - /:/host:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - NRIA_LICENSE_KEY=${NEW_RELIC_LICENSE_KEY}
+      - NRIA_DISPLAY_NAME=airmedsim-docker-host
+    restart: unless-stopped
+    profiles:
+      - monitoring
 
 networks:
   airmedsim:

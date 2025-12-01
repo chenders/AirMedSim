@@ -54,10 +54,14 @@ COPY --from=builder /app/requirements.txt .
 # Install Python dependencies with cache mount
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --no-cache-dir -r requirements.txt \
-    && pip install --no-cache-dir gunicorn==21.2.0
+    && pip install --no-cache-dir gunicorn==21.2.0 \
+    && pip install --no-cache-dir newrelic==10.4.0
 
 # Copy application code
 COPY . .
+
+# Copy New Relic config
+COPY newrelic.ini .
 
 # Create necessary directories and set permissions
 RUN mkdir -p /app/logs && chown -R appuser:appuser /app
@@ -72,13 +76,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
-# Run with gunicorn for production (workers set via WORKERS env var)
-CMD gunicorn api:app \
-    --bind 0.0.0.0:8000 \
-    --workers ${WORKERS:-4} \
-    --worker-class uvicorn.workers.UvicornWorker \
-    --access-logfile - \
-    --error-logfile - \
-    --log-level ${LOG_LEVEL:-info} \
-    --timeout 120 \
-    --keepalive 5
+# Run with conditional New Relic wrapper for production (gracefully skips if no license key)
+CMD ["sh", "-c", "if [ -n \"$NEW_RELIC_LICENSE_KEY\" ]; then exec newrelic-admin run-program gunicorn api:app --bind 0.0.0.0:8000 --workers ${WORKERS:-4} --worker-class uvicorn.workers.UvicornWorker --access-logfile - --error-logfile - --log-level ${LOG_LEVEL:-info} --timeout 120 --keepalive 5; else exec gunicorn api:app --bind 0.0.0.0:8000 --workers ${WORKERS:-4} --worker-class uvicorn.workers.UvicornWorker --access-logfile - --error-logfile - --log-level ${LOG_LEVEL:-info} --timeout 120 --keepalive 5; fi"]

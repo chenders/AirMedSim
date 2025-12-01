@@ -19,6 +19,7 @@ import type {
 } from "../types";
 
 import { computeApiBaseUrl } from "./apiUrl";
+import { isNewRelicAvailable, trackApiError } from "./newrelic-browser";
 
 // Dynamically determine API base URL based on current location
 const getApiBaseUrl = () => {
@@ -39,6 +40,33 @@ const api = axios.create({
   },
   timeout: 90000, // 90 seconds - enough for 30s simulation + overhead, fails before test timeout
 });
+
+// Add request interceptor to generate unique request IDs
+api.interceptors.request.use(
+  (config) => {
+    // Generate a unique request ID for tracing
+    config.headers["X-Request-ID"] = crypto.randomUUID();
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
+
+// Add response interceptor for New Relic error tracking
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Report API errors to New Relic
+    if (isNewRelicAvailable()) {
+      trackApiError(
+        error instanceof Error ? error : new Error(String(error)),
+        error.config?.url,
+        error.config?.method,
+        error.response?.status,
+      );
+    }
+    return Promise.reject(error);
+  },
+);
 
 export const apiClient = {
   /**
