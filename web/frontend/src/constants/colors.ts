@@ -146,3 +146,16 @@ export function getPriorityColor(priority: string): string {
 export function getChartColor(index: number): string {
   return CHART_COLORS[index % CHART_COLORS.length];
 }
+
+// Helper to get hospital color based on hospital type string
+export function getHospitalColor(hospitalType: string): string {
+  if (hospitalType === "Acute Care Hospitals") {
+    return HOSPITAL_COLORS.acute;
+  } else if (hospitalType === "Critical Access Hospitals") {
+    return HOSPITAL_COLORS.critical_access;
+  } else if (hospitalType.includes("Veterans")) {
+    return HOSPITAL_COLORS.veterans;
+  } else {
+    return HOSPITAL_COLORS.other;
+  }
+}
