@@ -1,5 +1,30 @@
-import { describe, it, expect } from "vitest";
-import { interpolatePosition } from "./mapUtils";
+import { describe, it, expect, beforeAll } from "vitest";
+import { interpolatePosition, createMarkerIcon } from "./mapUtils";
+
+// Mock Google Maps API with class constructors
+beforeAll(() => {
+  // @ts-expect-error - mocking global google object
+  globalThis.google = {
+    maps: {
+      Size: class {
+        width: number;
+        height: number;
+        constructor(width: number, height: number) {
+          this.width = width;
+          this.height = height;
+        }
+      },
+      Point: class {
+        x: number;
+        y: number;
+        constructor(x: number, y: number) {
+          this.x = x;
+          this.y = y;
+        }
+      },
+    },
+  };
+});
 
 describe("mapUtils", () => {
   describe("interpolatePosition", () => {
@@ -43,6 +68,41 @@ describe("mapUtils", () => {
       const position = { lat: 46.0, lng: -110.0 };
       const result = interpolatePosition(position, position, 0.5);
       expect(result).toEqual(position);
+    });
+  });
+
+  describe("createMarkerIcon", () => {
+    it("should return an icon object with url property", () => {
+      const icon = createMarkerIcon("#ff0000");
+      expect(icon.url).toBeDefined();
+      expect(typeof icon.url).toBe("string");
+    });
+
+    it("should include the color in the SVG data URL", () => {
+      const color = "#3b82f6";
+      const icon = createMarkerIcon(color);
+      // URL should be a data URI containing the encoded SVG
+      expect(icon.url).toContain("data:image/svg+xml");
+      // The encoded URL should contain our color
+      expect(decodeURIComponent(icon.url)).toContain(color);
+    });
+
+    it("should create a properly sized icon", () => {
+      const icon = createMarkerIcon("#000000");
+      expect(icon.scaledSize).toEqual({ width: 20, height: 20 });
+    });
+
+    it("should center the anchor point", () => {
+      const icon = createMarkerIcon("#000000");
+      expect(icon.anchor).toEqual({ x: 10, y: 10 });
+    });
+
+    it("should create valid SVG with circle element", () => {
+      const icon = createMarkerIcon("#22c55e");
+      const decodedUrl = decodeURIComponent(icon.url);
+      expect(decodedUrl).toContain("<circle");
+      expect(decodedUrl).toContain('stroke="white"');
+      expect(decodedUrl).toContain('stroke-width="2"');
     });
   });
 });
