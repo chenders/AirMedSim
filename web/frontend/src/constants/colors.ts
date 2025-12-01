@@ -61,30 +61,85 @@ export const HOSPITAL_COLORS = {
 
 // Status metadata for legend display
 export const STATUS_METADATA = [
-  { key: "idle", color: STATUS_COLORS_LIGHT.idle, label: "Idle", description: "At base, available" },
-  { key: "en_route", color: STATUS_COLORS_LIGHT.en_route, label: "En Route", description: "Traveling to patient" },
-  { key: "at_scene", color: STATUS_COLORS_LIGHT.at_scene, label: "At Scene", description: "Loading patient" },
-  { key: "transporting", color: STATUS_COLORS_LIGHT.transporting, label: "Transporting", description: "Patient in vehicle" },
-  { key: "at_hospital", color: STATUS_COLORS_LIGHT.at_hospital, label: "At Hospital", description: "Delivering patient" },
-  { key: "returning", color: STATUS_COLORS_LIGHT.returning, label: "Returning", description: "Back to base" },
+  {
+    key: "idle",
+    color: STATUS_COLORS_LIGHT.idle,
+    label: "Idle",
+    description: "At base, available",
+  },
+  {
+    key: "en_route",
+    color: STATUS_COLORS_LIGHT.en_route,
+    label: "En Route",
+    description: "Traveling to patient",
+  },
+  {
+    key: "at_scene",
+    color: STATUS_COLORS_LIGHT.at_scene,
+    label: "At Scene",
+    description: "Loading patient",
+  },
+  {
+    key: "transporting",
+    color: STATUS_COLORS_LIGHT.transporting,
+    label: "Transporting",
+    description: "Patient in vehicle",
+  },
+  {
+    key: "at_hospital",
+    color: STATUS_COLORS_LIGHT.at_hospital,
+    label: "At Hospital",
+    description: "Delivering patient",
+  },
+  {
+    key: "returning",
+    color: STATUS_COLORS_LIGHT.returning,
+    label: "Returning",
+    description: "Back to base",
+  },
 ] as const;
 
 // Hospital metadata for legend display
 export const HOSPITAL_METADATA = [
-  { key: "acute", color: HOSPITAL_COLORS.acute, label: "Acute Care", description: "Major hospitals" },
-  { key: "critical_access", color: HOSPITAL_COLORS.critical_access, label: "Critical Access", description: "Rural hospitals" },
-  { key: "veterans", color: HOSPITAL_COLORS.veterans, label: "Veterans", description: "VA facilities" },
-  { key: "other", color: HOSPITAL_COLORS.other, label: "Other", description: "Specialty facilities" },
+  {
+    key: "acute",
+    color: HOSPITAL_COLORS.acute,
+    label: "Acute Care",
+    description: "Major hospitals",
+  },
+  {
+    key: "critical_access",
+    color: HOSPITAL_COLORS.critical_access,
+    label: "Critical Access",
+    description: "Rural hospitals",
+  },
+  {
+    key: "veterans",
+    color: HOSPITAL_COLORS.veterans,
+    label: "Veterans",
+    description: "VA facilities",
+  },
+  {
+    key: "other",
+    color: HOSPITAL_COLORS.other,
+    label: "Other",
+    description: "Specialty facilities",
+  },
 ] as const;
 
 // Helper to get status color with fallback
 export function getStatusColor(status: string): string {
-  return STATUS_COLORS[status as keyof typeof STATUS_COLORS] ?? STATUS_COLORS.idle;
+  return (
+    STATUS_COLORS[status as keyof typeof STATUS_COLORS] ?? STATUS_COLORS.idle
+  );
 }
 
 // Helper to get priority color with fallback
 export function getPriorityColor(priority: string): string {
-  return PRIORITY_COLORS[priority as keyof typeof PRIORITY_COLORS] ?? PRIORITY_COLORS.stable;
+  return (
+    PRIORITY_COLORS[priority as keyof typeof PRIORITY_COLORS] ??
+    PRIORITY_COLORS.stable
+  );
 }
 
 // Helper to get chart color by index (cycles through available colors)

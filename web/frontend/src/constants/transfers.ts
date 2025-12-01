@@ -62,7 +62,7 @@ export function getStageIndex(stage: TransferStage): number {
  */
 export function isEarlierStage(
   stageA: TransferStage,
-  stageB: TransferStage
+  stageB: TransferStage,
 ): boolean {
   return getStageIndex(stageA) < getStageIndex(stageB);
 }
