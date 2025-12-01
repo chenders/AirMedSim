@@ -7,45 +7,11 @@ import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { TransfersPanel } from "./TransfersPanel";
 import type { SimulationEvent } from "../types";
-
-const createTransferRequestEvent = (
-  transferId: string,
-  timestamp: number,
-  overrides: Partial<SimulationEvent> = {},
-): SimulationEvent => ({
-  event_type: "transfer_requested",
-  timestamp,
-  transfer_id: transferId,
-  origin_hospital: "Origin Hospital",
-  priority: "URGENT",
-  condition: "sepsis",
-  ...overrides,
-});
-
-const createDispatchEvent = (
-  transferId: string,
-  timestamp: number,
-  ambulanceId: string = "AMB-001",
-): SimulationEvent => ({
-  event_type: "ambulance_dispatched",
-  timestamp,
-  transfer_id: transferId,
-  ambulance_id: ambulanceId,
-  destination_hospital: "Destination Hospital",
-});
-
-const createCompletedEvent = (
-  transferId: string,
-  timestamp: number,
-  waitTime: number = 0.5,
-  totalTime: number = 2.0,
-): SimulationEvent => ({
-  event_type: "transfer_completed",
-  timestamp,
-  transfer_id: transferId,
-  wait_time: waitTime,
-  total_time: totalTime,
-});
+import {
+  createTransferRequestEvent,
+  createDispatchEvent,
+  createCompletedEvent,
+} from "../test/factories";
 
 describe("TransfersPanel", () => {
   it("renders transfers panel with header", () => {

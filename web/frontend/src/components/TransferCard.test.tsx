@@ -6,17 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TransferCard } from "./TransferCard";
-import type { TransferState } from "../types";
-
-const createTransferState = (
-  overrides: Partial<TransferState> = {},
-): TransferState => ({
-  transferId: "transfer-123456",
-  stage: "requested",
-  isActive: true,
-  isCompleted: false,
-  ...overrides,
-});
+import { createTransferState } from "../test/factories";
 
 describe("TransferCard", () => {
   describe("Full view (active transfers)", () => {
