@@ -39,7 +39,10 @@ const API_BASE_URL = getApiBaseUrl();
  * for older browsers or non-HTTPS contexts.
  */
 function generateRequestId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
     return crypto.randomUUID();
   }
   // Fallback for older browsers or non-HTTPS contexts
