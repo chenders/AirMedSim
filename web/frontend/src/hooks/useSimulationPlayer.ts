@@ -8,6 +8,7 @@ import type {
   TimeSeriesDataPoint,
   Ambulance,
 } from "../types";
+import { interpolatePosition } from "../utils/mapUtils";
 
 // Time compression: At 1x speed, 1 real second = 1 simulation minute = 1/60 simulation hours
 // This makes ambulance movement observable without appearing to teleport
@@ -366,38 +367,29 @@ export function useSimulationPlayer(
                     progress * (coords.length - 1) - targetIndex;
                   const [lng1, lat1] = coords[targetIndex];
                   const [lng2, lat2] = coords[targetIndex + 1];
-                  position = {
-                    lat: lat1 + (lat2 - lat1) * segmentProgress,
-                    lng: lng1 + (lng2 - lng1) * segmentProgress,
-                  };
+                  position = interpolatePosition(
+                    { lat: lat1, lng: lng1 },
+                    { lat: lat2, lng: lng2 },
+                    segmentProgress,
+                  );
                   path = coords.map(([lng, lat]) => ({ lat, lng }));
                 } else {
                   // Linear interpolation hospital -> base
-                  position = {
-                    lat:
-                      hospitalLat! + (returnBaseLat! - hospitalLat!) * progress,
-                    lng:
-                      hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
-                  };
-                  // Set path for heading calculation
-                  path = [
-                    { lat: hospitalLat!, lng: hospitalLng! },
-                    { lat: returnBaseLat!, lng: returnBaseLng! },
-                  ];
+                  const hospitalPos = { lat: hospitalLat!, lng: hospitalLng! };
+                  const basePos = { lat: returnBaseLat!, lng: returnBaseLng! };
+                  position = interpolatePosition(
+                    hospitalPos,
+                    basePos,
+                    progress,
+                  );
+                  path = [hospitalPos, basePos];
                 }
               } else {
                 // Linear interpolation hospital -> base
-                position = {
-                  lat:
-                    hospitalLat! + (returnBaseLat! - hospitalLat!) * progress,
-                  lng:
-                    hospitalLng! + (returnBaseLng! - hospitalLng!) * progress,
-                };
-                // Set path for heading calculation even without route geometry
-                path = [
-                  { lat: hospitalLat!, lng: hospitalLng! },
-                  { lat: returnBaseLat!, lng: returnBaseLng! },
-                ];
+                const hospitalPos = { lat: hospitalLat!, lng: hospitalLng! };
+                const basePos = { lat: returnBaseLat!, lng: returnBaseLng! };
+                position = interpolatePosition(hospitalPos, basePos, progress);
+                path = [hospitalPos, basePos];
               }
             } else {
               // Ultimate fallback: stay at base (shouldn't happen with proper events)
@@ -458,33 +450,24 @@ export function useSimulationPlayer(
                     progress * (coords.length - 1) - targetIndex;
                   const [lng1, lat1] = coords[targetIndex];
                   const [lng2, lat2] = coords[targetIndex + 1];
-                  position = {
-                    lat: lat1 + (lat2 - lat1) * segmentProgress,
-                    lng: lng1 + (lng2 - lng1) * segmentProgress,
-                  };
+                  position = interpolatePosition(
+                    { lat: lat1, lng: lng1 },
+                    { lat: lat2, lng: lng2 },
+                    segmentProgress,
+                  );
                   path = coords.map(([lng, lat]) => ({ lat, lng }));
                 } else {
-                  position = {
-                    lat: originLat! + (destLat! - originLat!) * progress,
-                    lng: originLng! + (destLng! - originLng!) * progress,
-                  };
-                  // Set path for heading calculation
-                  path = [
-                    { lat: originLat!, lng: originLng! },
-                    { lat: destLat!, lng: destLng! },
-                  ];
+                  const originPos = { lat: originLat!, lng: originLng! };
+                  const destPos = { lat: destLat!, lng: destLng! };
+                  position = interpolatePosition(originPos, destPos, progress);
+                  path = [originPos, destPos];
                 }
               } else {
                 // Linear interpolation origin -> destination
-                position = {
-                  lat: originLat! + (destLat! - originLat!) * progress,
-                  lng: originLng! + (destLng! - originLng!) * progress,
-                };
-                // Set path for heading calculation even without route geometry
-                path = [
-                  { lat: originLat!, lng: originLng! },
-                  { lat: destLat!, lng: destLng! },
-                ];
+                const originPos = { lat: originLat!, lng: originLng! };
+                const destPos = { lat: destLat!, lng: destLng! };
+                position = interpolatePosition(originPos, destPos, progress);
+                path = [originPos, destPos];
               }
             }
           } else if (
@@ -530,23 +513,21 @@ export function useSimulationPlayer(
                   progress * (coords.length - 1) - targetIndex;
                 const [lng1, lat1] = coords[targetIndex];
                 const [lng2, lat2] = coords[targetIndex + 1];
-                position = {
-                  lat: lat1 + (lat2 - lat1) * segmentProgress,
-                  lng: lng1 + (lng2 - lng1) * segmentProgress,
-                };
+                position = interpolatePosition(
+                  { lat: lat1, lng: lng1 },
+                  { lat: lat2, lng: lng2 },
+                  segmentProgress,
+                );
                 path = coords.map(([lng, lat]) => ({ lat, lng }));
               } else {
                 // Fallback: linear interpolation base -> origin
-                position = {
-                  lat:
-                    basePosition.lat +
-                    (originLat! - basePosition.lat) * progress,
-                  lng:
-                    basePosition.lng +
-                    (originLng! - basePosition.lng) * progress,
-                };
-                // Set path for heading calculation even without route geometry
-                path = [basePosition, { lat: originLat!, lng: originLng! }];
+                const scenePos = { lat: originLat!, lng: originLng! };
+                position = interpolatePosition(
+                  basePosition,
+                  scenePos,
+                  progress,
+                );
+                path = [basePosition, scenePos];
               }
             }
           }

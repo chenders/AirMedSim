@@ -2,6 +2,26 @@
  * Map-related utility functions for Google Maps integration
  */
 
+import type { Position } from "../types";
+
+/**
+ * Linearly interpolate between two positions
+ * @param from - Starting position
+ * @param to - Ending position
+ * @param progress - Progress from 0 to 1
+ * @returns Interpolated position
+ */
+export function interpolatePosition(
+  from: Position,
+  to: Position,
+  progress: number,
+): Position {
+  return {
+    lat: from.lat + (to.lat - from.lat) * progress,
+    lng: from.lng + (to.lng - from.lng) * progress,
+  };
+}
+
 /**
  * Create a custom circular marker icon for Google Maps
  * @param color - The fill color for the marker circle
