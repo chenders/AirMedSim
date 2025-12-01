@@ -47,7 +47,7 @@ def add_custom_attribute(name: str, value: Any) -> None:
     try:
         newrelic.agent.add_custom_attribute(name, value)
     except Exception:
-        pass
+        pass  # Don't break simulation for instrumentation failures
 
 
 def record_custom_metric(name: str, value: float) -> None:
@@ -63,7 +63,7 @@ def record_custom_metric(name: str, value: float) -> None:
     try:
         newrelic.agent.record_custom_metric(f"Custom/{name}", value)
     except Exception:
-        pass
+        pass  # Don't break simulation for instrumentation failures
 
 
 class SimulationInstrumentation:

@@ -62,18 +62,14 @@ app.add_middleware(
     ],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=[
-        "*",
+    # "*" allows all headers including X-Request-ID and distributed tracing headers
+    allow_headers=["*"],
+    # Explicitly expose headers that clients need to access
+    expose_headers=[
         "X-Request-ID",
         "newrelic",  # New Relic distributed tracing
         "traceparent",  # W3C trace context
         "tracestate",  # W3C trace state
-    ],
-    expose_headers=[
-        "X-Request-ID",
-        "newrelic",
-        "traceparent",
-        "tracestate",
     ],
 )
 

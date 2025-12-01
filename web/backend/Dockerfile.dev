@@ -48,4 +48,5 @@ COPY newrelic.ini .
 EXPOSE 8000
 
 # Run with conditional New Relic wrapper (gracefully skips if no license key)
-CMD ["sh", "-c", "if [ -n \"$NEW_RELIC_LICENSE_KEY\" ]; then exec newrelic-admin run-program uvicorn api:app --host 0.0.0.0 --port 8000 --reload; else exec uvicorn api:app --host 0.0.0.0 --port 8000 --reload; fi"]
+# Uses shell variable to avoid duplicating the uvicorn command
+CMD ["sh", "-c", "UVICORN_CMD='uvicorn api:app --host 0.0.0.0 --port 8000 --reload'; if [ -n \"$NEW_RELIC_LICENSE_KEY\" ]; then exec newrelic-admin run-program sh -c \"$UVICORN_CMD\"; else exec sh -c \"$UVICORN_CMD\"; fi"]

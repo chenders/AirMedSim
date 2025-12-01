@@ -33,6 +33,19 @@ const getApiBaseUrl = () => {
 
 const API_BASE_URL = getApiBaseUrl();
 
+/**
+ * Generate a unique request ID for tracing.
+ * Uses crypto.randomUUID() if available, falls back to a timestamp-based ID
+ * for older browsers or non-HTTPS contexts.
+ */
+function generateRequestId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // Fallback for older browsers or non-HTTPS contexts
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -45,7 +58,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     // Generate a unique request ID for tracing
-    config.headers["X-Request-ID"] = crypto.randomUUID();
+    config.headers["X-Request-ID"] = generateRequestId();
     return config;
   },
   (error) => Promise.reject(error),

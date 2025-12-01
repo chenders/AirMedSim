@@ -118,8 +118,16 @@ services:
       - airmedsim
 
   # New Relic Infrastructure Agent (optional - run with: docker compose --profile monitoring up)
+  # SECURITY NOTE: This container requires elevated privileges for full infrastructure monitoring:
+  # - privileged: true - Full access to host kernel features
+  # - pid: host - Access to host process namespace
+  # - network_mode: host - Direct access to host networking
+  # - /:/host:ro - Read-only access to host filesystem
+  # - docker.sock - Access to Docker daemon
+  # Only enable this in trusted environments. For production, consider using the agent
+  # directly on the host or in a more restricted configuration.
   newrelic-infra:
-    image: newrelic/infrastructure:latest
+    image: newrelic/infrastructure:1.57.2
     container_name: airmedsim-newrelic-infra
     privileged: true
     pid: host
