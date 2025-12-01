@@ -6,6 +6,8 @@ import { GoogleMap, MarkerF, InfoWindow } from "@react-google-maps/api";
 import { useState } from "react";
 import type { Hospital } from "../types";
 import { darkMapStyles } from "../constants/mapStyles";
+import { getHospitalColor } from "../constants/colors";
+import { createMarkerIcon } from "../utils/mapUtils";
 
 interface MapProps {
   hospitals: Hospital[];
@@ -30,36 +32,6 @@ const containerStyle = {
   height: "100%",
 };
 
-/**
- * Determine marker color based on hospital type
- */
-function getHospitalColor(hospital: Hospital): string {
-  if (hospital.type === "Acute Care Hospitals") {
-    return "#ef4444"; // Red for major hospitals
-  } else if (hospital.type === "Critical Access Hospitals") {
-    return "#3b82f6"; // Blue for rural hospitals
-  } else if (hospital.type.includes("Veterans")) {
-    return "#10b981"; // Green for VA
-  } else {
-    return "#8b5cf6"; // Purple for other
-  }
-}
-
-/**
- * Create a custom marker icon (colored circle with white border)
- */
-function createMarkerIcon(color: string): google.maps.Icon {
-  return {
-    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
-      <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="10" cy="10" r="8" fill="${color}" stroke="white" stroke-width="2"/>
-      </svg>
-    `)}`,
-    scaledSize: new google.maps.Size(20, 20),
-    anchor: new google.maps.Point(10, 10),
-  };
-}
-
 export function Map({
   hospitals,
   center = MONTANA_CENTER,
@@ -77,7 +49,7 @@ export function Map({
       options={mapOptions}
     >
       {hospitals.map((hospital) => {
-        const color = getHospitalColor(hospital);
+        const color = getHospitalColor(hospital.type);
         const icon = createMarkerIcon(color);
 
         return (

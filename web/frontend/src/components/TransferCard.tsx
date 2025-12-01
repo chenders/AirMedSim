@@ -62,7 +62,10 @@ export const TransferCard = memo(function TransferCard({
   // Compact view for completed transfers
   if (compact) {
     return (
-      <div className="flex items-center gap-2 p-2 bg-gray-800 rounded border border-gray-700 hover:bg-gray-750 transition-colors">
+      <div
+        className="flex items-center gap-2 p-2 bg-gray-800 rounded border border-gray-700 hover:bg-gray-750 transition-colors"
+        data-testid="transfer-card"
+      >
         <span className="text-green-400 text-sm">&#10003;</span>
         <span className="text-xs font-mono text-gray-400">
           {getShortId(transferId)}
@@ -79,7 +82,10 @@ export const TransferCard = memo(function TransferCard({
 
   // Full view for active transfers
   return (
-    <div className="p-3 bg-gray-800 rounded-lg border border-gray-600 hover:border-gray-500 transition-colors">
+    <div
+      className="p-3 bg-gray-800 rounded-lg border border-gray-600 hover:border-gray-500 transition-colors"
+      data-testid="transfer-card"
+    >
       {/* Header row: ID and priority badge */}
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-mono text-gray-300">

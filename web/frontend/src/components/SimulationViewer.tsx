@@ -11,6 +11,8 @@ import { MapLegend } from "./MapLegend";
 import { useSimulationPlayer } from "../hooks/useSimulationPlayer";
 import type { Hospital, SimulationResults, Ambulance } from "../types";
 import { darkMapStyles } from "../constants/mapStyles";
+import { getHospitalColor } from "../constants/colors";
+import { createMarkerIcon } from "../utils/mapUtils";
 
 interface SimulationViewerProps {
   results: SimulationResults;
@@ -33,36 +35,6 @@ const containerStyle = {
   width: "100%",
   height: "100%",
 };
-
-/**
- * Determine marker color based on hospital type
- */
-function getHospitalColor(hospital: Hospital): string {
-  if (hospital.type === "Acute Care Hospitals") {
-    return "#ef4444"; // Red for major hospitals
-  } else if (hospital.type === "Critical Access Hospitals") {
-    return "#3b82f6"; // Blue for rural hospitals
-  } else if (hospital.type.includes("Veterans")) {
-    return "#10b981"; // Green for VA
-  } else {
-    return "#8b5cf6"; // Purple for other
-  }
-}
-
-/**
- * Create a custom marker icon (colored circle with white border)
- */
-function createMarkerIcon(color: string): google.maps.Icon {
-  return {
-    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
-      <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="10" cy="10" r="8" fill="${color}" stroke="white" stroke-width="2"/>
-      </svg>
-    `)}`,
-    scaledSize: new google.maps.Size(20, 20),
-    anchor: new google.maps.Point(10, 10),
-  };
-}
 
 /**
  * SimulationViewer is the main container for simulation playback
@@ -182,15 +154,28 @@ export function SimulationViewer({
     hasScrolledToTransfers.current = true;
     const cardHeight = transferCards[0]?.clientHeight || 100;
 
+    // Store timeout IDs for cleanup
+    let timer2: ReturnType<typeof setTimeout>;
+
     // Wait 0.5s so user can see the transfer appear before scrolling
     // Always scroll since dynamic content (metrics graphs) can push transfers out of view
-    setTimeout(() => {
+    const timer1 = setTimeout(() => {
+      // Check ref is still valid after timeout
+      if (!transfersPanelRef.current) return;
+
       // Scroll to show transfers panel with offset to peek at second card
-      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+      transfersPanelRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
 
       // After scrolling into view, adjust to show peek of second card and trigger highlight
-      setTimeout(() => {
-        const scrollContainer = panelElement.closest(".overflow-y-auto");
+      timer2 = setTimeout(() => {
+        // Check ref is still valid after timeout
+        if (!transfersPanelRef.current) return;
+
+        const scrollContainer =
+          transfersPanelRef.current.closest(".overflow-y-auto");
         if (scrollContainer) {
           // Add a small offset so user sees there's more content
           scrollContainer.scrollTop = Math.max(
@@ -198,11 +183,16 @@ export function SimulationViewer({
             scrollContainer.scrollTop - cardHeight * 0.25,
           );
         }
-        // Trigger attention animation after scroll completes
+        // Trigger attention animation - TransfersPanel handles timing internally (2500ms)
         setHighlightTransfers(true);
-        setTimeout(() => setHighlightTransfers(false), 100);
       }, 500);
     }, 500);
+
+    // Cleanup timeouts on unmount or effect re-run
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+    };
   }, [isPlaying, events, currentTime]);
 
   // Reset scroll flag when simulation is reset
@@ -245,7 +235,12 @@ export function SimulationViewer({
           </div>
         </div>
         {/* Hidden audio element for Yakety mode */}
-        <audio ref={audioRef} src="/audio/yakety.mp3" loop />
+        <audio
+          ref={audioRef}
+          src="/audio/yakety.mp3"
+          loop
+          aria-label="Yakety Sax background music for playback mode"
+        />
       </header>
 
       <div className="flex-1 overflow-hidden">
@@ -264,7 +259,7 @@ export function SimulationViewer({
             >
               {/* Hospital markers */}
               {hospitals.map((hospital) => {
-                const color = getHospitalColor(hospital);
+                const color = getHospitalColor(hospital.type);
                 const icon = createMarkerIcon(color);
                 return (
                   <MarkerF

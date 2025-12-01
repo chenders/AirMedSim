@@ -1,3 +1,5 @@
+import { formatTimeHM } from "../utils/formatters";
+
 interface PlaybackControlsProps {
   isPlaying: boolean;
   currentTime: number;
@@ -26,12 +28,6 @@ export function PlaybackControls({
   onSeek,
 }: PlaybackControlsProps) {
   const progressPercent = (currentTime / totalDuration) * 100;
-
-  const formatTime = (hours: number): string => {
-    const h = Math.floor(hours);
-    const m = Math.floor((hours - h) * 60);
-    return `${h}h ${m}m`;
-  };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newTime = parseFloat(e.target.value);
@@ -81,9 +77,9 @@ export function PlaybackControls({
         </div>
 
         <div className="flex items-center gap-1 text-sm font-medium tabular-nums whitespace-nowrap">
-          <span className="text-white">{formatTime(currentTime)}</span>
+          <span className="text-white">{formatTimeHM(currentTime)}</span>
           <span className="text-white/50">/</span>
-          <span className="text-white/70">{formatTime(totalDuration)}</span>
+          <span className="text-white/70">{formatTimeHM(totalDuration)}</span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -121,7 +117,7 @@ export function PlaybackControls({
           onChange={handleSeek}
           data-testid="timeline-slider"
           className="absolute left-0 top-0 w-full h-full opacity-0 cursor-pointer z-10"
-          title={`Seek to ${formatTime(currentTime)}`}
+          title={`Seek to ${formatTimeHM(currentTime)}`}
         />
         <div
           className="absolute left-0 top-0 h-full bg-gradient-progress rounded transition-[width] duration-100 ease-linear pointer-events-none"

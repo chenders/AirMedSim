@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { SimulationEvent } from "../types";
+import { formatTimeHMS } from "../utils/formatters";
 
 interface EventsPanelProps {
   events: SimulationEvent[];
@@ -27,16 +28,6 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
     }
     prevCountRef.current = visibleEvents.length;
   }, [visibleEvents.length]);
-
-  /**
-   * Format timestamp as hours:minutes:seconds
-   */
-  const formatTime = (hours: number): string => {
-    const h = Math.floor(hours);
-    const m = Math.floor((hours - h) * 60);
-    const s = Math.floor(((hours - h) * 60 - m) * 60);
-    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-  };
 
   /**
    * Get icon for event type
@@ -156,7 +147,7 @@ export function EventsPanel({ events, currentTime }: EventsPanelProps) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2 mb-1">
                   <span className="text-xs font-mono text-gray-400">
-                    {formatTime(event.timestamp)}
+                    {formatTimeHMS(event.timestamp)}
                   </span>
                 </div>
                 <p className={`text-sm font-medium ${color}`}>{description}</p>

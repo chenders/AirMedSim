@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { AnimatedAmbulance } from "./AnimatedAmbulance";
 import type { AmbulanceState } from "../types";
+import { createAmbulanceState } from "../test/factories";
 
 // Mock the Google Maps API
 vi.mock("@react-google-maps/api", () => ({
@@ -34,20 +35,6 @@ vi.mock("../hooks/useSmoothedPosition", () => ({
 }));
 
 describe("AnimatedAmbulance", () => {
-  const createAmbulanceState = (
-    overrides: Partial<AmbulanceState> = {},
-  ): AmbulanceState => ({
-    id: "AMB-001",
-    status: "idle",
-    position: { lat: 46.5, lng: -111.0 },
-    progress: 0,
-    path: [],
-    vehicle_type: "ground_als",
-    operator: "Test Operator",
-    service_type: "dedicated",
-    ...overrides,
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
   });
