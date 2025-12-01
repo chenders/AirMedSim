@@ -19,6 +19,7 @@ import type {
 } from "../types";
 
 import { computeApiBaseUrl } from "./apiUrl";
+import { isNewRelicAvailable, trackApiError } from "./newrelic-browser";
 
 // Dynamically determine API base URL based on current location
 const getApiBaseUrl = () => {
@@ -32,6 +33,22 @@ const getApiBaseUrl = () => {
 
 const API_BASE_URL = getApiBaseUrl();
 
+/**
+ * Generate a unique request ID for tracing.
+ * Uses crypto.randomUUID() if available, falls back to a timestamp-based ID
+ * for older browsers or non-HTTPS contexts.
+ */
+function generateRequestId(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  // Fallback for older browsers or non-HTTPS contexts
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -39,6 +56,33 @@ const api = axios.create({
   },
   timeout: 90000, // 90 seconds - enough for 30s simulation + overhead, fails before test timeout
 });
+
+// Add request interceptor to generate unique request IDs
+api.interceptors.request.use(
+  (config) => {
+    // Generate a unique request ID for tracing
+    config.headers["X-Request-ID"] = generateRequestId();
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
+
+// Add response interceptor for New Relic error tracking
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Report API errors to New Relic
+    if (isNewRelicAvailable()) {
+      trackApiError(
+        error instanceof Error ? error : new Error(String(error)),
+        error.config?.url,
+        error.config?.method,
+        error.response?.status,
+      );
+    }
+    return Promise.reject(error);
+  },
+);
 
 export const apiClient = {
   /**

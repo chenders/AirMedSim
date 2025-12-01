@@ -10,6 +10,14 @@ from typing import Callable, Awaitable
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
+# Conditional New Relic import - gracefully handle if not installed
+try:
+    import newrelic.agent
+
+    NEWRELIC_AVAILABLE = True
+except ImportError:
+    NEWRELIC_AVAILABLE = False
+
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
     """
@@ -35,6 +43,10 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
         # Store in request state for access in handlers
         request.state.request_id = request_id
+
+        # Add request ID to New Relic transaction for correlation
+        if NEWRELIC_AVAILABLE:
+            newrelic.agent.add_custom_attribute("request.id", request_id)
 
         # Process request and add ID to response headers
         response = await call_next(request)
@@ -86,6 +98,17 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             # Calculate duration
             duration_ms = (time.time() - start_time) * 1000
 
+            # Add custom attributes to New Relic transaction
+            if NEWRELIC_AVAILABLE:
+                newrelic.agent.add_custom_attribute(
+                    "response.status_code", response.status_code
+                )
+                newrelic.agent.add_custom_attribute(
+                    "response.duration_ms", round(duration_ms, 2)
+                )
+                client_ip = request.client.host if request.client else "unknown"
+                newrelic.agent.add_custom_attribute("client.ip", client_ip)
+
             # Log request completion
             logger.info(
                 f"Request completed: {request.method} {request.url.path} - {response.status_code}",
@@ -104,6 +127,13 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         except Exception as e:
             # Calculate duration
             duration_ms = (time.time() - start_time) * 1000
+
+            # Report error to New Relic
+            if NEWRELIC_AVAILABLE:
+                newrelic.agent.notice_error()
+                newrelic.agent.add_custom_attribute(
+                    "response.duration_ms", round(duration_ms, 2)
+                )
 
             # Log error
             logger.error(

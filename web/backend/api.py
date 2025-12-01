@@ -30,6 +30,7 @@ from airmedsim.analysis.cost_benefit import (
     compare_policies_economically,
 )
 from middleware import RequestIDMiddleware, RequestLoggingMiddleware
+from airmedsim.utils.newrelic_instrumentation import add_custom_attribute
 
 # Configure structured logging before app initialization
 configure_logging_from_env()
@@ -61,7 +62,15 @@ app.add_middleware(
     ],
     allow_credentials=True,
     allow_methods=["*"],
+    # "*" allows all headers including X-Request-ID and distributed tracing headers
     allow_headers=["*"],
+    # Explicitly expose headers that clients need to access
+    expose_headers=[
+        "X-Request-ID",
+        "newrelic",  # New Relic distributed tracing
+        "traceparent",  # W3C trace context
+        "tracestate",  # W3C trace state
+    ],
 )
 
 
@@ -797,6 +806,14 @@ async def run_simulation(
             f"Starting simulation: config={config_name}, strategy={dispatch_strategy}"
         )
 
+        # Add custom attributes to New Relic transaction
+        add_custom_attribute("simulation.config_name", config_name)
+        add_custom_attribute("simulation.dispatch_strategy", dispatch_strategy)
+        add_custom_attribute("simulation.hospital_count", len(hospitals))
+        add_custom_attribute(
+            "simulation.duration_hours", config.simulation.duration_hours
+        )
+
         # Run simulation in executor to avoid blocking async event loop
         strategy = DispatchStrategy(dispatch_strategy)
         loop = asyncio.get_running_loop()
@@ -808,6 +825,12 @@ async def run_simulation(
             f"Simulation completed: {metrics.completed_transfers} transfers, "
             f"{len(metrics.events)} events"
         )
+
+        # Add completion metrics to New Relic transaction
+        add_custom_attribute(
+            "simulation.completed_transfers", metrics.completed_transfers
+        )
+        add_custom_attribute("simulation.total_events", len(metrics.events))
 
         # Convert metrics to results dict
         results = metrics_to_results_dict(metrics)
@@ -824,6 +847,7 @@ async def run_simulation(
                     metrics,
                 )
                 logger.info(f"Saved simulation results to database: run_id={run_id}")
+                add_custom_attribute("simulation.run_id", run_id)
             except Exception as e:
                 logger.error(f"Failed to save results to database: {e}")
                 # Continue even if database save fails

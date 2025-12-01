@@ -12,6 +12,14 @@ from typing import Any, Dict
 from datetime import datetime
 import os
 
+# Conditional New Relic import for logs-in-context correlation
+try:
+    from newrelic.agent import get_linking_metadata
+
+    NEWRELIC_AVAILABLE = True
+except ImportError:
+    NEWRELIC_AVAILABLE = False
+
 
 class JSONFormatter(logging.Formatter):
     """
@@ -54,6 +62,25 @@ class JSONFormatter(logging.Formatter):
                 "message": str(record.exc_info[1]),
                 "traceback": self.formatException(record.exc_info),
             }
+
+        # Add New Relic trace correlation metadata (logs-in-context)
+        if NEWRELIC_AVAILABLE:
+            try:
+                linking_metadata = get_linking_metadata()
+                if linking_metadata:
+                    # Add trace correlation fields for New Relic logs-in-context
+                    if linking_metadata.get("trace.id"):
+                        log_data["trace.id"] = linking_metadata["trace.id"]
+                    if linking_metadata.get("span.id"):
+                        log_data["span.id"] = linking_metadata["span.id"]
+                    if linking_metadata.get("entity.name"):
+                        log_data["entity.name"] = linking_metadata["entity.name"]
+                    if linking_metadata.get("entity.guid"):
+                        log_data["entity.guid"] = linking_metadata["entity.guid"]
+                    if linking_metadata.get("hostname"):
+                        log_data["hostname"] = linking_metadata["hostname"]
+            except Exception:
+                pass  # Don't let logging metadata failures break logging
 
         # Add custom context fields if present
         # These can be added via logger.info("msg", extra={"request_id": "123"})

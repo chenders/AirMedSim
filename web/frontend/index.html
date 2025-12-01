@@ -5,6 +5,27 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AirMedSim - Hospital Transfer Simulation</title>
+
+    <!-- New Relic Browser Agent Configuration
+         To enable browser monitoring:
+         1. Go to https://one.newrelic.com
+         2. Navigate to: Add Data > Browser & Mobile > Browser Monitoring
+         3. Select "Copy/Paste JavaScript code" method
+         4. Name the app "AirMedSim-Frontend"
+         5. Replace the placeholder below with your generated snippet
+    -->
+    <script type="text/javascript">
+      // New Relic Browser Agent initialization (replace with your snippet from NR UI)
+      // WARNING: This is a placeholder configuration. Browser monitoring will NOT work
+      // until you replace this with the full loader script from New Relic UI.
+      ;window.NREUM||(window.NREUM={});window.NREUM.init={
+        distributed_tracing:{enabled:true},
+        privacy:{cookies_enabled:true},
+        ajax:{deny_list:["bam.nr-data.net"]}
+      };
+      // IMPORTANT: Paste the full loader script from New Relic UI here
+      // The loader script starts with: ;NREUM.loader_config={...}
+    </script>
   </head>
   <body>
     <div id="root"></div>
