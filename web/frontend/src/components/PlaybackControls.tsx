@@ -48,8 +48,8 @@ export function PlaybackControls({
       className="bg-gray-700/50 p-3 rounded-lg border border-gray-600 text-white"
       data-testid="playback-controls"
     >
-      {/* Controls row */}
-      <div className="flex items-center gap-3 mb-2">
+      {/* Controls row - wraps on narrow widths */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
         <div className="flex gap-1.5">
           {!isPlaying ? (
             <button
@@ -86,7 +86,7 @@ export function PlaybackControls({
           <span className="text-white/70">{formatTime(totalDuration)}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 ml-auto">
+        <div className="flex items-center gap-1.5">
           <label htmlFor="speed-select" className="text-xs text-gray-400">
             Speed:
           </label>

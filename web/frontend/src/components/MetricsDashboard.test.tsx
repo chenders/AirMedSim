@@ -101,7 +101,19 @@ describe("MetricsDashboard", () => {
     expect(screen.getByTestId("metric-transport-time")).toBeInTheDocument();
   });
 
-  it("displays sparklines when time series data is available", () => {
+  it("always displays both sparklines to prevent layout shift", () => {
+    const metrics = createMockMetrics({
+      waitTimeSeries: [],
+      transportTimeSeries: [],
+    });
+    render(<MetricsDashboard metrics={metrics} currentTime={12} />);
+
+    // Both sparklines are always rendered even with empty data
+    const charts = screen.getAllByTestId("responsive-container");
+    expect(charts.length).toBe(2);
+  });
+
+  it("displays sparklines with correct labels", () => {
     const metrics = createMockMetrics({
       waitTimeSeries: [
         { time: 0, value: 0.2 },
@@ -114,42 +126,25 @@ describe("MetricsDashboard", () => {
     });
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
-    // Check that sparkline containers are rendered
-    const charts = screen.getAllByTestId("responsive-container");
-    expect(charts.length).toBe(2);
+    // Sparkline labels are "Avg Wait" and "Avg Transport"
+    // Note: Metric cards also have similar labels, so we check for presence, not count
+    expect(screen.getByText("Avg Wait")).toBeInTheDocument();
+    // "Avg Transport" appears twice - once in metric card (title) and once in sparkline
+    expect(screen.getAllByText("Avg Transport").length).toBeGreaterThanOrEqual(
+      1,
+    );
   });
 
-  it("does not display sparklines when no time series data", () => {
+  it("displays sparklines with data values below chart", () => {
     const metrics = createMockMetrics({
-      waitTimeSeries: [],
-      transportTimeSeries: [],
+      waitTimeSeries: [{ time: 0, value: 0.25 }], // 15 minutes (unique value)
+      transportTimeSeries: [{ time: 0, value: 2.5 }], // 2h 30m (unique value)
     });
     render(<MetricsDashboard metrics={metrics} currentTime={12} />);
 
-    expect(screen.queryAllByTestId("responsive-container")).toHaveLength(0);
-  });
-
-  it("displays only wait time sparkline when only wait time data available", () => {
-    const metrics = createMockMetrics({
-      waitTimeSeries: [{ time: 0, value: 0.2 }],
-      transportTimeSeries: [],
-    });
-    render(<MetricsDashboard metrics={metrics} currentTime={12} />);
-
-    expect(screen.getAllByTestId("responsive-container")).toHaveLength(1);
-    expect(screen.getByText("Wait Time")).toBeInTheDocument();
-  });
-
-  it("displays only transport sparkline when only transport data available", () => {
-    const metrics = createMockMetrics({
-      waitTimeSeries: [],
-      transportTimeSeries: [{ time: 0, value: 0.8 }],
-    });
-    render(<MetricsDashboard metrics={metrics} currentTime={12} />);
-
-    expect(screen.getAllByTestId("responsive-container")).toHaveLength(1);
-    // "Transport" appears in both metric card and sparkline label
-    expect(screen.getAllByText("Transport")).toHaveLength(2);
+    // Values are displayed below the chart - using unique values to avoid duplicates with metric cards
+    expect(screen.getByText("15m")).toBeInTheDocument();
+    expect(screen.getByText("2h 30m")).toBeInTheDocument();
   });
 
   it("handles zero values gracefully", () => {

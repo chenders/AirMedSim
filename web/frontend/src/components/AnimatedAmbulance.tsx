@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { OverlayView } from "@react-google-maps/api";
 import type { AmbulanceState } from "../types";
 import { useSmoothedPosition } from "../hooks/useSmoothedPosition";
+import { getStatusColor } from "../constants/colors";
 
 /**
  * Calculate heading (bearing) between two positions in degrees
@@ -252,27 +253,6 @@ const VanIcon = ({ color }: { color: string }) => (
  * - ID shown on hover only
  */
 export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
-  // Get color based on status
-  const getStatusColor = (status: AmbulanceState["status"]): string => {
-    switch (status) {
-      case "idle":
-        return "#64B5F6"; // Blue - at base
-      case "dispatched":
-      case "en_route_to_scene":
-        return "#FFC107"; // Amber - en route to scene
-      case "at_scene":
-        return "#4CAF50"; // Green - at scene
-      case "en_route_to_hospital":
-        return "#F44336"; // Red - transporting patient
-      case "at_hospital":
-        return "#9C27B0"; // Purple - at hospital
-      case "returning":
-        return "#78909C"; // Gray - returning to base
-      default:
-        return "#64B5F6";
-    }
-  };
-
   // Get the appropriate icon - always show vehicle-specific icons
   const renderIcon = () => {
     const color = getStatusColor(ambulanceState.status);
@@ -346,9 +326,11 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
     vehicleTypeLabel,
     ambulanceState.operator,
     statusLabel,
-    isDualUse ? "(Dual-Use)" : "",
   ].filter(Boolean);
-  const tooltipText = tooltipParts.join(" | ");
+  const baseTooltip = tooltipParts.join(" | ");
+  const tooltipText = isDualUse
+    ? `${baseTooltip}\n🚨 Dual-Use: Also responds to 911 emergency calls`
+    : baseTooltip;
 
   // Calculate heading from path segment based on progress
   // This ensures the vehicle points in the direction of the current route segment
@@ -391,7 +373,7 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
       mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
     >
       <div
-        className="relative cursor-pointer transition-transform duration-200 hover:scale-150 hover:z-[1000]"
+        className="group relative cursor-pointer transition-transform duration-200 hover:scale-150 hover:z-[1000]"
         style={{
           transform: `translate(-50%, -50%) rotate(${smoothedRotation}deg)`,
           filter: `drop-shadow(0 1px 2px rgba(0,0,0,0.4))`,
@@ -408,12 +390,22 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         data-path-length={ambulanceState.path?.length || 0}
       >
         {renderIcon()}
-        {/* Dual-use indicator - orange dot (always visible for dual-use ambulances) */}
+        {/* Dual-use indicator - 911 badge (always visible, rotated to fit along vehicle) */}
         {isDualUse && (
           <div
-            className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
-            style={{ backgroundColor: "#FF9800" }}
-          />
+            className="absolute top-1/2 left-[58%] pointer-events-none"
+            style={{
+              transform: `translate(-50%, -50%) rotate(90deg)`,
+            }}
+          >
+            <div
+              className="px-0.5 py-0 rounded text-[8px] font-black text-white bg-black border border-white shadow-md whitespace-nowrap"
+              style={{ maxWidth: "40px" }}
+              data-testid="dual-use-badge"
+            >
+              911
+            </div>
+          </div>
         )}
         {/* Pulsing ring for active transport */}
         {ambulanceState.status === "en_route_to_hospital" && (

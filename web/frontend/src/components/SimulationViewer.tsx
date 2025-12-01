@@ -1,5 +1,5 @@
 import { GoogleMap, MarkerF, InfoWindow } from "@react-google-maps/api";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
@@ -18,15 +18,14 @@ interface SimulationViewerProps {
   ambulances: Ambulance[];
 }
 
+type PlaybackMode = "normal" | "yakety";
+
 const MONTANA_CENTER = { lat: 46.8797, lng: -110.3626 };
 const DEFAULT_ZOOM = 7;
 
 const mapOptions: google.maps.MapOptions = {
-  disableDefaultUI: false,
+  disableDefaultUI: true,
   zoomControl: true,
-  streetViewControl: false,
-  mapTypeControl: false,
-  fullscreenControl: true,
   styles: darkMapStyles,
 };
 
@@ -78,6 +77,13 @@ export function SimulationViewer({
     null,
   );
 
+  // Playback mode state
+  const [playbackMode, setPlaybackMode] = useState<PlaybackMode>("normal");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const transfersPanelRef = useRef<HTMLDivElement | null>(null);
+  const hasScrolledToTransfers = useRef(false);
+  const [highlightTransfers, setHighlightTransfers] = useState(false);
+
   // Ambulance type filter state - all types visible by default
   const [visibleAmbulanceTypes, setVisibleAmbulanceTypes] = useState<
     Set<AmbulanceType>
@@ -118,6 +124,94 @@ export function SimulationViewer({
     seek,
   } = useSimulationPlayer(results, ambulances);
 
+  // Sync audio playback with simulation state in Yakety mode
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || playbackMode !== "yakety") return;
+
+    if (isPlaying) {
+      audio.play().catch(() => {
+        // Browser may block autoplay - user interaction required
+      });
+    } else {
+      audio.pause();
+    }
+  }, [isPlaying, playbackMode]);
+
+  // Reset audio when simulation resets (currentTime goes to 0)
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || playbackMode !== "yakety") return;
+
+    if (currentTime === 0) {
+      audio.currentTime = 0;
+    }
+  }, [currentTime, playbackMode]);
+
+  // Stop audio when switching away from Yakety mode
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (playbackMode !== "yakety") {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  }, [playbackMode]);
+
+  // Scroll to transfers panel when playing and at least 2 transfers are active
+  useEffect(() => {
+    if (
+      !isPlaying ||
+      hasScrolledToTransfers.current ||
+      !transfersPanelRef.current
+    ) {
+      return;
+    }
+
+    const panelElement = transfersPanelRef.current;
+    const transferCards = panelElement.querySelectorAll(
+      '[data-testid="transfer-card"]',
+    );
+
+    // Wait until we have at least 2 transfers before scrolling
+    if (transferCards.length < 2) {
+      return;
+    }
+
+    hasScrolledToTransfers.current = true;
+    const cardHeight = transferCards[0]?.clientHeight || 100;
+
+    // Wait 0.5s so user can see the transfer appear before scrolling
+    // Always scroll since dynamic content (metrics graphs) can push transfers out of view
+    setTimeout(() => {
+      // Scroll to show transfers panel with offset to peek at second card
+      panelElement.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      // After scrolling into view, adjust to show peek of second card and trigger highlight
+      setTimeout(() => {
+        const scrollContainer = panelElement.closest(".overflow-y-auto");
+        if (scrollContainer) {
+          // Add a small offset so user sees there's more content
+          scrollContainer.scrollTop = Math.max(
+            0,
+            scrollContainer.scrollTop - cardHeight * 0.25,
+          );
+        }
+        // Trigger attention animation after scroll completes
+        setHighlightTransfers(true);
+        setTimeout(() => setHighlightTransfers(false), 100);
+      }, 500);
+    }, 500);
+  }, [isPlaying, events, currentTime]);
+
+  // Reset scroll flag when simulation is reset
+  useEffect(() => {
+    if (currentTime === 0) {
+      hasScrolledToTransfers.current = false;
+    }
+  }, [currentTime]);
+
   return (
     <div
       className="relative w-full h-screen flex flex-col bg-gray-900"
@@ -134,14 +228,24 @@ export function SimulationViewer({
           >
             🚑 AirMedSim
           </Link>
-          <p
-            className="m-0 text-sm text-gray-300"
-            data-testid="simulation-summary"
-          >
-            Simulation Playback | {results.summary.total_requests} requests |{" "}
-            {results.summary.completed} completed
-          </p>
+          <div className="flex items-center gap-2">
+            <label htmlFor="mode-select" className="text-sm text-gray-300">
+              Mode:
+            </label>
+            <select
+              id="mode-select"
+              value={playbackMode}
+              onChange={(e) => setPlaybackMode(e.target.value as PlaybackMode)}
+              className="px-2 py-1 rounded border border-gray-500 bg-gray-600 text-white text-sm font-medium cursor-pointer hover:bg-gray-500 focus:outline-none focus:border-gray-400"
+              data-testid="mode-select"
+            >
+              <option value="normal">Normal</option>
+              <option value="yakety">Yakety</option>
+            </select>
+          </div>
         </div>
+        {/* Hidden audio element for Yakety mode */}
+        <audio ref={audioRef} src="/audio/yakety.mp3" loop />
       </header>
 
       <div className="flex-1 overflow-hidden">
@@ -234,7 +338,7 @@ export function SimulationViewer({
 
           <div className="flex flex-col h-full overflow-hidden">
             <div className="flex-1 overflow-y-auto p-6 md:p-3 bg-gray-800 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-1.5">
                 <PlaybackControls
                   isPlaying={isPlaying}
                   currentTime={currentTime}
@@ -247,16 +351,23 @@ export function SimulationViewer({
                   onSeek={seek}
                 />
 
+                <MapLegend />
+
                 <AmbulanceFilter
                   visibleTypes={visibleAmbulanceTypes}
                   onToggle={toggleAmbulanceType}
+                  defaultExpanded={false}
                 />
-
-                <MapLegend />
 
                 <MetricsDashboard metrics={metrics} currentTime={currentTime} />
 
-                <TransfersPanel events={events} currentTime={currentTime} />
+                <div ref={transfersPanelRef}>
+                  <TransfersPanel
+                    events={events}
+                    currentTime={currentTime}
+                    highlightActive={highlightTransfers}
+                  />
+                </div>
               </div>
             </div>
           </div>

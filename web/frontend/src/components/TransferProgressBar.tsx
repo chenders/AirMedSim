@@ -1,32 +1,9 @@
 import type { TransferStage } from "../types";
+import { PROGRESS_STAGES, getProgressIndex } from "../constants/transfers";
 
 interface TransferProgressBarProps {
   stage: TransferStage;
   isCompleted: boolean;
-}
-
-/**
- * Stage labels and their order in the progress bar
- */
-const STAGES: { key: TransferStage; label: string; shortLabel: string }[] = [
-  { key: "requested", label: "Requested", shortLabel: "Req" },
-  { key: "dispatched", label: "Dispatched", shortLabel: "Disp" },
-  { key: "at_scene", label: "At Scene", shortLabel: "Scene" },
-  { key: "en_route_to_hospital", label: "In Transit", shortLabel: "Transit" },
-  { key: "at_hospital", label: "At Hospital", shortLabel: "Hosp" },
-  { key: "completed", label: "Completed", shortLabel: "Done" },
-];
-
-/**
- * Get the index of a stage (0-5), handling intermediate stages
- */
-function getStageIndex(stage: TransferStage): number {
-  // Map intermediate stages to their visual position
-  if (stage === "en_route_to_scene") {
-    return 1.5; // Between dispatched and at_scene
-  }
-  const index = STAGES.findIndex((s) => s.key === stage);
-  return index >= 0 ? index : 0;
 }
 
 /**
@@ -37,7 +14,7 @@ export function TransferProgressBar({
   stage,
   isCompleted,
 }: TransferProgressBarProps) {
-  const currentIndex = getStageIndex(stage);
+  const currentIndex = getProgressIndex(stage);
 
   return (
     <div className="w-full">
@@ -50,12 +27,12 @@ export function TransferProgressBar({
         <div
           className="absolute left-0 h-0.5 bg-green-500 top-1/2 -translate-y-1/2 transition-all duration-300"
           style={{
-            width: `${(currentIndex / (STAGES.length - 1)) * 100}%`,
+            width: `${(currentIndex / (PROGRESS_STAGES.length - 1)) * 100}%`,
           }}
         />
 
         {/* Stage dots */}
-        {STAGES.map((stageInfo, index) => {
+        {PROGRESS_STAGES.map((stageInfo, index) => {
           const isPast = index < currentIndex;
           const isCurrent = Math.floor(currentIndex) === index;
           const isInTransit = stage === "en_route_to_scene" && index === 1; // Show animation on dispatched dot when en route to scene
@@ -88,7 +65,7 @@ export function TransferProgressBar({
 
       {/* Stage labels (abbreviated) */}
       <div className="flex items-center justify-between mt-1">
-        {STAGES.map((stageInfo, index) => {
+        {PROGRESS_STAGES.map((stageInfo, index) => {
           const isPast = index < currentIndex;
           const isCurrent = Math.floor(currentIndex) === index;
 

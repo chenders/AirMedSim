@@ -161,37 +161,14 @@ docker compose exec backend alembic upgrade head
 - WCAG 2.1 AA compliance, colorblind-friendly palettes (ColorBrewer)
 
 **UI Components** (in `web/frontend/src/components/`):
-- **AmbulanceFilter.tsx**: Collapsible filter panel to show/hide ambulance types by category
-  - Types: Air (🚁), CCT (🚑), ALS (🚑), BLS (🚐)
-  - Show All / Hide All bulk toggle buttons
-  - Props: `visibleTypes: Set<AmbulanceType>`, `onToggle: (type) => void`
-  - Tests: `AmbulanceFilter.test.tsx`
-- **MapLegend.tsx**: Collapsible legend showing map symbology
-  - Ambulance Status Colors: Idle (light blue), En Route (yellow), At Scene (green), Transporting (red), At Hospital (purple), Returning (gray)
-  - Vehicle Types: Air/CCT+ALS/BLS with icons and descriptions
-  - Hospital Markers: Acute Care (red), Critical Access (blue), Veterans (green), Other (purple)
-  - Tests: `MapLegend.test.tsx`
-- **MetricsDashboard.tsx**: Compact metrics display with inline KPI cards and mini sparklines
-  - 4 metrics: Active Transfers, Completed, Avg Wait Time, Avg Transport Time
-  - Mini sparkline charts for wait/transport time series
-  - Tests: `MetricsDashboard.test.tsx`
-- **TransfersPanel.tsx**: Transfer-centric view grouped by lifecycle stage
-  - Active transfers with progress bars, route info, timing details
-  - Completed transfers in collapsible section (compact view)
-  - Limits: 50 active, 20 completed shown
-  - Tests: `TransfersPanel.test.tsx`
-- **TransferCard.tsx**: Individual transfer card with full and compact views
-  - Full view: progress bar, priority badge, route, timing info
-  - Compact view: checkmark, ID, route, total time
-  - Tests: `TransferCard.test.tsx`
-- **TransferProgressBar.tsx**: Visual progress indicator for transfer lifecycle stages
-  - Stages: Requested → Dispatched → At Scene → In Transit → At Hospital → Completed
-- **PlaybackControls.tsx**: Compact simulation playback controls with timeline scrubber
-- **SimulationViewer.tsx**: Main simulation view integrating map, filters, legend, and playback
-- **SimulationPage.tsx**: URL-routable page for loading saved simulations by ID
-  - Enables shareable URLs like `/simulation/123`
-  - Fetches simulation data via `GET /api/simulation/{run_id}`
-  - Tests: `SimulationPage.test.tsx`
+Key components for simulation playback and visualization. See component JSDoc and test files for detailed props and behavior.
+- **SimulationViewer.tsx**: Main view integrating map, filters, legend, playback. Has Normal/Yakety mode.
+- **MetricsDashboard.tsx**: 4 KPI cards with sparklines (uses `transport_time` for transport metric)
+- **TransfersPanel.tsx**: Transfer list with progress bars, supports `highlightActive` for animations
+- **AnimatedAmbulance.tsx**: Animated markers with 911 badge for dual-use vehicles
+- **MapLegend.tsx**: Collapsible legend with status colors, vehicle types, hospital markers
+- **PlaybackControls.tsx**: Timeline scrubber with speed control
+- **SimulationPage.tsx**: URL-routable page (`/simulation/:id`) for shareable simulations
 
 ## Frontend Routing
 
@@ -286,45 +263,6 @@ docker compose exec backend alembic upgrade head
 6. Review comparison table and charts
 7. Export comparison PDF for stakeholder review
 
-## Implementation Phases
-
-**Phase 1 (weeks 1-4)**: SimPy setup, basic Poisson arrivals, closest-available dispatch, straight-line distances. One complete transfer cycle end-to-end.
-
-**Phase 2 (weeks 5-8)**: Priority queues, resource constraints, OSRM routing, dynamic bed availability. Validate against queue theory patterns.
-
-**Phase 3 (weeks 9-12)**: Weather APIs (NOAA), vehicle tracking, multiple ambulance types (BLS/ALS/CCT/air), crew scheduling. Compare to historical data (paired t-tests, K-S tests).
-
-**Phase 4 (weeks 13-16)**: Validation - stakeholder review, unit tests, extreme conditions, sensitivity analysis (vary arrival rate ±20%, ambulance speed 35-55 mph).
-
-**Phase 5 (weeks 17-20)**: Policy optimization - test dispatch algorithms, bed reservation strategies, vehicle positioning. Designed experiments with confidence intervals.
-
-## Validation
-
-**Conceptual**: Walk through model logic with emergency physicians, EMS coordinators, nurses, dispatchers. Document all assumptions (vehicle speeds, decision delays, etc.).
-
-**Data**: Check completeness/accuracy/consistency. Fit distributions to empirical data (chi-square for Poisson, log-normal for service times). Cross-check sources (CMS vs facility reports).
-
-**Operational**: Face validity (reasonable times?), trace validation (correct state changes?), historical validation (compare to actual outcomes with K-S tests).
-
-**Sensitivity**: Vary parameters ±20%, test ranges (speed 35-55 mph, dispatch 5-20 min). Create tornado diagrams. If small changes flip optimal policy, collect more data.
-
-## Historical Data Requirements
-
-**Timestamps**: Call received, dispatch, departure, arrival at scene, departure from scene, arrival at destination, completion, return to service. Enables all KPI calculations.
-
-**Geographic**: Origin/destination lat/long, base locations, actual routes (GPS breadcrumbs if available), distance traveled.
-
-**Patient**: Chief complaint, acuity (critical/urgent/stable), age category, transport vs treat-and-release, destination type, outcomes (mortality, complications, LOS).
-
-**Sample Size**: Minimum 6-12 months (preferably 2-3 years) to capture seasonality. At least 10,000+ incidents for distribution fitting. If limited data, use Delphi method for expert estimates.
-
-## Strategy
-
-**Stakeholder Engagement**: Work with emergency physicians, EMS coordinators, nurses, dispatchers. Understand clinical/operational reality vs policy.
-
-**Start Small**: Begin with single high-volume corridor (1 trauma center + 5 referring hospitals). Validate thoroughly, demonstrate value, then expand.
-
-**Value Proposition**: Test policies before implementation, quantify improvements with confidence intervals. ~$50k dev cost vs commercial platforms requiring multi-year contracts.
 
 ## Development Standards
 

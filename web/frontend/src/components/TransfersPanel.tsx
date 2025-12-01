@@ -1,49 +1,13 @@
-import { useMemo, useState } from "react";
-import type { SimulationEvent, TransferState, TransferStage } from "../types";
+import { useMemo, useState, useEffect } from "react";
+import type { SimulationEvent, TransferState } from "../types";
 import { TransferCard } from "./TransferCard";
+import { STAGE_ORDER, eventTypeToStage } from "../constants/transfers";
 
 interface TransfersPanelProps {
   events: SimulationEvent[];
   currentTime: number;
-}
-
-/**
- * Stage order for progression comparison (transfers only advance, never go backwards)
- */
-const STAGE_ORDER: TransferStage[] = [
-  "requested",
-  "dispatched",
-  "en_route_to_scene",
-  "at_scene",
-  "en_route_to_hospital",
-  "at_hospital",
-  "completed",
-];
-
-/**
- * Map event types to transfer stages
- */
-function eventTypeToStage(
-  eventType: SimulationEvent["event_type"],
-): TransferStage | null {
-  switch (eventType) {
-    case "transfer_requested":
-      return "requested";
-    case "ambulance_dispatched":
-      return "dispatched";
-    case "ambulance_arrived_at_scene":
-      return "at_scene";
-    case "patient_loaded":
-      return "at_scene"; // Still at scene
-    case "ambulance_departed_scene":
-      return "en_route_to_hospital";
-    case "ambulance_arrived_at_hospital":
-      return "at_hospital";
-    case "transfer_completed":
-      return "completed";
-    default:
-      return null; // Ignore ambulance_returning, ambulance_returned, etc.
-  }
+  /** When true, triggers attention animation on header and first transfer */
+  highlightActive?: boolean;
 }
 
 /**
@@ -134,8 +98,23 @@ function buildTransferStates(
  * TransfersPanel displays transfers grouped by lifecycle stage
  * Shows active transfers at top, completed transfers in collapsible section
  */
-export function TransfersPanel({ events, currentTime }: TransfersPanelProps) {
+export function TransfersPanel({
+  events,
+  currentTime,
+  highlightActive = false,
+}: TransfersPanelProps) {
   const [showCompleted, setShowCompleted] = useState(false);
+  const [showAttentionAnimation, setShowAttentionAnimation] = useState(false);
+
+  // Trigger attention animation when highlightActive becomes true
+  useEffect(() => {
+    if (highlightActive) {
+      setShowAttentionAnimation(true);
+      // Clear animation after it completes (header: 2s, shimmer: 1.8s)
+      const timer = setTimeout(() => setShowAttentionAnimation(false), 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [highlightActive]);
 
   // Build transfer states from events (memoized for performance)
   const transferStates = useMemo(
@@ -182,7 +161,11 @@ export function TransfersPanel({ events, currentTime }: TransfersPanelProps) {
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-gray-100">Transfers</h3>
+        <h3
+          className={`text-sm font-semibold text-gray-100 ${showAttentionAnimation ? "animate-header-attention" : ""}`}
+        >
+          Transfers
+        </h3>
         <div className="flex items-center gap-2 text-xs">
           <span className="text-yellow-400">{activeCount} active</span>
           <span className="text-gray-500">|</span>
@@ -203,12 +186,13 @@ export function TransfersPanel({ events, currentTime }: TransfersPanelProps) {
         {/* Active transfers section */}
         {activeTransfers.length > 0 ? (
           <div className="space-y-2">
-            {activeTransfers.map((transfer) => (
-              <TransferCard
+            {activeTransfers.map((transfer, index) => (
+              <div
                 key={transfer.transferId}
-                transfer={transfer}
-                currentTime={currentTime}
-              />
+                className={`rounded ${index === 0 && showAttentionAnimation ? "animate-shimmer-border" : ""}`}
+              >
+                <TransferCard transfer={transfer} currentTime={currentTime} />
+              </div>
             ))}
           </div>
         ) : (

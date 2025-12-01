@@ -10,16 +10,42 @@ export type AmbulanceType =
 interface AmbulanceFilterProps {
   visibleTypes: Set<AmbulanceType>;
   onToggle: (type: AmbulanceType) => void;
+  /** Whether the filter starts expanded. Defaults to true. */
+  defaultExpanded?: boolean;
 }
 
-const AMBULANCE_TYPES: { type: AmbulanceType; label: string; icon: string }[] =
-  [
-    { type: "air", label: "Helicopter", icon: "🚁" },
-    { type: "air_fixed_wing", label: "Fixed Wing", icon: "✈️" },
-    { type: "ground_cct", label: "CCT", icon: "🚑" },
-    { type: "ground_als", label: "ALS", icon: "🚑" },
-    { type: "ground_bls", label: "BLS", icon: "🚐" },
-  ];
+const AMBULANCE_TYPES: {
+  type: AmbulanceType;
+  label: string;
+  icon: string;
+  description: string;
+}[] = [
+  { type: "air", label: "Helicopter", icon: "🚁", description: "Rotor-wing" },
+  {
+    type: "air_fixed_wing",
+    label: "Fixed Wing",
+    icon: "✈️",
+    description: "Airplane",
+  },
+  {
+    type: "ground_cct",
+    label: "CCT",
+    icon: "🚑",
+    description: "Critical Care Transport",
+  },
+  {
+    type: "ground_als",
+    label: "ALS",
+    icon: "🚑",
+    description: "Advanced Life Support",
+  },
+  {
+    type: "ground_bls",
+    label: "BLS",
+    icon: "🚐",
+    description: "Basic Life Support",
+  },
+];
 
 /**
  * AmbulanceFilter allows users to show/hide different ambulance types on the map
@@ -27,8 +53,9 @@ const AMBULANCE_TYPES: { type: AmbulanceType; label: string; icon: string }[] =
 export function AmbulanceFilter({
   visibleTypes,
   onToggle,
+  defaultExpanded = true,
 }: AmbulanceFilterProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   return (
     <div className="bg-gray-700/50 rounded-lg p-3 border border-gray-600">
@@ -42,7 +69,7 @@ export function AmbulanceFilter({
 
       {isExpanded && (
         <div className="mt-3 space-y-2">
-          {AMBULANCE_TYPES.map(({ type, label, icon }) => (
+          {AMBULANCE_TYPES.map(({ type, label, icon, description }) => (
             <label
               key={type}
               className="flex items-center gap-2 cursor-pointer text-sm text-gray-300 hover:text-white"
@@ -54,7 +81,12 @@ export function AmbulanceFilter({
                 className="w-4 h-4 rounded border-gray-500 bg-gray-600 text-blue-500 focus:ring-blue-500 focus:ring-offset-gray-800"
               />
               <span>{icon}</span>
-              <span>{label}</span>
+              <span className="flex-1">
+                <span className="font-medium">{label}</span>
+                <span className="text-[10px] text-gray-400 ml-1">
+                  ({description})
+                </span>
+              </span>
             </label>
           ))}
           <div className="pt-2 border-t border-gray-600 flex gap-2">

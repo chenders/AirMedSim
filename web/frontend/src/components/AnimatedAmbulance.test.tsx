@@ -178,4 +178,33 @@ describe("AnimatedAmbulance", () => {
       expect(vehicleDiv).toBeTruthy();
     });
   });
+
+  describe("Dual-Use Badge", () => {
+    it("should render 911 badge for dual-use ambulances", () => {
+      const state = createAmbulanceState({ service_type: "dual_use" });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const badge = screen.getByTestId("dual-use-badge");
+      expect(badge).toBeTruthy();
+      expect(badge.textContent).toBe("911");
+    });
+
+    it("should NOT render 911 badge for dedicated ambulances", () => {
+      const state = createAmbulanceState({ service_type: "dedicated" });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const badge = screen.queryByTestId("dual-use-badge");
+      expect(badge).toBeNull();
+    });
+
+    it("should NOT render 911 badge when service_type is undefined", () => {
+      const state = createAmbulanceState();
+      // Explicitly remove service_type
+      delete (state as Partial<AmbulanceState>).service_type;
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const badge = screen.queryByTestId("dual-use-badge");
+      expect(badge).toBeNull();
+    });
+  });
 });

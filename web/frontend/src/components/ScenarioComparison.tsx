@@ -25,6 +25,7 @@ import type {
   DispatchStrategy,
   AnalyticsKPIs,
 } from "../types";
+import { getChartColor } from "../constants/colors";
 
 interface ScenarioRun {
   id: string;
@@ -40,15 +41,6 @@ const DISPATCH_STRATEGIES: { value: DispatchStrategy; label: string }[] = [
   { value: "closest_available", label: "Closest Available" },
   { value: "priority_weighted", label: "Priority Weighted" },
   { value: "load_balancing", label: "Load Balancing" },
-];
-
-const COLORS = [
-  "#3b82f6", // blue
-  "#22c55e", // green
-  "#eab308", // yellow
-  "#ef4444", // red
-  "#8b5cf6", // purple
-  "#06b6d4", // cyan
 ];
 
 export function ScenarioComparison() {
@@ -196,7 +188,7 @@ export function ScenarioComparison() {
       avgTransportTime: run.kpis?.timing.avg_transport_time_hours || 0,
       netBenefit: run.kpis?.costs.net_benefit || 0,
       roi: run.kpis?.costs.roi_percent || 0,
-      color: COLORS[index % COLORS.length],
+      color: getChartColor(index),
     }));
   }, [completedRuns]);
 
@@ -350,7 +342,7 @@ export function ScenarioComparison() {
             >
               <div
                 className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                style={{ backgroundColor: getChartColor(index) }}
                 role="img"
                 aria-label={`Run ${index + 1} color indicator`}
               />
@@ -508,7 +500,7 @@ export function ScenarioComparison() {
                           <div
                             className="w-3 h-3 rounded-full"
                             style={{
-                              backgroundColor: COLORS[index % COLORS.length],
+                              backgroundColor: getChartColor(index),
                             }}
                             role="img"
                             aria-label={`${run.config_name} color indicator`}
@@ -630,8 +622,8 @@ export function ScenarioComparison() {
                       key={run.id}
                       name={`Run ${index + 1}`}
                       dataKey={`Run ${index + 1}`}
-                      stroke={COLORS[index % COLORS.length]}
-                      fill={COLORS[index % COLORS.length]}
+                      stroke={getChartColor(index)}
+                      fill={getChartColor(index)}
                       fillOpacity={0.2}
                     />
                   ))}
