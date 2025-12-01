@@ -1,51 +1,13 @@
 import { useMemo, useState, useEffect } from "react";
-import type { SimulationEvent, TransferState, TransferStage } from "../types";
+import type { SimulationEvent, TransferState } from "../types";
 import { TransferCard } from "./TransferCard";
+import { STAGE_ORDER, eventTypeToStage } from "../constants/transfers";
 
 interface TransfersPanelProps {
   events: SimulationEvent[];
   currentTime: number;
   /** When true, triggers attention animation on header and first transfer */
   highlightActive?: boolean;
-}
-
-/**
- * Stage order for progression comparison (transfers only advance, never go backwards)
- */
-const STAGE_ORDER: TransferStage[] = [
-  "requested",
-  "dispatched",
-  "en_route_to_scene",
-  "at_scene",
-  "en_route_to_hospital",
-  "at_hospital",
-  "completed",
-];
-
-/**
- * Map event types to transfer stages
- */
-function eventTypeToStage(
-  eventType: SimulationEvent["event_type"],
-): TransferStage | null {
-  switch (eventType) {
-    case "transfer_requested":
-      return "requested";
-    case "ambulance_dispatched":
-      return "dispatched";
-    case "ambulance_arrived_at_scene":
-      return "at_scene";
-    case "patient_loaded":
-      return "at_scene"; // Still at scene
-    case "ambulance_departed_scene":
-      return "en_route_to_hospital";
-    case "ambulance_arrived_at_hospital":
-      return "at_hospital";
-    case "transfer_completed":
-      return "completed";
-    default:
-      return null; // Ignore ambulance_returning, ambulance_returned, etc.
-  }
 }
 
 /**

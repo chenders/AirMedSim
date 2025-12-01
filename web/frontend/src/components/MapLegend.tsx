@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { STATUS_METADATA, HOSPITAL_METADATA } from "../constants/colors";
 
 /**
  * Mini SVG icons for the legend - simplified versions of the map icons
@@ -207,26 +208,7 @@ export function MapLegend({ defaultExpanded = true }: MapLegendProps) {
     }
   }, [showHighlight]);
 
-  const statusColors = [
-    { color: "#90CAF9", label: "Idle", description: "At base, available" },
-    {
-      color: "#FFD54F",
-      label: "En Route",
-      description: "Traveling to patient",
-    },
-    { color: "#81C784", label: "At Scene", description: "Loading patient" },
-    {
-      color: "#E57373",
-      label: "Transporting",
-      description: "Patient in vehicle",
-    },
-    {
-      color: "#BA68C8",
-      label: "At Hospital",
-      description: "Delivering patient",
-    },
-    { color: "#B0BEC5", label: "Returning", description: "Back to base" },
-  ];
+  const statusColors = STATUS_METADATA;
 
   // Vehicle types with SVG icon components
   const vehicleTypes = [
@@ -248,16 +230,7 @@ export function MapLegend({ defaultExpanded = true }: MapLegendProps) {
     { Icon: VanLegendIcon, label: "BLS", description: "Basic Life Support" },
   ];
 
-  const hospitalColors = [
-    { color: "#ef4444", label: "Acute Care", description: "Major hospitals" },
-    {
-      color: "#3b82f6",
-      label: "Critical Access",
-      description: "Rural hospitals",
-    },
-    { color: "#10b981", label: "Veterans", description: "VA facilities" },
-    { color: "#8b5cf6", label: "Other", description: "Specialty facilities" },
-  ];
+  const hospitalColors = HOSPITAL_METADATA;
 
   return (
     <div className="relative">

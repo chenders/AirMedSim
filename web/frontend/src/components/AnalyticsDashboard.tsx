@@ -13,25 +13,11 @@ import {
 } from "recharts";
 import { apiClient } from "../services/api";
 import type { AnalyticsKPIs, AnalyticsSummaryRun } from "../types";
+import { COLORS, PRIORITY_COLORS } from "../constants/colors";
 
 interface AnalyticsDashboardProps {
   runId?: number;
 }
-
-const COLORS = {
-  primary: "#3b82f6",
-  success: "#22c55e",
-  warning: "#eab308",
-  danger: "#ef4444",
-  info: "#06b6d4",
-  purple: "#8b5cf6",
-};
-
-const PRIORITY_COLORS = {
-  critical: "#ef4444",
-  urgent: "#eab308",
-  stable: "#22c55e",
-};
 
 /**
  * Comprehensive analytics dashboard with KPIs, cost analysis, and comparisons

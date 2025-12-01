@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { OverlayView } from "@react-google-maps/api";
 import type { AmbulanceState } from "../types";
 import { useSmoothedPosition } from "../hooks/useSmoothedPosition";
+import { getStatusColor } from "../constants/colors";
 
 /**
  * Calculate heading (bearing) between two positions in degrees
@@ -252,27 +253,6 @@ const VanIcon = ({ color }: { color: string }) => (
  * - ID shown on hover only
  */
 export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
-  // Get color based on status
-  const getStatusColor = (status: AmbulanceState["status"]): string => {
-    switch (status) {
-      case "idle":
-        return "#64B5F6"; // Blue - at base
-      case "dispatched":
-      case "en_route_to_scene":
-        return "#FFC107"; // Amber - en route to scene
-      case "at_scene":
-        return "#4CAF50"; // Green - at scene
-      case "en_route_to_hospital":
-        return "#F44336"; // Red - transporting patient
-      case "at_hospital":
-        return "#9C27B0"; // Purple - at hospital
-      case "returning":
-        return "#78909C"; // Gray - returning to base
-      default:
-        return "#64B5F6";
-    }
-  };
-
   // Get the appropriate icon - always show vehicle-specific icons
   const renderIcon = () => {
     const color = getStatusColor(ambulanceState.status);
