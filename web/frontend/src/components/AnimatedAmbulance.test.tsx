@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { AnimatedAmbulance } from "./AnimatedAmbulance";
+import type { AmbulanceState } from "../types";
 import { createAmbulanceState } from "../test/factories";
 
 // Mock the Google Maps API
