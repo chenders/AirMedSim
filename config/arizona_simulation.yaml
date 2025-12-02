@@ -1,7 +1,7 @@
 # Arizona Urban Simulation Configuration
 # Phoenix metropolitan area healthcare network
 # - 10 hospitals (2 Level 1 trauma, 3 Level 2 trauma, 5 community)
-# - 8 ambulances (7 ground + 1 air)
+# - 20 ambulances (17 ground + 3 air) - scaled for 12 arrivals/hr
 # - 5 transfer origin locations (urgent care centers)
 
 features:
@@ -32,11 +32,12 @@ demand:
 resources:
   ambulances:
     # ============================================================================
-    # PHOENIX METRO GROUND AMBULANCES (7 units)
+    # PHOENIX METRO GROUND AMBULANCES (17 units)
     # Mix of ALS, CCT, and BLS for comprehensive urban coverage
+    # Scaled to handle 12 arrivals/hr (~2000 transfers in 168 hours)
     # ============================================================================
 
-    # Advanced Life Support units - primary responders
+    # Advanced Life Support units - primary responders (7 units)
     - id: PHX-ALS-001
       transport_mode: GROUND_ALS
       base_lat: 33.4484
@@ -58,8 +59,36 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Chandler Fire EMS
+    - id: PHX-ALS-004
+      transport_mode: GROUND_ALS
+      base_lat: 33.4152
+      base_lon: -111.7893
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Mesa Fire EMS
+    - id: PHX-ALS-005
+      transport_mode: GROUND_ALS
+      base_lat: 33.4255
+      base_lon: -111.9400
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Tempe Fire EMS
+    - id: PHX-ALS-006
+      transport_mode: GROUND_ALS
+      base_lat: 33.5326
+      base_lon: -112.3615
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Glendale Fire EMS
+    - id: PHX-ALS-007
+      transport_mode: GROUND_ALS
+      base_lat: 33.4942
+      base_lon: -111.9261
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Scottsdale Fire EMS
 
-    # Critical Care Transport units - for high-acuity transfers
+    # Critical Care Transport units - for high-acuity transfers (5 units)
     - id: PHX-CCT-001
       transport_mode: GROUND_CCT
       base_lat: 33.4152
@@ -74,8 +103,29 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: Banner Health Transport
+    - id: PHX-CCT-003
+      transport_mode: GROUND_CCT
+      base_lat: 33.4947
+      base_lon: -112.0958
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: St Joseph's Medical Transport
+    - id: PHX-CCT-004
+      transport_mode: GROUND_CCT
+      base_lat: 33.3106
+      base_lon: -111.7158
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Gateway Transport
+    - id: PHX-CCT-005
+      transport_mode: GROUND_CCT
+      base_lat: 33.6119
+      base_lon: -112.1133
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Thunderbird Transport
 
-    # Basic Life Support units - stable patient transfers
+    # Basic Life Support units - stable patient transfers (5 units)
     - id: PHX-BLS-001
       transport_mode: GROUND_BLS
       base_lat: 33.6119
@@ -90,9 +140,30 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: AMR Phoenix
+    - id: PHX-BLS-003
+      transport_mode: GROUND_BLS
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR Phoenix Central
+    - id: PHX-BLS-004
+      transport_mode: GROUND_BLS
+      base_lat: 33.3062
+      base_lon: -111.8413
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR East Valley
+    - id: PHX-BLS-005
+      transport_mode: GROUND_BLS
+      base_lat: 33.5387
+      base_lon: -112.1859
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR North Phoenix
 
     # ============================================================================
-    # PHOENIX METRO AIR AMBULANCE (1 unit)
+    # PHOENIX METRO AIR AMBULANCES (3 units)
     # For longer distances and critical time-sensitive transfers
     # ============================================================================
     - id: PHX-AIR-001
@@ -103,6 +174,22 @@ resources:
       max_range_miles: 200.0
       service_type: dedicated
       operator: PHI Air Medical
+    - id: PHX-AIR-002
+      transport_mode: AIR
+      base_lat: 33.4942
+      base_lon: -111.9261
+      speed_mph: 150.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: Guardian Air Transport
+    - id: PHX-AIR-003
+      transport_mode: AIR
+      base_lat: 33.6119
+      base_lon: -112.1133
+      speed_mph: 150.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: Banner AirMed
 
   hospitals:
     # ============================================================================
