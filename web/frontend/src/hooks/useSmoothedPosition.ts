@@ -229,10 +229,11 @@ export function useSmoothedPosition(
     };
   }, [animate]);
 
-  // If position teleported, return target values directly
-  if (positionJumped) {
+  // If position teleported or rotation needs to snap, return target values directly
+  // This ensures immediate visual response before the useEffect can run
+  if (positionJumped || needsSnapRef.current.rotation) {
     return {
-      position: targetPosition,
+      position: positionJumped ? targetPosition : smoothedState.position,
       rotation: targetRotation,
     };
   }
