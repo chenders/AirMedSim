@@ -12,6 +12,23 @@ import type { Hospital, AnalyticsSummaryRun } from "./types";
 
 type TabView = "map" | "analytics" | "scenarios";
 
+/**
+ * Formats a config_name into a readable place name
+ * e.g., "montana_simulation" → "Montana", "tuba_city_simulation" → "Tuba City"
+ */
+function formatPlaceName(configName: string): string {
+  // Remove common suffixes
+  const baseName = configName
+    .replace(/_simulation$/, "")
+    .replace(/_config$/, "");
+
+  // Convert underscores to spaces and capitalize each word
+  return baseName
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -220,8 +237,9 @@ function App() {
                         <option value="">Select a run...</option>
                         {availableRuns.map((run) => (
                           <option key={run.run_id} value={run.run_id}>
-                            #{run.run_id} - {run.dispatch_strategy} (
-                            {run.completed}/{run.total_requests})
+                            {formatPlaceName(run.config_name)} #{run.run_id} -{" "}
+                            {run.dispatch_strategy} ({run.completed}/
+                            {run.total_requests})
                           </option>
                         ))}
                       </select>
