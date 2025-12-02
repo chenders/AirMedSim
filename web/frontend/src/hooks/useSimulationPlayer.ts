@@ -39,7 +39,7 @@ export function useSimulationPlayer(
 ): UseSimulationPlayerReturn {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [speed, setSpeedState] = useState(30); // Default to 30 min/s
+  const [speed, setSpeedState] = useState(10); // Default to 10 min/s
   const [ambulances, setAmbulances] = useState<Map<string, AmbulanceState>>(
     new Map(),
   );
@@ -555,41 +555,60 @@ export function useSimulationPlayer(
     [ambulanceConfig],
   );
 
-  // Animation loop
-  const animate = useCallback(() => {
-    const now = Date.now();
-    const delta = (now - lastUpdateRef.current) / 1000; // seconds
-    const simTimeDelta = delta * speed * SIM_HOURS_PER_REAL_SECOND; // scaled by playback speed with time compression
+  // Animation loop - use refs to avoid recreating the loop when dependencies change
+  const speedRef = useRef(speed);
+  const updateAmbulancePositionsRef = useRef(updateAmbulancePositions);
+  const calculateMetricsRef = useRef(calculateMetrics);
 
-    setCurrentTime((prevTime) => {
-      const newTime = prevTime + simTimeDelta;
+  // Keep refs in sync
+  speedRef.current = speed;
+  updateAmbulancePositionsRef.current = updateAmbulancePositions;
+  calculateMetricsRef.current = calculateMetrics;
 
-      // Stop at end
-      if (newTime >= totalDurationRef.current) {
-        setIsPlaying(false);
-        return totalDurationRef.current;
-      }
+  // Throttle state updates to ~30fps to avoid "maximum update depth" warning
+  const MIN_STATE_UPDATE_INTERVAL = 33; // ms (~30fps)
+  const lastStateUpdateRef = useRef<number>(0);
+  const currentTimeRef = useRef<number>(0);
 
-      // Update ambulance positions
-      updateAmbulancePositions(newTime);
-
-      // Update metrics
-      const newMetrics = calculateMetrics(newTime);
-      setMetrics(newMetrics);
-
-      return newTime;
-    });
-
-    lastUpdateRef.current = now;
-  }, [speed, updateAmbulancePositions, calculateMetrics]);
-
-  // Start/stop animation loop
+  // Start/stop animation loop - only depends on isPlaying
+  // currentTimeRef is synced in play/seek/reset before isPlaying becomes true
   useEffect(() => {
     if (isPlaying) {
       lastUpdateRef.current = Date.now();
+      lastStateUpdateRef.current = Date.now();
 
       const loop = () => {
-        animate();
+        const now = Date.now();
+        const delta = (now - lastUpdateRef.current) / 1000; // seconds
+        const simTimeDelta =
+          delta * speedRef.current * SIM_HOURS_PER_REAL_SECOND; // scaled by playback speed
+
+        lastUpdateRef.current = now;
+
+        // Update internal time ref (always, for accurate simulation)
+        currentTimeRef.current += simTimeDelta;
+
+        // Check if we've reached the end
+        if (currentTimeRef.current >= totalDurationRef.current) {
+          currentTimeRef.current = totalDurationRef.current;
+          setCurrentTime(totalDurationRef.current);
+          setIsPlaying(false);
+          return; // Stop the loop
+        }
+
+        // Throttle React state updates to reduce re-renders
+        const timeSinceStateUpdate = now - lastStateUpdateRef.current;
+        if (timeSinceStateUpdate >= MIN_STATE_UPDATE_INTERVAL) {
+          lastStateUpdateRef.current = now;
+
+          // Batch all state updates together
+          const newTime = currentTimeRef.current;
+          setCurrentTime(newTime);
+          updateAmbulancePositionsRef.current(newTime);
+          const newMetrics = calculateMetricsRef.current(newTime);
+          setMetrics(newMetrics);
+        }
+
         animationFrameRef.current = requestAnimationFrame(loop);
       };
 
@@ -601,12 +620,15 @@ export function useSimulationPlayer(
         }
       };
     }
-  }, [isPlaying, animate]);
+  }, [isPlaying]);
 
   // Control functions
   const play = useCallback(() => {
     if (currentTime >= totalDurationRef.current) {
       setCurrentTime(0);
+      currentTimeRef.current = 0; // Keep ref in sync
+    } else {
+      currentTimeRef.current = currentTime; // Sync ref with current state
     }
     setIsPlaying(true);
   }, [currentTime]);
@@ -618,6 +640,7 @@ export function useSimulationPlayer(
   const reset = useCallback(() => {
     setIsPlaying(false);
     setCurrentTime(0);
+    currentTimeRef.current = 0; // Keep ref in sync for next play
     updateAmbulancePositions(0);
     setMetrics(calculateMetrics(0));
   }, [updateAmbulancePositions, calculateMetrics]);
@@ -630,6 +653,7 @@ export function useSimulationPlayer(
     (time: number) => {
       const clampedTime = Math.max(0, Math.min(time, totalDurationRef.current));
       setCurrentTime(clampedTime);
+      currentTimeRef.current = clampedTime; // Keep ref in sync for next play
       updateAmbulancePositions(clampedTime);
       setMetrics(calculateMetrics(clampedTime));
     },
