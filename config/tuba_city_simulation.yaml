@@ -1,0 +1,273 @@
+# Tuba City, Arizona Simulation Configuration
+# Navajo Nation rural healthcare network
+# Characterized by:
+# - Vast distances between facilities
+# - Limited ground infrastructure
+# - Heavy reliance on air transport
+# - Indian Health Service (IHS) facilities
+
+features:
+  weather_enabled: true
+  osrm_enabled: true
+  traffic_enabled: false  # Minimal traffic in rural areas
+  crew_scheduling_enabled: true
+
+simulation:
+  duration_hours: 168
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  arrival_rate_per_hour: 2.5  # Lower volume, rural population
+  priority_distribution:
+    CRITICAL: 0.25  # Higher critical due to delayed access
+    URGENT: 0.45
+    STABLE: 0.30
+  condition_distribution:
+    sepsis: 0.10
+    trauma: 0.30   # Higher trauma (rural accidents, long response times)
+    stroke: 0.08
+    cardiac: 0.20  # Cardiac events common
+    general: 0.32
+
+resources:
+  ambulances:
+    # ============================================================================
+    # AIR AMBULANCES (3 units) - Critical for vast distances
+    # Primary mode of transport for critical patients
+    # ============================================================================
+    - id: NATIVE-AIR-001
+      transport_mode: AIR
+      base_lat: 36.1348
+      base_lon: -111.2461
+      speed_mph: 140.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: Native Air Ambulance
+    - id: NATIVE-AIR-002
+      transport_mode: AIR
+      base_lat: 35.1983
+      base_lon: -111.6513
+      speed_mph: 140.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: Native Air Ambulance - Flagstaff
+    - id: GUARDIAN-AIR-001
+      transport_mode: AIR_FIXED_WING
+      base_lat: 36.1348
+      base_lon: -111.2461
+      speed_mph: 280.0
+      max_range_miles: 500.0
+      service_type: dedicated
+      operator: Guardian Air Transport
+
+    # ============================================================================
+    # GROUND AMBULANCES (5 units) - Cover IHS facilities
+    # Dual-use with lower availability due to vast coverage areas
+    # ============================================================================
+    - id: TUBA-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 36.1348
+      base_lon: -111.2461
+      speed_mph: 45.0
+      service_type: dual_use
+      availability_factor: 0.25
+      operator: Tuba City Regional Health Care
+    - id: KAYENTA-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 36.7272
+      base_lon: -110.2546
+      speed_mph: 45.0
+      service_type: dual_use
+      availability_factor: 0.30
+      operator: Kayenta Health Center
+    - id: CHINLE-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 36.1544
+      base_lon: -109.5528
+      speed_mph: 45.0
+      service_type: dual_use
+      availability_factor: 0.30
+      operator: Chinle Comprehensive Health Care
+    - id: PAGE-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 36.9147
+      base_lon: -111.4558
+      speed_mph: 50.0
+      service_type: dual_use
+      availability_factor: 0.35
+      operator: Page Hospital EMS
+    - id: FLAG-CCT-001
+      transport_mode: GROUND_CCT
+      base_lat: 35.1983
+      base_lon: -111.6513
+      speed_mph: 55.0
+      service_type: dedicated
+      operator: Flagstaff Medical Center CCT
+
+  hospitals:
+    # ============================================================================
+    # REGIONAL REFERRAL CENTERS (2)
+    # Primary destinations for critical transfers
+    # ============================================================================
+    - id: AZ-FLAG-001
+      name: FLAGSTAFF MEDICAL CENTER
+      lat: 35.1983
+      lon: -111.6513
+      total_beds: 267
+      available_beds: 53
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Flagstaff
+    - id: AZ-PHX-001
+      name: BANNER UNIVERSITY MEDICAL CENTER PHOENIX
+      lat: 33.4484
+      lon: -112.0740
+      total_beds: 600
+      available_beds: 120
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+
+    # ============================================================================
+    # INDIAN HEALTH SERVICE HOSPITALS (3)
+    # Local facilities with limited specialty care
+    # ============================================================================
+    - id: IHS-TUBA-001
+      name: TUBA CITY REGIONAL HEALTH CARE
+      lat: 36.1348
+      lon: -111.2461
+      total_beds: 73
+      available_beds: 15
+      trauma_level: null
+      type: IHS Hospital
+      has_emergency: true
+      city: Tuba City
+    - id: IHS-CHINLE-001
+      name: CHINLE COMPREHENSIVE HEALTH CARE FACILITY
+      lat: 36.1544
+      lon: -109.5528
+      total_beds: 60
+      available_beds: 12
+      trauma_level: null
+      type: IHS Hospital
+      has_emergency: true
+      city: Chinle
+    - id: IHS-FORT-001
+      name: FORT DEFIANCE INDIAN HOSPITAL
+      lat: 35.7467
+      lon: -109.0642
+      total_beds: 52
+      available_beds: 10
+      trauma_level: null
+      type: IHS Hospital
+      has_emergency: true
+      city: Fort Defiance
+
+    # ============================================================================
+    # COMMUNITY HOSPITALS (2)
+    # ============================================================================
+    - id: AZ-PAGE-001
+      name: PAGE HOSPITAL
+      lat: 36.9147
+      lon: -111.4558
+      total_beds: 25
+      available_beds: 5
+      trauma_level: null
+      type: Critical Access Hospital
+      has_emergency: true
+      city: Page
+    - id: AZ-WINSLOW-001
+      name: WINSLOW INDIAN HEALTH CARE CENTER
+      lat: 35.0242
+      lon: -110.6974
+      total_beds: 20
+      available_beds: 4
+      trauma_level: null
+      type: IHS Hospital
+      has_emergency: true
+      city: Winslow
+
+transfer_origins:
+  # ============================================================================
+  # IHS HEALTH CENTERS AND CLINICS (7)
+  # Remote facilities requiring transfers for higher-level care
+  # ============================================================================
+  - id: IHS-KAYENTA-001
+    name: KAYENTA HEALTH CENTER
+    lat: 36.7272
+    lon: -110.2546
+    arrival_rate: 0.4
+  - id: IHS-INSCRIPTION-001
+    name: INSCRIPTION HOUSE HEALTH CENTER
+    lat: 36.7825
+    lon: -110.8764
+    arrival_rate: 0.2
+  - id: IHS-DENNEHOTSO-001
+    name: DENNEHOTSO HEALTH CENTER
+    lat: 36.6411
+    lon: -109.6369
+    arrival_rate: 0.2
+  - id: IHS-TONALEA-001
+    name: TONALEA HEALTH CENTER
+    lat: 36.4328
+    lon: -110.8547
+    arrival_rate: 0.2
+  - id: IHS-TEECNOSPOS-001
+    name: TEEC NOS POS HEALTH CENTER
+    lat: 36.9083
+    lon: -109.1011
+    arrival_rate: 0.15
+  - id: IHS-SHONTO-001
+    name: SHONTO HEALTH CENTER
+    lat: 36.5911
+    lon: -110.6528
+    arrival_rate: 0.2
+  - id: IHS-LEUPP-001
+    name: LEUPP HEALTH CENTER
+    lat: 35.2897
+    lon: -110.9831
+    arrival_rate: 0.15
+
+operations:
+  scene_time_mean: 18.0   # Longer due to limited resources
+  scene_time_std: 4.0
+  handoff_time_mean: 15.0 # Longer handoff at smaller facilities
+  handoff_time_std: 3.0
+  dispatch_time_mean: 8.0 # Longer dispatch coordination
+  dispatch_time_std: 2.0
+
+# Air ambulance operational timing (in minutes)
+air_operations:
+  # Helicopter timing
+  helicopter_startup_mean: 3.0   # Slightly longer in remote areas
+  helicopter_startup_std: 0.75
+  helicopter_takeoff_mean: 2.0
+  helicopter_takeoff_std: 0.5
+  helicopter_landing_mean: 2.5   # Landing zone prep may be needed
+  helicopter_landing_std: 0.75
+  helicopter_shutdown_mean: 2.0
+  helicopter_shutdown_std: 0.5
+  helicopter_cruise_altitude_agl: 1500.0
+
+  # Fixed-wing timing - uses runway at Tuba City airport
+  fixed_wing_startup_mean: 8.0
+  fixed_wing_startup_std: 2.0
+  fixed_wing_takeoff_mean: 5.0
+  fixed_wing_takeoff_std: 1.5
+  fixed_wing_landing_mean: 7.0
+  fixed_wing_landing_std: 2.0
+  fixed_wing_shutdown_mean: 5.0
+  fixed_wing_shutdown_std: 1.5
+  fixed_wing_cruise_altitude_agl: 10000.0  # Higher altitude for mountainous terrain
+
+routing:
+  method: osrm
+  osrm_host: "http://osrm-arizona:5000"
+  distance_multiplier: 1.5  # Poor road conditions, unpaved sections
+
+dispatch:
+  strategy: priority_weighted  # Prioritize by patient acuity
