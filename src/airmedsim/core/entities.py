@@ -7,8 +7,11 @@ patients, hospitals, ambulances, and transfer requests.
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 import uuid
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 class Priority(Enum):
@@ -141,6 +144,69 @@ class ServiceType(Enum):
     DUAL_USE = "dual_use"  # Also handles 911 calls (limited availability)
 
 
+class ShiftPattern(Enum):
+    """Crew shift patterns for EMS workforce scheduling."""
+
+    SHIFT_24 = "24_hour"  # 24-hour shifts (e.g., 24 on / 48 off) - common in rural/fire
+    SHIFT_12 = "12_hour"  # 12-hour shifts (day/night) - common in urban high-volume
+    SHIFT_48_96 = "48_96"  # 48 hours on / 96 hours off - popular in fire-based EMS
+    CONTINUOUS = "continuous"  # 24/7 coverage assumed (no shift modeling)
+
+
+@dataclass
+class CrewSchedule:
+    """
+    Crew scheduling parameters for workforce modeling.
+
+    Models real-world EMS staffing constraints:
+    - Shift patterns (24-hour, 12-hour, etc.)
+    - Crew requirements per unit
+    - Staffing levels accounting for sick days, training, vacation
+    """
+
+    shift_pattern: ShiftPattern = ShiftPattern.CONTINUOUS
+    shift_start_hour: int = 8  # Hour of day shift starts (0-23)
+    crews_assigned: int = 3  # Number of crews assigned to this unit (for rotation)
+    min_crew_size: int = 2  # Minimum crew required to operate (driver + medic)
+    staffing_factor: float = 0.90  # Account for sick days, training, vacation (0.0-1.0)
+    shift_change_minutes: int = 30  # Duration of shift change (reduced availability)
+
+    def is_crew_available(
+        self, simulation_time_minutes: float, rng: "np.random.Generator"  # type: ignore[name-defined]
+    ) -> bool:
+        """
+        Check if crew is available at the given simulation time.
+
+        Args:
+            simulation_time_minutes: Current simulation time in minutes
+            rng: Random number generator for probabilistic checks
+
+        Returns:
+            True if crew is available, False otherwise
+        """
+        # Continuous coverage means always available
+        if self.shift_pattern == ShiftPattern.CONTINUOUS:
+            return True
+
+        # Apply staffing factor (sick days, training, etc.)
+        if float(rng.random()) > self.staffing_factor:
+            return False  # Crew unavailable due to staffing shortage
+
+        # Check if we're in shift change period
+        current_hour = (simulation_time_minutes / 60) % 24
+        shift_change_start = self.shift_start_hour
+        shift_change_end_minutes = self.shift_change_minutes
+
+        # During shift change, there's reduced availability
+        minutes_into_hour = simulation_time_minutes % 60
+        if int(current_hour) == shift_change_start:
+            if minutes_into_hour < shift_change_end_minutes:
+                # 50% chance of availability during shift change
+                return bool(float(rng.random()) < 0.5)
+
+        return True
+
+
 @dataclass
 class Ambulance:
     """Transport vehicle for patient transfers."""
@@ -152,10 +218,12 @@ class Ambulance:
     speed_mph: float = 50.0  # Average speed
     max_range_miles: Optional[float] = None  # For air ambulances
     available: bool = True
-    # New fields for dual-use ambulance modeling
+    # Dual-use ambulance modeling
     service_type: ServiceType = ServiceType.DEDICATED
     availability_factor: float = 1.0  # 0.0-1.0, for dual-use ambulances
     operator: Optional[str] = None  # Service operator name
+    # Crew scheduling
+    crew_schedule: Optional[CrewSchedule] = None  # Workforce scheduling parameters
 
     def __post_init__(self):
         """Initialize current location to base."""

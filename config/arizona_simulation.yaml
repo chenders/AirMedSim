@@ -1,8 +1,10 @@
 # Arizona Urban Simulation Configuration
 # Phoenix metropolitan area healthcare network
-# - 10 hospitals (2 Level 1 trauma, 3 Level 2 trauma, 5 community)
-# - 20 ambulances (17 ground + 3 air) - scaled for 12 arrivals/hr
-# - 5 transfer origin locations (urgent care centers)
+# Based on actual Phoenix EMS data:
+# - Phoenix Fire Department: 38 rescue units, A/B/C 24-hour shifts
+# - Maricopa Ambulance: 75 units serving metro suburbs, 12-hour shifts
+# - PHI Air Medical / Guardian Air: 3-5 air ambulances
+# Simulation uses representative subset with realistic crew scheduling
 
 features:
   weather_enabled: true
@@ -32,12 +34,10 @@ demand:
 resources:
   ambulances:
     # ============================================================================
-    # PHOENIX METRO GROUND AMBULANCES (17 units)
-    # Mix of ALS, CCT, and BLS for comprehensive urban coverage
-    # Scaled to handle 12 arrivals/hr (~2000 transfers in 168 hours)
+    # PHOENIX FIRE DEPARTMENT - ALS Units (24-hour A/B/C shifts)
+    # Fire-based EMS with 24 on / 48 off shift rotation
+    # Shift change at 0800 (8:00 AM) - ~90% staffing factor
     # ============================================================================
-
-    # Advanced Life Support units - primary responders (7 units)
     - id: PHX-ALS-001
       transport_mode: GROUND_ALS
       base_lat: 33.4484
@@ -45,6 +45,12 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Phoenix Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.90
+        shift_change_minutes: 30
     - id: PHX-ALS-002
       transport_mode: GROUND_ALS
       base_lat: 33.5387
@@ -52,6 +58,12 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Phoenix Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.90
+        shift_change_minutes: 30
     - id: PHX-ALS-003
       transport_mode: GROUND_ALS
       base_lat: 33.3062
@@ -59,6 +71,12 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Chandler Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.88
+        shift_change_minutes: 30
     - id: PHX-ALS-004
       transport_mode: GROUND_ALS
       base_lat: 33.4152
@@ -66,6 +84,12 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Mesa Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 3
+        staffing_factor: 0.88
+        shift_change_minutes: 30
     - id: PHX-ALS-005
       transport_mode: GROUND_ALS
       base_lat: 33.4255
@@ -73,6 +97,12 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Tempe Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.90
+        shift_change_minutes: 30
     - id: PHX-ALS-006
       transport_mode: GROUND_ALS
       base_lat: 33.5326
@@ -80,6 +110,12 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Glendale Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.88
+        shift_change_minutes: 30
     - id: PHX-ALS-007
       transport_mode: GROUND_ALS
       base_lat: 33.4942
@@ -87,8 +123,18 @@ resources:
       speed_mph: 40.0
       service_type: dedicated
       operator: Scottsdale Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 3
+        staffing_factor: 0.92
+        shift_change_minutes: 30
 
-    # Critical Care Transport units - for high-acuity transfers (5 units)
+    # ============================================================================
+    # BANNER HEALTH TRANSPORT - CCT Units (12-hour shifts)
+    # Hospital-based interfacility transport with 12-hour day/night shifts
+    # Day shift: 0700-1900, Night shift: 1900-0700
+    # ============================================================================
     - id: PHX-CCT-001
       transport_mode: GROUND_CCT
       base_lat: 33.4152
@@ -96,6 +142,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: Banner Health Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
     - id: PHX-CCT-002
       transport_mode: GROUND_CCT
       base_lat: 33.5079
@@ -103,6 +155,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: Banner Health Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
     - id: PHX-CCT-003
       transport_mode: GROUND_CCT
       base_lat: 33.4947
@@ -110,6 +168,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: St Joseph's Medical Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
     - id: PHX-CCT-004
       transport_mode: GROUND_CCT
       base_lat: 33.3106
@@ -117,6 +181,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: Banner Gateway Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.82
+        shift_change_minutes: 20
     - id: PHX-CCT-005
       transport_mode: GROUND_CCT
       base_lat: 33.6119
@@ -124,8 +194,18 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: Banner Thunderbird Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
 
-    # Basic Life Support units - stable patient transfers (5 units)
+    # ============================================================================
+    # AMR PHOENIX - BLS Units (12-hour shifts)
+    # Private ambulance service with 12-hour rotations
+    # Higher staffing factor due to dedicated transport focus
+    # ============================================================================
     - id: PHX-BLS-001
       transport_mode: GROUND_BLS
       base_lat: 33.6119
@@ -133,6 +213,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: AMR Phoenix
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
     - id: PHX-BLS-002
       transport_mode: GROUND_BLS
       base_lat: 33.3872
@@ -140,6 +226,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: AMR Phoenix
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
     - id: PHX-BLS-003
       transport_mode: GROUND_BLS
       base_lat: 33.4484
@@ -147,6 +239,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: AMR Phoenix Central
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
     - id: PHX-BLS-004
       transport_mode: GROUND_BLS
       base_lat: 33.3062
@@ -154,6 +252,12 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: AMR East Valley
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 15
     - id: PHX-BLS-005
       transport_mode: GROUND_BLS
       base_lat: 33.5387
@@ -161,10 +265,17 @@ resources:
       speed_mph: 35.0
       service_type: dedicated
       operator: AMR North Phoenix
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
 
     # ============================================================================
-    # PHOENIX METRO AIR AMBULANCES (3 units)
-    # For longer distances and critical time-sensitive transfers
+    # AIR AMBULANCES (Continuous coverage)
+    # Air medical services maintain 24/7 standby with rotating crews
+    # Continuous shift pattern - crews rotate on/off but aircraft always staffed
     # ============================================================================
     - id: PHX-AIR-001
       transport_mode: AIR
@@ -174,6 +285,10 @@ resources:
       max_range_miles: 200.0
       service_type: dedicated
       operator: PHI Air Medical
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 4
+        staffing_factor: 0.95
     - id: PHX-AIR-002
       transport_mode: AIR
       base_lat: 33.4942
@@ -182,6 +297,10 @@ resources:
       max_range_miles: 200.0
       service_type: dedicated
       operator: Guardian Air Transport
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 4
+        staffing_factor: 0.95
     - id: PHX-AIR-003
       transport_mode: AIR
       base_lat: 33.6119
@@ -190,6 +309,10 @@ resources:
       max_range_miles: 200.0
       service_type: dedicated
       operator: Banner AirMed
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 4
+        staffing_factor: 0.95
 
   hospitals:
     # ============================================================================

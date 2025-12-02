@@ -1,5 +1,10 @@
 # Tuba City, Arizona Simulation Configuration
 # Navajo Nation rural healthcare network
+# Based on actual Navajo Nation EMS data:
+# - NNEMS: 23 ambulances across 13 field offices (27,000 sq miles)
+# - ~84 staff positions (reduced from 118 due to budget constraints)
+# - Sacred Mountain Medical Service provides backup in Tuba City area
+# - 24-hour shifts typical in rural EMS (station-based with rest periods)
 # Characterized by:
 # - Vast distances between facilities
 # - Limited ground infrastructure
@@ -35,7 +40,8 @@ resources:
   ambulances:
     # ============================================================================
     # AIR AMBULANCES (3 units) - Critical for vast distances
-    # Primary mode of transport for critical patients
+    # Primary mode of transport for critical patients across 27,000 sq miles
+    # Continuous coverage with rotating flight crews
     # ============================================================================
     - id: NATIVE-AIR-001
       transport_mode: AIR
@@ -45,6 +51,10 @@ resources:
       max_range_miles: 200.0
       service_type: dedicated
       operator: Native Air Ambulance
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 3
+        staffing_factor: 0.90
     - id: NATIVE-AIR-002
       transport_mode: AIR
       base_lat: 35.1983
@@ -53,6 +63,10 @@ resources:
       max_range_miles: 200.0
       service_type: dedicated
       operator: Native Air Ambulance - Flagstaff
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 3
+        staffing_factor: 0.90
     - id: GUARDIAN-AIR-001
       transport_mode: AIR_FIXED_WING
       base_lat: 36.1348
@@ -61,10 +75,16 @@ resources:
       max_range_miles: 500.0
       service_type: dedicated
       operator: Guardian Air Transport
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 3
+        staffing_factor: 0.92
 
     # ============================================================================
-    # GROUND AMBULANCES (5 units) - Cover IHS facilities
-    # Dual-use with lower availability due to vast coverage areas
+    # NAVAJO NATION EMS - Ground Ambulances (24-hour shifts)
+    # Rural EMS with station-based 24-hour shifts (allows rest periods)
+    # Lower staffing factor (0.75-0.80) reflects recruitment challenges
+    # Dual-use vehicles also respond to 911 calls
     # ============================================================================
     - id: TUBA-ALS-001
       transport_mode: GROUND_ALS
@@ -73,7 +93,27 @@ resources:
       speed_mph: 45.0
       service_type: dual_use
       availability_factor: 0.25
-      operator: Tuba City Regional Health Care
+      operator: Navajo Nation EMS - Tuba City Field Office
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.75
+        shift_change_minutes: 45
+    - id: TUBA-ALS-002
+      transport_mode: GROUND_ALS
+      base_lat: 36.1348
+      base_lon: -111.2461
+      speed_mph: 45.0
+      service_type: dual_use
+      availability_factor: 0.30
+      operator: Sacred Mountain Medical Service
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.80
+        shift_change_minutes: 30
     - id: KAYENTA-ALS-001
       transport_mode: GROUND_ALS
       base_lat: 36.7272
@@ -81,7 +121,13 @@ resources:
       speed_mph: 45.0
       service_type: dual_use
       availability_factor: 0.30
-      operator: Kayenta Health Center
+      operator: Navajo Nation EMS - Kayenta Field Office
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.72
+        shift_change_minutes: 45
     - id: CHINLE-ALS-001
       transport_mode: GROUND_ALS
       base_lat: 36.1544
@@ -89,7 +135,13 @@ resources:
       speed_mph: 45.0
       service_type: dual_use
       availability_factor: 0.30
-      operator: Chinle Comprehensive Health Care
+      operator: Navajo Nation EMS - Chinle Field Office
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.75
+        shift_change_minutes: 45
     - id: PAGE-ALS-001
       transport_mode: GROUND_ALS
       base_lat: 36.9147
@@ -98,6 +150,18 @@ resources:
       service_type: dual_use
       availability_factor: 0.35
       operator: Page Hospital EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.82
+        shift_change_minutes: 30
+
+    # ============================================================================
+    # FLAGSTAFF MEDICAL CENTER CCT (12-hour shifts)
+    # Hospital-based critical care transport for interfacility transfers
+    # Higher staffing factor as dedicated transport service
+    # ============================================================================
     - id: FLAG-CCT-001
       transport_mode: GROUND_CCT
       base_lat: 35.1983
@@ -105,6 +169,12 @@ resources:
       speed_mph: 55.0
       service_type: dedicated
       operator: Flagstaff Medical Center CCT
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
 
   hospitals:
     # ============================================================================
