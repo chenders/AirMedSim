@@ -229,6 +229,18 @@ export type TransferStage =
   | "completed";
 
 /**
+ * Aircraft telemetry data for air ambulances
+ */
+export interface AircraftTelemetry {
+  altitude_agl_feet: number;
+  flight_phase: FlightPhase;
+  ground_speed_knots: number;
+  eta_minutes: number;
+  is_airborne: boolean;
+  vehicle_type: "air" | "air_fixed_wing";
+}
+
+/**
  * Aggregated transfer state derived from simulation events
  */
 export interface TransferState {
@@ -255,6 +267,9 @@ export interface TransferState {
   // Status flags
   isActive: boolean;
   isCompleted: boolean;
+
+  // Aircraft telemetry (for air ambulances only)
+  aircraftTelemetry?: AircraftTelemetry;
 }
 
 // =============================================================================

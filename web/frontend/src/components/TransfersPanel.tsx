@@ -1,21 +1,30 @@
 import { useMemo, useState, useEffect } from "react";
-import type { SimulationEvent, TransferState } from "../types";
+import type { SimulationEvent, TransferState, AmbulanceState } from "../types";
 import { TransferCard } from "./TransferCard";
 import { STAGE_ORDER, eventTypeToStage } from "../constants/transfers";
+import {
+  calculateGroundSpeed,
+  calculateETA,
+  isAirVehicle,
+} from "../utils/aircraftUtils";
 
 interface TransfersPanelProps {
   events: SimulationEvent[];
   currentTime: number;
   /** When true, triggers attention animation on header and first transfer */
   highlightActive?: boolean;
+  /** Map of ambulance states for populating aircraft telemetry */
+  ambulances?: Map<string, AmbulanceState>;
 }
 
 /**
  * Build transfer states from events up to current time
+ * Optionally populates aircraft telemetry from ambulance states
  */
 function buildTransferStates(
   events: SimulationEvent[],
   currentTime: number,
+  ambulances?: Map<string, AmbulanceState>,
 ): Map<string, TransferState> {
   const transferMap = new Map<string, TransferState>();
 
@@ -91,6 +100,25 @@ function buildTransferStates(
     transferMap.set(transferId, transfer);
   }
 
+  // Populate aircraft telemetry for air ambulances
+  if (ambulances) {
+    transferMap.forEach((transfer) => {
+      if (transfer.ambulanceId && transfer.isActive) {
+        const ambulance = ambulances.get(transfer.ambulanceId);
+        if (ambulance && isAirVehicle(ambulance)) {
+          transfer.aircraftTelemetry = {
+            altitude_agl_feet: ambulance.altitude_agl_feet ?? 0,
+            flight_phase: ambulance.flight_phase ?? "ground",
+            ground_speed_knots: calculateGroundSpeed(ambulance),
+            eta_minutes: calculateETA(ambulance),
+            is_airborne: ambulance.is_airborne ?? false,
+            vehicle_type: ambulance.vehicle_type as "air" | "air_fixed_wing",
+          };
+        }
+      }
+    });
+  }
+
   return transferMap;
 }
 
@@ -102,6 +130,7 @@ export function TransfersPanel({
   events,
   currentTime,
   highlightActive = false,
+  ambulances,
 }: TransfersPanelProps) {
   const [showCompleted, setShowCompleted] = useState(false);
   const [showAttentionAnimation, setShowAttentionAnimation] = useState(false);
@@ -117,9 +146,10 @@ export function TransfersPanel({
   }, [highlightActive]);
 
   // Build transfer states from events (memoized for performance)
+  // Include ambulances to populate aircraft telemetry
   const transferStates = useMemo(
-    () => buildTransferStates(events, currentTime),
-    [events, currentTime],
+    () => buildTransferStates(events, currentTime, ambulances),
+    [events, currentTime, ambulances],
   );
 
   // Separate active and completed transfers
