@@ -181,8 +181,8 @@ const AmbulanceIcon = ({ color }: { color: string }) => (
 );
 
 /**
- * Altitude label for air ambulances during climb/descent
- * Shows altitude in feet AGL with directional arrow
+ * Altitude label for air ambulances
+ * Shows altitude in feet AGL with directional arrow during climb/descent
  */
 interface AltitudeLabelProps {
   altitude: number;
@@ -195,12 +195,13 @@ const AltitudeLabel = ({
   phase,
   parentRotation,
 }: AltitudeLabelProps) => {
-  // Only show during climb or descent phases
-  if (!phase || phase === "ground" || phase === "cruise") {
+  // Only hide when on ground (altitude 0)
+  if (!phase || phase === "ground") {
     return null;
   }
 
-  const arrow = phase === "climb" ? "↑" : "↓";
+  // Show directional arrow during climb/descent, no arrow during cruise
+  const arrow = phase === "climb" ? "↑ " : phase === "descent" ? "↓ " : "";
   const formatted =
     altitude >= 1000
       ? `${(altitude / 1000).toFixed(1)}K`
@@ -208,17 +209,17 @@ const AltitudeLabel = ({
 
   return (
     <div
-      className="absolute -top-8 left-1/2 pointer-events-none"
+      className="absolute -top-1 left-1/2 pointer-events-none"
       style={{
         // Counter-rotate to keep label horizontal
-        transform: `translate(-50%, 0) rotate(${-parentRotation}deg)`,
+        transform: `translate(-50%, -100%) rotate(${-parentRotation}deg)`,
       }}
     >
       <div
-        className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white bg-gray-800/90 border border-gray-600 shadow-lg whitespace-nowrap"
+        className="px-1 py-0 rounded text-[9px] font-bold text-white bg-gray-800/90 border border-gray-600 shadow whitespace-nowrap"
         data-testid="altitude-label"
       >
-        {arrow} {formatted} ft
+        {arrow}{formatted} ft
       </div>
     </div>
   );
