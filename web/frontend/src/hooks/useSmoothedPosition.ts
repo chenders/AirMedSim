@@ -131,11 +131,7 @@ export function useSmoothedPosition(
   // the smoothed rotation is close to the target (within 1 degree)
   const rotationDiff = Math.abs(smoothedState.rotation - targetRotation);
   const normalizedDiff = Math.min(rotationDiff, 360 - rotationDiff);
-  if (
-    !needsSnapRef.current.position &&
-    !positionJumped &&
-    normalizedDiff < 1
-  ) {
+  if (!needsSnapRef.current.position && !positionJumped && normalizedDiff < 1) {
     needsSnapRef.current.rotation = false;
   }
 
