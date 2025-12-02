@@ -252,7 +252,7 @@ function App() {
                 <button
                   onClick={loadSimulation}
                   disabled={loadingSimulation}
-                  data-testid="run-simulation-button"
+                  data-testid="load-simulation-button"
                   className="w-full px-4 py-2.5 bg-primary-600 text-white rounded-lg font-semibold text-sm
                                transition-all duration-200 shadow-lg
                                hover:shadow-xl hover:bg-primary-500
