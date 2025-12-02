@@ -220,7 +220,8 @@ function App() {
                         <option value="">Select a run...</option>
                         {availableRuns.map((run) => (
                           <option key={run.run_id} value={run.run_id}>
-                            #{run.run_id} - {run.dispatch_strategy} ({run.completed}/{run.total_requests})
+                            #{run.run_id} - {run.dispatch_strategy} (
+                            {run.completed}/{run.total_requests})
                           </option>
                         ))}
                       </select>

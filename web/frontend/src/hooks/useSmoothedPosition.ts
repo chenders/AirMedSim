@@ -91,7 +91,11 @@ export function useSmoothedPosition(
   });
 
   // Track last rendered values to skip unnecessary state updates
-  const lastRenderedRef = useRef<{ lat: number; lng: number; rotation: number }>({
+  const lastRenderedRef = useRef<{
+    lat: number;
+    lng: number;
+    rotation: number;
+  }>({
     lat: targetPosition.lat,
     lng: targetPosition.lng,
     rotation: targetRotation,
@@ -158,7 +162,10 @@ export function useSmoothedPosition(
 
       // Get frame-rate independent smoothing factors
       const posFactor = getFrameIndependentFactor(smoothingFactor, deltaTime);
-      const rotFactor = getFrameIndependentFactor(ROTATION_SMOOTHING_FACTOR, deltaTime);
+      const rotFactor = getFrameIndependentFactor(
+        ROTATION_SMOOTHING_FACTOR,
+        deltaTime,
+      );
 
       const currentPos = currentPositionRef.current;
       const targetPos = targetPositionRef.current;
@@ -185,10 +192,15 @@ export function useSmoothedPosition(
           Math.abs(newLat - lastRendered.lat) > POSITION_UPDATE_THRESHOLD ||
           Math.abs(newLng - lastRendered.lng) > POSITION_UPDATE_THRESHOLD;
         const rotationChanged =
-          Math.abs(newRotation - lastRendered.rotation) > ROTATION_UPDATE_THRESHOLD;
+          Math.abs(newRotation - lastRendered.rotation) >
+          ROTATION_UPDATE_THRESHOLD;
 
         if (positionChanged || rotationChanged) {
-          lastRenderedRef.current = { lat: newLat, lng: newLng, rotation: newRotation };
+          lastRenderedRef.current = {
+            lat: newLat,
+            lng: newLng,
+            rotation: newRotation,
+          };
           lastStateUpdateTimeRef.current = time;
           // Single setState call with combined state
           setSmoothedState({

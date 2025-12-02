@@ -80,7 +80,11 @@ describe("useSmoothedPosition", () => {
       const { result, rerender } = renderHook(
         ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.5, hasPath),
         {
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 0, hasPath: false },
+          initialProps: {
+            pos: { lat: 45.0, lng: -110.0 },
+            rot: 0,
+            hasPath: false,
+          },
         },
       );
 
@@ -95,7 +99,11 @@ describe("useSmoothedPosition", () => {
       const { result, rerender } = renderHook(
         ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.5, hasPath),
         {
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 0, hasPath: true },
+          initialProps: {
+            pos: { lat: 45.0, lng: -110.0 },
+            rot: 0,
+            hasPath: true,
+          },
         },
       );
 
@@ -120,7 +128,11 @@ describe("useSmoothedPosition", () => {
       const { result, rerender } = renderHook(
         ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.5, hasPath),
         {
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 45, hasPath: true },
+          initialProps: {
+            pos: { lat: 45.0, lng: -110.0 },
+            rot: 45,
+            hasPath: true,
+          },
         },
       );
 
@@ -136,7 +148,11 @@ describe("useSmoothedPosition", () => {
         ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.8, hasPath),
         {
           // Use 270 which is equivalent to -90 but already normalized
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 270, hasPath: true },
+          initialProps: {
+            pos: { lat: 45.0, lng: -110.0 },
+            rot: 270,
+            hasPath: true,
+          },
         },
       );
 

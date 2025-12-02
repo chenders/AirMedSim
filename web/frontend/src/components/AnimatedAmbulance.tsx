@@ -363,7 +363,12 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
   // Apply position and rotation smoothing for fluid animation
   // Pass hasValidPath so the hook knows when to snap vs smooth rotation
   const { position: smoothedPosition, rotation: smoothedRotation } =
-    useSmoothedPosition(ambulanceState.position, targetHeading, 0.15, hasValidPath);
+    useSmoothedPosition(
+      ambulanceState.position,
+      targetHeading,
+      0.15,
+      hasValidPath,
+    );
 
   return (
     <OverlayView
