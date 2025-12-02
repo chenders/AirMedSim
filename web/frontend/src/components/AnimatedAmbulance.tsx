@@ -219,7 +219,8 @@ const AltitudeLabel = ({
         className="px-1 py-0 rounded text-[9px] font-bold text-white bg-gray-800/90 border border-gray-600 shadow whitespace-nowrap"
         data-testid="altitude-label"
       >
-        {arrow}{formatted} ft
+        {arrow}
+        {formatted} ft
       </div>
     </div>
   );

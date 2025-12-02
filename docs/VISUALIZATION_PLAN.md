@@ -344,14 +344,14 @@ Air ambulances now display realistic altitude changes during flight with visual 
 
 #### Components Added:
 - `useSmoothedAltitude.ts` - Hook for smooth altitude animation
-- `AltitudeLabel` in `AnimatedAmbulance.tsx` - Shows altitude during climb/descent
+- `AltitudeLabel` in `AnimatedAmbulance.tsx` - Shows altitude at all times when airborne
 
 #### Flight Phases:
 | Phase | Description | Altitude Label |
 |-------|-------------|----------------|
 | ground | On ground (idle, at_scene, at_hospital) | Hidden |
 | climb | Climbing after takeoff | ↑ 750 ft |
-| cruise | Level flight at altitude | Hidden |
+| cruise | Level flight at altitude | 1.5K ft (no arrow) |
 | descent | Descending for landing | ↓ 500 ft |
 | hover | Helicopter hovering (future) | Shows altitude |
 
@@ -362,7 +362,10 @@ Air ambulances now display realistic altitude changes during flight with visual 
 | Fixed-Wing (`air_fixed_wing`) | 8,000 ft AGL | 15% of flight each |
 
 #### Visual Effects:
-- Altitude label with directional arrow during climb/descent
+- Altitude label always visible when airborne (hidden only on ground)
+- Directional arrows (↑/↓) shown during climb/descent phases only
+- Altitude shown in K notation for 1000+ feet (e.g., "1.5K ft", "8.0K ft")
+- Compact label positioned close to aircraft icon
 - Scale effect: aircraft appears 10% larger when airborne
 - Enhanced shadow effect when airborne
 
@@ -376,3 +379,4 @@ is_airborne?: boolean;        // True when aircraft is flying
 #### Tests:
 - `web/frontend/src/hooks/useSmoothedAltitude.test.ts` - 9 tests
 - `web/frontend/src/hooks/useSimulationPlayer.test.ts` - "Air ambulance altitude" section (8 tests)
+- `web/frontend/src/components/AnimatedAmbulance.test.tsx` - "Altitude Label" section (7 tests)
