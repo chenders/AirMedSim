@@ -939,6 +939,33 @@ operations:
   handoff_time_std: 2.0
   dispatch_time_mean: 5.0
   dispatch_time_std: 1.0
+
+# Air ambulance operational timing (in minutes)
+# These add realistic startup, takeoff, landing, and shutdown delays for air ambulances
+air_operations:
+  # Helicopter timing - typical for EMS helicopters like Bell 407, EC145, H125
+  helicopter_startup_mean: 2.5      # Pre-flight checks, engine start
+  helicopter_startup_std: 0.5
+  helicopter_takeoff_mean: 2.0      # Liftoff and initial climb
+  helicopter_takeoff_std: 0.5
+  helicopter_landing_mean: 2.0      # Approach and touchdown
+  helicopter_landing_std: 0.5
+  helicopter_shutdown_mean: 2.0     # Engine shutdown, post-flight
+  helicopter_shutdown_std: 0.5
+  helicopter_cruise_altitude_agl: 1500.0  # Typical EMS helicopter cruise altitude (feet AGL)
+
+  # Fixed-wing timing - longer ground ops due to runway requirements
+  # Typical for King Air, Pilatus PC-12
+  fixed_wing_startup_mean: 7.0      # Pre-flight, engine start, taxi to runway
+  fixed_wing_startup_std: 2.0
+  fixed_wing_takeoff_mean: 5.0      # Takeoff roll and initial climb
+  fixed_wing_takeoff_std: 1.5
+  fixed_wing_landing_mean: 7.0      # Approach, landing, taxi to ramp
+  fixed_wing_landing_std: 2.0
+  fixed_wing_shutdown_mean: 5.0     # Taxi, shutdown, post-flight
+  fixed_wing_shutdown_std: 1.5
+  fixed_wing_cruise_altitude_agl: 8000.0  # Typical fixed-wing cruise altitude (feet AGL)
+
 routing:
   method: osrm
   osrm_host: http://osrm-montana:5000

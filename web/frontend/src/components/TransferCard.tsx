@@ -1,6 +1,7 @@
 import { memo } from "react";
 import type { TransferState } from "../types";
 import { TransferProgressBar } from "./TransferProgressBar";
+import { AircraftTelemetryRow } from "./AircraftTelemetryRow";
 import { formatDuration } from "../utils/formatters";
 
 interface TransferCardProps {
@@ -53,6 +54,7 @@ export const TransferCard = memo(function TransferCard({
     waitTime,
     totalTime,
     isCompleted,
+    aircraftTelemetry,
   } = transfer;
 
   // Calculate elapsed time if transfer is active
@@ -106,6 +108,13 @@ export const TransferCard = memo(function TransferCard({
       <div className="mb-2">
         <TransferProgressBar stage={stage} isCompleted={isCompleted} />
       </div>
+
+      {/* Aircraft telemetry for air ambulances */}
+      {aircraftTelemetry && (
+        <div className="mb-2">
+          <AircraftTelemetryRow telemetry={aircraftTelemetry} />
+        </div>
+      )}
 
       {/* Route info */}
       <div className="text-xs text-gray-300 mb-2 truncate">

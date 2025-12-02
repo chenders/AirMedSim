@@ -1111,4 +1111,276 @@ describe("useSimulationPlayer hook", () => {
       expect(result.current.metrics.averageTransportTime).toBe(0);
     });
   });
+
+  describe("Air ambulance altitude", () => {
+    // Helper to create air ambulance config
+    function createAirAmbulanceConfig(
+      id: string,
+      baseLat: number,
+      baseLon: number,
+      transportMode: "air" | "air_fixed_wing" = "air",
+    ): Ambulance {
+      return {
+        id,
+        base_lat: baseLat,
+        base_lon: baseLon,
+        transport_mode: transportMode,
+        speed_mph: transportMode === "air" ? 150 : 250,
+      };
+    }
+
+    it("should show ground altitude (0) for idle air ambulance", () => {
+      const airAmbConfig = [
+        createAirAmbulanceConfig("HELI001", basePosition.lat, basePosition.lng),
+      ];
+
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "HELI001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, airAmbConfig),
+      );
+
+      // At time 0, helicopter should be idle on ground
+      const ambState = result.current.ambulances.get("HELI001");
+      expect(ambState?.status).toBe("idle");
+      expect(ambState?.altitude_agl_feet).toBe(0);
+      expect(ambState?.flight_phase).toBe("ground");
+      expect(ambState?.is_airborne).toBe(false);
+    });
+
+    it("should show ground altitude (0) for ground ambulance", () => {
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "AMB001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, ambulanceConfig),
+      );
+
+      // At any time, ground ambulance should always be at 0 altitude
+      act(() => {
+        result.current.seek(15);
+      });
+
+      const ambState = result.current.ambulances.get("AMB001");
+      expect(ambState?.altitude_agl_feet).toBe(0);
+      expect(ambState?.flight_phase).toBe("ground");
+      expect(ambState?.is_airborne).toBe(false);
+    });
+
+    it("should show climbing altitude during early en_route phase for helicopter", () => {
+      const airAmbConfig = [
+        createAirAmbulanceConfig("HELI001", basePosition.lat, basePosition.lng),
+      ];
+
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "HELI001",
+        10, // dispatch at t=10
+        origin,
+        destination,
+        basePosition,
+      );
+      events[1].timestamp = 30; // arrive at scene at t=30 (20 min flight)
+      events[2].timestamp = 32;
+      events[3].timestamp = 32;
+      events[4].timestamp = 52;
+      events[5].timestamp = 57;
+      events[6].timestamp = 59;
+      events[7].timestamp = 74;
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, airAmbConfig),
+      );
+
+      // Early in flight (10% into the journey = climb phase)
+      // Flight is from t=10 to t=30, so 10% = t=12
+      act(() => {
+        result.current.seek(11); // Just after dispatch - early climb
+      });
+
+      const ambState = result.current.ambulances.get("HELI001");
+      expect(ambState?.status).toBe("en_route_to_scene");
+      expect(ambState?.flight_phase).toBe("climb");
+      expect(ambState?.is_airborne).toBe(true);
+      // Should be below cruise altitude but above ground
+      expect(ambState?.altitude_agl_feet).toBeGreaterThan(0);
+      expect(ambState?.altitude_agl_feet).toBeLessThan(1500);
+    });
+
+    it("should show cruise altitude during mid en_route phase for helicopter", () => {
+      const airAmbConfig = [
+        createAirAmbulanceConfig("HELI001", basePosition.lat, basePosition.lng),
+      ];
+
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "HELI001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      events[1].timestamp = 30; // arrive at scene at t=30 (20 min flight)
+      events[2].timestamp = 32;
+      events[3].timestamp = 32;
+      events[4].timestamp = 52;
+      events[5].timestamp = 57;
+      events[6].timestamp = 59;
+      events[7].timestamp = 74;
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, airAmbConfig),
+      );
+
+      // Mid flight (50% of the journey = cruise phase)
+      // Flight is from t=10 to t=30, so 50% = t=20
+      act(() => {
+        result.current.seek(20);
+      });
+
+      const ambState = result.current.ambulances.get("HELI001");
+      expect(ambState?.status).toBe("en_route_to_scene");
+      expect(ambState?.flight_phase).toBe("cruise");
+      expect(ambState?.is_airborne).toBe(true);
+      // Should be at cruise altitude (1500 feet for helicopter)
+      expect(ambState?.altitude_agl_feet).toBe(1500);
+    });
+
+    it("should show descending altitude during late en_route phase for helicopter", () => {
+      const airAmbConfig = [
+        createAirAmbulanceConfig("HELI001", basePosition.lat, basePosition.lng),
+      ];
+
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "HELI001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      events[1].timestamp = 30; // arrive at scene at t=30
+      events[2].timestamp = 32;
+      events[3].timestamp = 32;
+      events[4].timestamp = 52;
+      events[5].timestamp = 57;
+      events[6].timestamp = 59;
+      events[7].timestamp = 74;
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, airAmbConfig),
+      );
+
+      // Late in flight (95% of the journey = descent phase)
+      // Flight is from t=10 to t=30, so 95% = t=29
+      act(() => {
+        result.current.seek(29);
+      });
+
+      const ambState = result.current.ambulances.get("HELI001");
+      expect(ambState?.status).toBe("en_route_to_scene");
+      expect(ambState?.flight_phase).toBe("descent");
+      expect(ambState?.is_airborne).toBe(true);
+      // Should be below cruise altitude but above ground
+      expect(ambState?.altitude_agl_feet).toBeGreaterThan(0);
+      expect(ambState?.altitude_agl_feet).toBeLessThan(1500);
+    });
+
+    it("should use higher cruise altitude for fixed-wing aircraft", () => {
+      const fixedWingConfig = [
+        createAirAmbulanceConfig(
+          "FIXED001",
+          basePosition.lat,
+          basePosition.lng,
+          "air_fixed_wing",
+        ),
+      ];
+
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "FIXED001",
+        10,
+        origin,
+        destination,
+        basePosition,
+      );
+      events[1].timestamp = 30;
+      events[2].timestamp = 32;
+      events[3].timestamp = 32;
+      events[4].timestamp = 52;
+      events[5].timestamp = 57;
+      events[6].timestamp = 59;
+      events[7].timestamp = 74;
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, fixedWingConfig),
+      );
+
+      // Mid flight = cruise altitude
+      act(() => {
+        result.current.seek(20);
+      });
+
+      const ambState = result.current.ambulances.get("FIXED001");
+      expect(ambState?.flight_phase).toBe("cruise");
+      // Fixed-wing should be at 8000 feet cruise altitude
+      expect(ambState?.altitude_agl_feet).toBe(8000);
+    });
+
+    it("should show ground altitude at_scene for air ambulance", () => {
+      const airAmbConfig = [
+        createAirAmbulanceConfig("HELI001", basePosition.lat, basePosition.lng),
+      ];
+
+      const events = createTransferEventsWithoutRoutes(
+        "transfer-001",
+        "HELI001",
+        10, // dispatch at t=10
+        origin,
+        destination,
+        basePosition,
+      );
+      // Default events: arrival_at_scene at t=20, departed_scene at t=22
+
+      const simulationResults = createSimulationResults(events);
+
+      const { result } = renderHook(() =>
+        useSimulationPlayer(simulationResults, airAmbConfig),
+      );
+
+      // At scene (between arrival at t=20 and departure at t=22)
+      act(() => {
+        result.current.seek(21);
+      });
+
+      const ambState = result.current.ambulances.get("HELI001");
+      expect(ambState?.status).toBe("at_scene");
+      expect(ambState?.altitude_agl_feet).toBe(0);
+      expect(ambState?.flight_phase).toBe("ground");
+      expect(ambState?.is_airborne).toBe(false);
+    });
+  });
 });

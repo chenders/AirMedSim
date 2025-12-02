@@ -65,6 +65,33 @@ class DemandConfig:
 
 
 @dataclass
+class AirOperationsConfig:
+    """Air ambulance operational timing parameters (in minutes)."""
+
+    # Helicopter timing
+    helicopter_startup_mean: float = 2.5
+    helicopter_startup_std: float = 0.5
+    helicopter_takeoff_mean: float = 2.0
+    helicopter_takeoff_std: float = 0.5
+    helicopter_landing_mean: float = 2.0
+    helicopter_landing_std: float = 0.5
+    helicopter_shutdown_mean: float = 2.0
+    helicopter_shutdown_std: float = 0.5
+    helicopter_cruise_altitude_agl: float = 1500.0  # AGL in feet
+
+    # Fixed-wing timing (longer ground ops due to runway requirements)
+    fixed_wing_startup_mean: float = 7.0
+    fixed_wing_startup_std: float = 2.0
+    fixed_wing_takeoff_mean: float = 5.0
+    fixed_wing_takeoff_std: float = 1.5
+    fixed_wing_landing_mean: float = 7.0
+    fixed_wing_landing_std: float = 2.0
+    fixed_wing_shutdown_mean: float = 5.0
+    fixed_wing_shutdown_std: float = 1.5
+    fixed_wing_cruise_altitude_agl: float = 8000.0  # AGL in feet
+
+
+@dataclass
 class OperationsConfig:
     """Operational parameters for transfer process."""
 
@@ -179,6 +206,35 @@ class Config:
             handoff_time_std=ops_dict.get("handoff_time_std", 2.0),
             dispatch_time_mean=ops_dict.get("dispatch_time_mean", 5.0),
             dispatch_time_std=ops_dict.get("dispatch_time_std", 1.0),
+        )
+
+        # Air operations config (timing for aircraft operations)
+        air_ops_dict = self._raw_config.get("air_operations", {})
+        self.air_operations = AirOperationsConfig(
+            # Helicopter timing
+            helicopter_startup_mean=air_ops_dict.get("helicopter_startup_mean", 2.5),
+            helicopter_startup_std=air_ops_dict.get("helicopter_startup_std", 0.5),
+            helicopter_takeoff_mean=air_ops_dict.get("helicopter_takeoff_mean", 2.0),
+            helicopter_takeoff_std=air_ops_dict.get("helicopter_takeoff_std", 0.5),
+            helicopter_landing_mean=air_ops_dict.get("helicopter_landing_mean", 2.0),
+            helicopter_landing_std=air_ops_dict.get("helicopter_landing_std", 0.5),
+            helicopter_shutdown_mean=air_ops_dict.get("helicopter_shutdown_mean", 2.0),
+            helicopter_shutdown_std=air_ops_dict.get("helicopter_shutdown_std", 0.5),
+            helicopter_cruise_altitude_agl=air_ops_dict.get(
+                "helicopter_cruise_altitude_agl", 1500.0
+            ),
+            # Fixed-wing timing
+            fixed_wing_startup_mean=air_ops_dict.get("fixed_wing_startup_mean", 7.0),
+            fixed_wing_startup_std=air_ops_dict.get("fixed_wing_startup_std", 2.0),
+            fixed_wing_takeoff_mean=air_ops_dict.get("fixed_wing_takeoff_mean", 5.0),
+            fixed_wing_takeoff_std=air_ops_dict.get("fixed_wing_takeoff_std", 1.5),
+            fixed_wing_landing_mean=air_ops_dict.get("fixed_wing_landing_mean", 7.0),
+            fixed_wing_landing_std=air_ops_dict.get("fixed_wing_landing_std", 2.0),
+            fixed_wing_shutdown_mean=air_ops_dict.get("fixed_wing_shutdown_mean", 5.0),
+            fixed_wing_shutdown_std=air_ops_dict.get("fixed_wing_shutdown_std", 1.5),
+            fixed_wing_cruise_altitude_agl=air_ops_dict.get(
+                "fixed_wing_cruise_altitude_agl", 8000.0
+            ),
         )
 
         # Routing config - respect features.osrm_enabled

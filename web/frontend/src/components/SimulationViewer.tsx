@@ -361,6 +361,7 @@ export function SimulationViewer({
                     events={events}
                     currentTime={currentTime}
                     highlightActive={highlightTransfers}
+                    ambulances={ambulanceStates}
                   />
                 </div>
               </div>

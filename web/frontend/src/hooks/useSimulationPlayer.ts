@@ -7,12 +7,109 @@ import type {
   Position,
   TimeSeriesDataPoint,
   Ambulance,
+  FlightPhase,
 } from "../types";
 import { interpolatePosition } from "../utils/mapUtils";
 
 // Time compression: At 1x speed, 1 real second = 1 simulation minute = 1/60 simulation hours
 // This makes ambulance movement observable without appearing to teleport
 const SIM_HOURS_PER_REAL_SECOND = 1 / 60;
+
+/**
+ * Flight parameters for air ambulances
+ * Used to calculate altitude based on progress through flight phases
+ */
+const FLIGHT_PARAMS = {
+  air: {
+    cruise_altitude_agl: 1500, // feet AGL for helicopters
+    takeoff_duration_ratio: 0.1, // 10% of flight for climb
+    landing_duration_ratio: 0.1, // 10% of flight for descent
+    can_hover: true,
+  },
+  air_fixed_wing: {
+    cruise_altitude_agl: 8000, // feet AGL for fixed-wing
+    takeoff_duration_ratio: 0.15, // 15% of flight for climb
+    landing_duration_ratio: 0.15, // 15% of flight for descent
+    can_hover: false,
+  },
+};
+
+/**
+ * Calculate altitude and flight phase for air ambulances based on progress
+ *
+ * @param vehicleType - Type of vehicle
+ * @param status - Current ambulance status
+ * @param progress - Progress through current phase (0-1)
+ * @returns Altitude in feet AGL and flight phase
+ */
+function calculateFlightAltitude(
+  vehicleType: AmbulanceState["vehicle_type"],
+  status: AmbulanceState["status"],
+  progress: number,
+): {
+  altitude_agl_feet: number;
+  flight_phase: FlightPhase;
+  is_airborne: boolean;
+} {
+  // Non-air vehicles are always on ground
+  if (vehicleType !== "air" && vehicleType !== "air_fixed_wing") {
+    return { altitude_agl_feet: 0, flight_phase: "ground", is_airborne: false };
+  }
+
+  // Ground phases: idle, at_scene, at_hospital
+  if (status === "idle" || status === "at_scene" || status === "at_hospital") {
+    return { altitude_agl_feet: 0, flight_phase: "ground", is_airborne: false };
+  }
+
+  // Dispatched but not yet moving (startup phase)
+  if (status === "dispatched") {
+    return { altitude_agl_feet: 0, flight_phase: "ground", is_airborne: false };
+  }
+
+  // Get flight params for this aircraft type
+  const params = FLIGHT_PARAMS[vehicleType];
+  const cruiseAlt = params.cruise_altitude_agl;
+  const takeoffRatio = params.takeoff_duration_ratio;
+  const landingRatio = params.landing_duration_ratio;
+
+  // In-flight phases: en_route_to_scene, en_route_to_hospital, returning
+  if (
+    status === "en_route_to_scene" ||
+    status === "en_route_to_hospital" ||
+    status === "returning"
+  ) {
+    // Clamp progress to 0-1
+    const p = Math.max(0, Math.min(1, progress));
+
+    if (p < takeoffRatio) {
+      // Climbing phase (0% to takeoffRatio%)
+      const climbProgress = p / takeoffRatio;
+      return {
+        altitude_agl_feet: cruiseAlt * climbProgress,
+        flight_phase: "climb",
+        is_airborne: true,
+      };
+    } else if (p > 1 - landingRatio) {
+      // Descending phase ((1-landingRatio)% to 100%)
+      const descentProgress = (p - (1 - landingRatio)) / landingRatio;
+      return {
+        altitude_agl_feet: cruiseAlt * (1 - descentProgress),
+        flight_phase: "descent",
+        is_airborne: true,
+      };
+    } else {
+      // Cruising phase (steady altitude)
+      return {
+        altitude_agl_feet: cruiseAlt,
+        flight_phase: "cruise",
+        is_airborne: true,
+      };
+    }
+  }
+
+  // Default: on ground
+  return { altitude_agl_feet: 0, flight_phase: "ground", is_airborne: false };
+}
 
 interface UseSimulationPlayerReturn {
   isPlaying: boolean;
@@ -77,6 +174,10 @@ export function useSimulationPlayer(
         path: [],
         service_type: amb.service_type,
         operator: amb.operator,
+        // Air ambulance: idle at ground level
+        altitude_agl_feet: 0,
+        flight_phase: "ground",
+        is_airborne: false,
       });
     });
     setAmbulances(initialAmbulances);
@@ -202,6 +303,10 @@ export function useSimulationPlayer(
             path: [],
             service_type: ambConfig.service_type,
             operator: ambConfig.operator,
+            // Air ambulance: idle at ground level
+            altitude_agl_feet: 0,
+            flight_phase: "ground",
+            is_airborne: false,
           });
           return;
         }
@@ -537,6 +642,10 @@ export function useSimulationPlayer(
         const vehicleType =
           ambConfig.transport_mode?.toLowerCase() as AmbulanceState["vehicle_type"];
 
+        // Calculate altitude for air ambulances
+        const { altitude_agl_feet, flight_phase, is_airborne } =
+          calculateFlightAltitude(vehicleType, status, progress);
+
         updatedAmbulances.set(ambConfig.id, {
           id: ambConfig.id,
           position,
@@ -547,6 +656,10 @@ export function useSimulationPlayer(
           currentTransferId: lastEvent.transfer_id,
           service_type: ambConfig.service_type,
           operator: ambConfig.operator,
+          // Air ambulance altitude tracking
+          altitude_agl_feet,
+          flight_phase,
+          is_airborne,
         });
       });
 

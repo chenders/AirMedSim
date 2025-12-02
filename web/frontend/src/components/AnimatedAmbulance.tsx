@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { OverlayView } from "@react-google-maps/api";
-import type { AmbulanceState } from "../types";
+import type { AmbulanceState, FlightPhase } from "../types";
 import { useSmoothedPosition } from "../hooks/useSmoothedPosition";
+import { useSmoothedAltitude } from "../hooks/useSmoothedAltitude";
 import { getStatusColor } from "../constants/colors";
 
 /**
@@ -178,6 +179,52 @@ const AmbulanceIcon = ({ color }: { color: string }) => (
     <ellipse cx="22" cy="24" rx="1.2" ry="0.8" fill="#666" />
   </svg>
 );
+
+/**
+ * Altitude label for air ambulances
+ * Shows altitude in feet AGL with directional arrow during climb/descent
+ */
+interface AltitudeLabelProps {
+  altitude: number;
+  phase: FlightPhase | undefined;
+  parentRotation: number;
+}
+
+const AltitudeLabel = ({
+  altitude,
+  phase,
+  parentRotation,
+}: AltitudeLabelProps) => {
+  // Only hide when on ground (altitude 0)
+  if (!phase || phase === "ground") {
+    return null;
+  }
+
+  // Show directional arrow during climb/descent, no arrow during cruise
+  const arrow = phase === "climb" ? "↑ " : phase === "descent" ? "↓ " : "";
+  const formatted =
+    altitude >= 1000
+      ? `${(altitude / 1000).toFixed(1)}K`
+      : Math.round(altitude).toLocaleString();
+
+  return (
+    <div
+      className="absolute top-0 left-1/2 pointer-events-none"
+      style={{
+        // Counter-rotate to keep label horizontal, position just above aircraft
+        transform: `translate(-50%, -50%) rotate(${-parentRotation}deg)`,
+      }}
+    >
+      <div
+        className="px-0.5 rounded text-[8px] font-bold text-white bg-gray-800/80 whitespace-nowrap leading-tight"
+        data-testid="altitude-label"
+      >
+        {arrow}
+        {formatted} ft
+      </div>
+    </div>
+  );
+};
 
 // Van/BLS icon - realistic top-down view (45x45)
 const VanIcon = ({ color }: { color: string }) => (
@@ -370,6 +417,20 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
       hasValidPath,
     );
 
+  // Apply altitude smoothing for air ambulances
+  const smoothedAltitude = useSmoothedAltitude(
+    ambulanceState.altitude_agl_feet ?? 0,
+  );
+
+  // Check if this is an air ambulance
+  const isAirAmbulance =
+    ambulanceState.vehicle_type === "air" ||
+    ambulanceState.vehicle_type === "air_fixed_wing";
+
+  // Calculate scale based on altitude (aircraft appear slightly larger when airborne)
+  const altitudeScale =
+    isAirAmbulance && ambulanceState.is_airborne ? 1.1 : 1.0;
+
   return (
     <OverlayView
       position={{
@@ -381,8 +442,8 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
       <div
         className="group relative cursor-pointer transition-transform duration-200 hover:scale-150 hover:z-[1000]"
         style={{
-          transform: `translate(-50%, -50%) rotate(${smoothedRotation}deg)`,
-          filter: `drop-shadow(0 1px 2px rgba(0,0,0,0.4))`,
+          transform: `translate(-50%, -50%) rotate(${smoothedRotation}deg) scale(${altitudeScale})`,
+          filter: `drop-shadow(0 ${ambulanceState.is_airborne ? 3 : 1}px ${ambulanceState.is_airborne ? 4 : 2}px rgba(0,0,0,${ambulanceState.is_airborne ? 0.5 : 0.4}))`,
         }}
         title={tooltipText}
         data-testid={`ambulance-${ambulanceState.id}`}
@@ -394,6 +455,9 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
         data-status={ambulanceState.status}
         data-progress={ambulanceState.progress.toFixed(4)}
         data-path-length={ambulanceState.path?.length || 0}
+        data-altitude={smoothedAltitude.toFixed(0)}
+        data-flight-phase={ambulanceState.flight_phase || "ground"}
+        data-is-airborne={ambulanceState.is_airborne || false}
       >
         {renderIcon()}
         {/* Dual-use indicator - 911 badge (always visible, rotated to fit along vehicle) */}
@@ -412,6 +476,14 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
               911
             </div>
           </div>
+        )}
+        {/* Altitude label for air ambulances during climb/descent */}
+        {isAirAmbulance && (
+          <AltitudeLabel
+            altitude={smoothedAltitude}
+            phase={ambulanceState.flight_phase}
+            parentRotation={smoothedRotation}
+          />
         )}
         {/* Pulsing ring for active transport */}
         {ambulanceState.status === "en_route_to_hospital" && (

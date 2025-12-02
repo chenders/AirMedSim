@@ -34,6 +34,11 @@ vi.mock("../hooks/useSmoothedPosition", () => ({
   }),
 }));
 
+// Mock the useSmoothedAltitude hook to return the value directly (no animation)
+vi.mock("../hooks/useSmoothedAltitude", () => ({
+  useSmoothedAltitude: (altitude: number) => altitude,
+}));
+
 describe("AnimatedAmbulance", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -192,6 +197,103 @@ describe("AnimatedAmbulance", () => {
 
       const badge = screen.queryByTestId("dual-use-badge");
       expect(badge).toBeNull();
+    });
+  });
+
+  describe("Altitude Label", () => {
+    it("should NOT show altitude label when flight_phase is ground", () => {
+      const state = createAmbulanceState({
+        vehicle_type: "air",
+        altitude_agl_feet: 0,
+        flight_phase: "ground",
+        is_airborne: false,
+      });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const altitudeLabel = screen.queryByTestId("altitude-label");
+      expect(altitudeLabel).toBeNull();
+    });
+
+    it("should NOT show altitude label when flight_phase is undefined", () => {
+      const state = createAmbulanceState({
+        vehicle_type: "air",
+        altitude_agl_feet: 500,
+      });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const altitudeLabel = screen.queryByTestId("altitude-label");
+      expect(altitudeLabel).toBeNull();
+    });
+
+    it("should show altitude label with UP arrow during climb phase", () => {
+      const state = createAmbulanceState({
+        vehicle_type: "air",
+        altitude_agl_feet: 750,
+        flight_phase: "climb",
+        is_airborne: true,
+      });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const altitudeLabel = screen.getByTestId("altitude-label");
+      expect(altitudeLabel).toBeTruthy();
+      expect(altitudeLabel.textContent).toContain("↑");
+      expect(altitudeLabel.textContent).toContain("750 ft");
+    });
+
+    it("should show altitude label WITHOUT arrow during cruise phase", () => {
+      const state = createAmbulanceState({
+        vehicle_type: "air",
+        altitude_agl_feet: 1500,
+        flight_phase: "cruise",
+        is_airborne: true,
+      });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const altitudeLabel = screen.getByTestId("altitude-label");
+      expect(altitudeLabel).toBeTruthy();
+      expect(altitudeLabel.textContent).not.toContain("↑");
+      expect(altitudeLabel.textContent).not.toContain("↓");
+      expect(altitudeLabel.textContent).toContain("1.5K ft");
+    });
+
+    it("should show altitude label with DOWN arrow during descent phase", () => {
+      const state = createAmbulanceState({
+        vehicle_type: "air",
+        altitude_agl_feet: 500,
+        flight_phase: "descent",
+        is_airborne: true,
+      });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const altitudeLabel = screen.getByTestId("altitude-label");
+      expect(altitudeLabel).toBeTruthy();
+      expect(altitudeLabel.textContent).toContain("↓");
+      expect(altitudeLabel.textContent).toContain("500 ft");
+    });
+
+    it("should format altitude as K notation for 1000+ feet", () => {
+      const state = createAmbulanceState({
+        vehicle_type: "air_fixed_wing",
+        altitude_agl_feet: 8000,
+        flight_phase: "cruise",
+        is_airborne: true,
+      });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const altitudeLabel = screen.getByTestId("altitude-label");
+      expect(altitudeLabel.textContent).toContain("8.0K ft");
+    });
+
+    it("should NOT show altitude label for ground vehicles even with altitude set", () => {
+      const state = createAmbulanceState({
+        vehicle_type: "ground_als",
+        altitude_agl_feet: 100,
+        flight_phase: "ground",
+      });
+      render(<AnimatedAmbulance ambulanceState={state} />);
+
+      const altitudeLabel = screen.queryByTestId("altitude-label");
+      expect(altitudeLabel).toBeNull();
     });
   });
 });
