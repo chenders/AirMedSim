@@ -209,14 +209,14 @@ const AltitudeLabel = ({
 
   return (
     <div
-      className="absolute -top-1 left-1/2 pointer-events-none"
+      className="absolute top-0 left-1/2 pointer-events-none"
       style={{
-        // Counter-rotate to keep label horizontal
-        transform: `translate(-50%, -100%) rotate(${-parentRotation}deg)`,
+        // Counter-rotate to keep label horizontal, position just above aircraft
+        transform: `translate(-50%, -50%) rotate(${-parentRotation}deg)`,
       }}
     >
       <div
-        className="px-1 py-0 rounded text-[9px] font-bold text-white bg-gray-800/90 border border-gray-600 shadow whitespace-nowrap"
+        className="px-0.5 rounded text-[8px] font-bold text-white bg-gray-800/80 whitespace-nowrap leading-tight"
         data-testid="altitude-label"
       >
         {arrow}
