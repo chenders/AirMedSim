@@ -142,8 +142,8 @@ test.describe("Simulation Viewer", () => {
   test("should change playback speed", async ({ page }) => {
     const speedSelect = page.locator('[data-testid="speed-select"]');
 
-    // Default speed should be 30 min/s
-    await expect(speedSelect).toHaveValue("30");
+    // Default speed should be 10 min/s
+    await expect(speedSelect).toHaveValue("10");
 
     // Change to 2 min/s speed
     await speedSelect.selectOption("2");
