@@ -19,7 +19,7 @@ simulation:
   random_seed: 42
 
 demand:
-  arrival_rate_per_hour: 12.0  # Higher volume in urban area
+  arrival_rate_per_hour: 11.2  # Sum of transfer_origins arrival rates (2.4+3.0+2.0+1.6+2.2)
   priority_distribution:
     CRITICAL: 0.20  # Higher critical proportion (trauma centers available)
     URGENT: 0.55
@@ -365,7 +365,7 @@ resources:
       has_emergency: true
       city: Phoenix
     - id: AZ-005
-      name: HONOR HEALTH SCOTTSDALE OSBORN MEDICAL CENTER
+      name: HONORHEALTH SCOTTSDALE OSBORN MEDICAL CENTER
       lat: 33.4982
       lon: -111.9243
       total_beds: 347
@@ -441,7 +441,7 @@ transfer_origins:
     lon: -112.0563
     arrival_rate: 2.4  # Higher volume in central location
   - id: AZ-UC-002
-    name: HONOR HEALTH URGENT CARE - SCOTTSDALE
+    name: HONORHEALTH URGENT CARE - SCOTTSDALE
     lat: 33.4952
     lon: -111.9253
     arrival_rate: 3.0  # High volume in affluent area
