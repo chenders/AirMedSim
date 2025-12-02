@@ -71,77 +71,93 @@ describe("useSmoothedPosition", () => {
     });
   });
 
-  describe("Rotation (No Smoothing)", () => {
-    // Rotation is NOT smoothed - it's applied directly to avoid heading direction bugs.
-    // When ambulances transition from idle to moving, smoothing the rotation caused them
-    // to briefly point in the wrong direction (interpolating from 0 to the target heading).
+  describe("Rotation Smoothing", () => {
+    // Rotation IS smoothed when vehicle is moving (hasPath=true)
+    // When transitioning from idle to moving (hasPath false->true), rotation snaps
+    // to avoid spinning from arbitrary default heading
 
-    it("should set rotation directly to target without smoothing", () => {
+    it("should snap rotation when transitioning from no-path to having-path", () => {
       const { result, rerender } = renderHook(
-        ({ pos, rot }) => useSmoothedPosition(pos, rot, 0.5),
+        ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.5, hasPath),
         {
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 0 },
+          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 0, hasPath: false },
         },
       );
 
-      // Update with different rotation
-      rerender({ pos: { lat: 45.01, lng: -110.0 }, rot: -90 });
+      // Transition from idle (no path) to moving (has path) with new rotation
+      rerender({ pos: { lat: 45.01, lng: -110.0 }, rot: -90, hasPath: true });
 
-      // Rotation should immediately match target (no smoothing)
+      // Rotation should snap immediately (no smoothing for idle->moving transition)
       expect(result.current.rotation).toBe(-90);
     });
 
-    it("should immediately reflect rotation changes", () => {
+    it("should smooth rotation when already moving (hasPath stays true)", async () => {
       const { result, rerender } = renderHook(
-        ({ pos, rot }) => useSmoothedPosition(pos, rot, 0.5),
+        ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.5, hasPath),
         {
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 0 },
+          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 0, hasPath: true },
         },
       );
 
-      // Test various rotation values - all should be immediate
-      const rotations = [-90, 45, 180, -135, 0];
-      for (const rot of rotations) {
-        rerender({ pos: { lat: 45.0, lng: -110.0 }, rot });
-        expect(result.current.rotation).toBe(rot);
-      }
+      // Change rotation while still moving
+      rerender({ pos: { lat: 45.01, lng: -110.0 }, rot: 90, hasPath: true });
+
+      // Simulate animation frames for smoothing (need >33ms for throttle)
+      act(() => {
+        advanceFrame(20);
+        advanceFrame(20);
+        advanceFrame(20);
+      });
+
+      // Rotation should be moving towards target (smoothed)
+      await waitFor(() => {
+        expect(result.current.rotation).toBeGreaterThan(0);
+        expect(result.current.rotation).toBeLessThan(90);
+      });
     });
 
     it("should keep rotation stable when target doesn't change", () => {
       const { result, rerender } = renderHook(
-        ({ pos, rot }) => useSmoothedPosition(pos, rot, 0.5),
+        ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.5, hasPath),
         {
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 45 },
+          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 45, hasPath: true },
         },
       );
 
       // Small position change but same rotation
-      rerender({ pos: { lat: 45.00001, lng: -110.0 }, rot: 45 });
+      rerender({ pos: { lat: 45.00001, lng: -110.0 }, rot: 45, hasPath: true });
 
       // Rotation should stay at 45
       expect(result.current.rotation).toBe(45);
     });
 
-    it("should maintain rotation during continuous position updates", () => {
+    it("should maintain rotation during continuous position updates with same heading", async () => {
       const { result, rerender } = renderHook(
-        ({ pos, rot }) => useSmoothedPosition(pos, rot, 0.8),
+        ({ pos, rot, hasPath }) => useSmoothedPosition(pos, rot, 0.8, hasPath),
         {
-          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: -90 },
+          // Use 270 which is equivalent to -90 but already normalized
+          initialProps: { pos: { lat: 45.0, lng: -110.0 }, rot: 270, hasPath: true },
         },
       );
 
       // Simulate continuous northward movement with consistent heading
       const updates = [
-        { pos: { lat: 45.005, lng: -110.0 }, rot: -90 },
-        { pos: { lat: 45.01, lng: -110.0 }, rot: -90 },
-        { pos: { lat: 45.015, lng: -110.0 }, rot: -90 },
+        { pos: { lat: 45.005, lng: -110.0 }, rot: 270, hasPath: true },
+        { pos: { lat: 45.01, lng: -110.0 }, rot: 270, hasPath: true },
+        { pos: { lat: 45.015, lng: -110.0 }, rot: 270, hasPath: true },
       ];
 
       for (const update of updates) {
         rerender(update);
-        // Rotation should always match target exactly
-        expect(result.current.rotation).toBe(-90);
+        act(() => {
+          advanceFrame(16);
+        });
       }
+
+      // Rotation should converge to target (270 degrees = -90 normalized)
+      await waitFor(() => {
+        expect(Math.abs(result.current.rotation - 270)).toBeLessThan(1);
+      });
     });
   });
 

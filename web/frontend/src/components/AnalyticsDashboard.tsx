@@ -18,12 +18,16 @@ import { formatCurrency, formatDuration } from "../utils/formatters";
 
 interface AnalyticsDashboardProps {
   runId?: number;
+  onRunSelect?: (runId: number | null) => void;
 }
 
 /**
  * Comprehensive analytics dashboard with KPIs, cost analysis, and comparisons
  */
-export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
+export function AnalyticsDashboard({
+  runId,
+  onRunSelect,
+}: AnalyticsDashboardProps) {
   const [kpis, setKpis] = useState<AnalyticsKPIs | null>(null);
   const [summaryRuns, setSummaryRuns] = useState<AnalyticsSummaryRun[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<number | null>(
@@ -32,21 +36,38 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Sync selectedRunId with prop when it changes
+  useEffect(() => {
+    if (runId !== undefined) {
+      setSelectedRunId(runId);
+    }
+  }, [runId]);
+
+  // Handle run selection - update local state and notify parent
+  const handleRunSelect = (newRunId: number | null) => {
+    setSelectedRunId(newRunId);
+    if (onRunSelect) {
+      onRunSelect(newRunId);
+    }
+  };
+
   // Load summary runs on mount
   useEffect(() => {
     const loadSummary = async () => {
       try {
         const data = await apiClient.getAnalyticsSummary(20);
         setSummaryRuns(data.runs);
-        if (!selectedRunId && data.runs.length > 0) {
-          setSelectedRunId(data.runs[0].run_id);
+        // Only auto-select first run if no runId was provided via URL
+        if (runId === undefined && !selectedRunId && data.runs.length > 0) {
+          handleRunSelect(data.runs[0].run_id);
         }
       } catch (err) {
         console.error("Failed to load summary:", err);
       }
     };
     loadSummary();
-  }, [selectedRunId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Load KPIs when run ID changes
   useEffect(() => {
@@ -199,7 +220,7 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
         <div className="flex items-center gap-4">
           <select
             value={selectedRunId || ""}
-            onChange={(e) => setSelectedRunId(Number(e.target.value))}
+            onChange={(e) => handleRunSelect(Number(e.target.value) || null)}
             className="bg-gray-700 text-gray-100 rounded-lg px-4 py-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500"
           >
             <option value="">Select a run...</option>
@@ -494,7 +515,7 @@ export function AnalyticsDashboard({ runId }: AnalyticsDashboardProps) {
                     className={`border-b border-gray-600 cursor-pointer hover:bg-gray-600 ${
                       selectedRunId === run.run_id ? "bg-gray-600" : ""
                     }`}
-                    onClick={() => setSelectedRunId(run.run_id)}
+                    onClick={() => handleRunSelect(run.run_id)}
                   >
                     <td className="py-2 px-3">#{run.run_id}</td>
                     <td className="py-2 px-3">{run.dispatch_strategy}</td>

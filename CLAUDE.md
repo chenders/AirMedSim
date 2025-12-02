@@ -175,7 +175,11 @@ Key components for simulation playback and visualization. See component JSDoc an
 **Library**: React Router DOM v7 for client-side routing
 
 **Routes** (defined in `web/frontend/src/main.tsx`):
-- `/` - Main application (App.tsx) with Map, Analytics, and What-If tabs
+- `/` - Redirects to `/map`
+- `/map` - Map view with hospital network and simulation runner
+- `/analytics` - Analytics dashboard (auto-selects most recent run)
+- `/analytics/:runId` - Analytics dashboard with specific run selected (e.g., `/analytics/287`)
+- `/scenarios` - What-If scenario builder and comparison
 - `/simulation/:id` - Simulation playback page for shareable URLs
 
 **Google Maps Loading**: `LoadScript` is wrapped around all routes in `main.tsx` to ensure Google Maps is loaded once and shared across all pages.

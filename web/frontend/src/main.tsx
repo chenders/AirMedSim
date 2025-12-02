@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LoadScript } from "@react-google-maps/api";
 import "./index.css";
 import App from "./App.tsx";
@@ -28,7 +28,11 @@ function AppWithMaps() {
     <LoadScript googleMapsApiKey={apiKey}>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<App />} />
+          <Route path="/" element={<Navigate to="/map" replace />} />
+          <Route path="/map" element={<App />} />
+          <Route path="/analytics" element={<App />} />
+          <Route path="/analytics/:runId" element={<App />} />
+          <Route path="/scenarios" element={<App />} />
           <Route path="/simulation/:id" element={<SimulationPage />} />
         </Routes>
       </BrowserRouter>

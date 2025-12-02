@@ -3,26 +3,48 @@
  */
 
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Map } from "./components/Map";
 import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
 import { ScenariosPage } from "./components/ScenariosPage";
 import { apiClient } from "./services/api";
-import type { Hospital } from "./types";
+import type { Hospital, AnalyticsSummaryRun } from "./types";
 
 type TabView = "map" | "analytics" | "scenarios";
 
 function App() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { runId } = useParams<{ runId?: string }>();
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadingSimulation, setLoadingSimulation] = useState(false);
   const [simulationError, setSimulationError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabView>("map");
+  const [availableRuns, setAvailableRuns] = useState<AnalyticsSummaryRun[]>([]);
+  const [selectedExistingRun, setSelectedExistingRun] = useState<string>("");
+
+  // Derive active tab from URL path
+  const getActiveTab = (): TabView => {
+    const path = location.pathname;
+    if (path.startsWith("/analytics")) return "analytics";
+    if (path === "/scenarios") return "scenarios";
+    return "map";
+  };
+  const activeTab = getActiveTab();
+
+  // Handle run selection in analytics - update URL
+  const handleRunSelect = (selectedRunId: number | null) => {
+    if (selectedRunId) {
+      navigate(`/analytics/${selectedRunId}`);
+    } else {
+      navigate("/analytics");
+    }
+  };
 
   useEffect(() => {
     loadHospitals();
+    loadAvailableRuns();
   }, []);
 
   const loadHospitals = async () => {
@@ -37,6 +59,21 @@ function App() {
       console.error("Error loading hospitals:", err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadAvailableRuns = async () => {
+    try {
+      const data = await apiClient.getAnalyticsSummary(20);
+      setAvailableRuns(data.runs);
+    } catch (err) {
+      console.error("Failed to load available runs:", err);
+    }
+  };
+
+  const loadExistingSimulation = () => {
+    if (selectedExistingRun) {
+      navigate(`/simulation/${selectedExistingRun}`);
     }
   };
 
@@ -79,7 +116,8 @@ function App() {
           {/* Navigation Tabs */}
           <div className="flex items-center gap-1 bg-gray-700/50 rounded-lg p-1">
             <button
-              onClick={() => setActiveTab("map")}
+              onClick={() => navigate("/map")}
+              data-testid="nav-map"
               className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                 activeTab === "map"
                   ? "bg-primary-600 text-white"
@@ -89,7 +127,8 @@ function App() {
               🗺️ Map
             </button>
             <button
-              onClick={() => setActiveTab("analytics")}
+              onClick={() => navigate("/analytics")}
+              data-testid="nav-analytics"
               className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                 activeTab === "analytics"
                   ? "bg-primary-600 text-white"
@@ -99,7 +138,8 @@ function App() {
               📊 Analytics
             </button>
             <button
-              onClick={() => setActiveTab("scenarios")}
+              onClick={() => navigate("/scenarios")}
+              data-testid="nav-scenarios"
               className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                 activeTab === "scenarios"
                   ? "bg-primary-600 text-white"
@@ -152,20 +192,66 @@ function App() {
               className="w-80 bg-gray-800 border-l border-gray-700 p-4 overflow-y-auto"
               data-testid="info-panel"
             >
-              {/* Run Simulation Button */}
-              <div className="mb-4">
+              {/* Simulation Controls */}
+              <div className="mb-4 space-y-3">
                 {simulationError && (
                   <div
-                    className="px-3 py-2 mb-2 bg-red-900/30 border border-red-700/50 rounded-md"
+                    className="px-3 py-2 bg-red-900/30 border border-red-700/50 rounded-md"
                     data-testid="simulation-error"
                   >
                     <p className="text-xs text-red-300">{simulationError}</p>
                   </div>
                 )}
+
+                {/* Load Existing Simulation */}
+                {availableRuns.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="block text-xs font-medium text-gray-400">
+                      Load Existing Simulation
+                    </label>
+                    <div className="flex gap-2">
+                      <select
+                        value={selectedExistingRun}
+                        onChange={(e) => setSelectedExistingRun(e.target.value)}
+                        data-testid="existing-run-select"
+                        className="flex-1 px-3 py-2 bg-gray-700 text-gray-100 rounded-lg border border-gray-600
+                                   text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      >
+                        <option value="">Select a run...</option>
+                        {availableRuns.map((run) => (
+                          <option key={run.run_id} value={run.run_id}>
+                            #{run.run_id} - {run.dispatch_strategy} ({run.completed}/{run.total_requests})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        onClick={loadExistingSimulation}
+                        disabled={!selectedExistingRun}
+                        data-testid="load-existing-button"
+                        className="px-3 py-2 bg-gray-600 text-white rounded-lg text-sm font-medium
+                                   hover:bg-gray-500 disabled:opacity-50 disabled:cursor-not-allowed
+                                   transition-colors"
+                      >
+                        Load
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Divider */}
+                {availableRuns.length > 0 && (
+                  <div className="flex items-center gap-2 text-xs text-gray-500">
+                    <div className="flex-1 border-t border-gray-600"></div>
+                    <span>or</span>
+                    <div className="flex-1 border-t border-gray-600"></div>
+                  </div>
+                )}
+
+                {/* Run New Simulation */}
                 <button
                   onClick={loadSimulation}
                   disabled={loadingSimulation}
-                  data-testid="load-simulation-button"
+                  data-testid="run-simulation-button"
                   className="w-full px-4 py-2.5 bg-primary-600 text-white rounded-lg font-semibold text-sm
                                transition-all duration-200 shadow-lg
                                hover:shadow-xl hover:bg-primary-500
@@ -198,7 +284,7 @@ function App() {
                       <span>Running...</span>
                     </>
                   ) : (
-                    <span>▶ Run Simulation</span>
+                    <span>▶ Run New Simulation</span>
                   )}
                 </button>
               </div>
@@ -336,7 +422,10 @@ function App() {
         {/* Analytics Tab Content */}
         {activeTab === "analytics" && (
           <div className="flex-1 p-6 overflow-y-auto">
-            <AnalyticsDashboard />
+            <AnalyticsDashboard
+              runId={runId ? Number(runId) : undefined}
+              onRunSelect={handleRunSelect}
+            />
           </div>
         )}
 

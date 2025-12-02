@@ -334,12 +334,12 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
 
   // Calculate heading from path segment based on progress
   // This ensures the vehicle points in the direction of the current route segment
-  const targetHeading = useMemo(() => {
+  const { targetHeading, hasValidPath } = useMemo(() => {
     const { path, progress } = ambulanceState;
 
-    // No path available - default to East
+    // No path available - default to East, mark as no valid path
     if (!path || path.length < 2) {
-      return 0;
+      return { targetHeading: 0, hasValidPath: false };
     }
 
     // Find the current segment based on progress
@@ -357,12 +357,13 @@ export function AnimatedAmbulance({ ambulanceState }: AnimatedAmbulanceProps) {
 
     // Convert to rotation: SVG icons point right (East = 90°)
     // So we need: bearing - 90 to align with the heading
-    return bearing - 90;
+    return { targetHeading: bearing - 90, hasValidPath: true };
   }, [ambulanceState]);
 
   // Apply position and rotation smoothing for fluid animation
+  // Pass hasValidPath so the hook knows when to snap vs smooth rotation
   const { position: smoothedPosition, rotation: smoothedRotation } =
-    useSmoothedPosition(ambulanceState.position, targetHeading, 0.15);
+    useSmoothedPosition(ambulanceState.position, targetHeading, 0.15, hasValidPath);
 
   return (
     <OverlayView
