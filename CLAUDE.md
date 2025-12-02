@@ -59,6 +59,73 @@ The `useSimulationPlayer` hook tracks ambulance positions through 6 phases:
 - Tests: `tests/unit/test_multi_hospital_engine.py::TestAmbulanceLifecycleEvents`
 - Frontend tests: `web/frontend/src/hooks/useSimulationPlayer.test.ts`
 
+## Air Ambulance Operations
+
+Air ambulances (helicopters and fixed-wing aircraft) have realistic takeoff/landing simulation with altitude tracking.
+
+**Aircraft Events (in addition to standard lifecycle):**
+For air transport modes (`AIR`, `AIR_FIXED_WING`), additional events are emitted:
+- `aircraft_startup` - Engine startup sequence begins
+- `aircraft_takeoff` - Aircraft leaves ground
+- `aircraft_landing` - Aircraft touches down
+- `aircraft_shutdown` - Engine shutdown complete
+
+**Flight Phase Timing (configurable in `air_operations` config section):**
+
+| Phase | Helicopter (default) | Fixed-Wing (default) |
+|-------|---------------------|---------------------|
+| Startup | 2.5 ± 0.5 min | 7.0 ± 2.0 min |
+| Takeoff | 2.0 ± 0.5 min | 5.0 ± 1.5 min |
+| Landing | 2.0 ± 0.5 min | 7.0 ± 2.0 min |
+| Shutdown | 2.0 ± 0.5 min | 5.0 ± 1.5 min |
+| Cruise Altitude | 1,500 ft AGL | 8,000 ft AGL |
+
+**Hot Start:** When an aircraft returns from a mission and is immediately re-dispatched (engine still warm), startup time is reduced by 50%.
+
+**Frontend Altitude Visualization:**
+- `FlightPhase` type: `"ground" | "climb" | "cruise" | "descent" | "hover"`
+- Altitude is calculated based on flight progress:
+  - First 10% (helicopter) / 15% (fixed-wing) of flight: climb phase
+  - Last 10% / 15%: descent phase
+  - Middle portion: cruise at altitude
+- `AltitudeLabel` component shows altitude during climb/descent with directional arrows (↑/↓)
+- `useSmoothedAltitude` hook provides smooth animation of altitude changes
+
+**AmbulanceState altitude fields:**
+```typescript
+altitude_agl_feet?: number;   // Current altitude Above Ground Level in feet
+flight_phase?: FlightPhase;   // Current flight phase
+is_airborne?: boolean;        // Whether aircraft is in flight
+```
+
+**Configuration Example (`air_operations` section in YAML):**
+```yaml
+air_operations:
+  helicopter_startup_mean: 2.5
+  helicopter_startup_std: 0.5
+  helicopter_takeoff_mean: 2.0
+  helicopter_takeoff_std: 0.5
+  helicopter_landing_mean: 2.0
+  helicopter_landing_std: 0.5
+  helicopter_shutdown_mean: 2.0
+  helicopter_shutdown_std: 0.5
+  helicopter_cruise_altitude_agl: 1500.0  # feet AGL
+  fixed_wing_startup_mean: 7.0
+  fixed_wing_startup_std: 2.0
+  fixed_wing_takeoff_mean: 5.0
+  fixed_wing_takeoff_std: 1.5
+  fixed_wing_landing_mean: 7.0
+  fixed_wing_landing_std: 2.0
+  fixed_wing_shutdown_mean: 5.0
+  fixed_wing_shutdown_std: 1.5
+  fixed_wing_cruise_altitude_agl: 8000.0  # feet AGL
+```
+
+**Tests:**
+- Backend: `tests/unit/test_multi_hospital_engine.py::TestAirOperations`
+- Frontend: `web/frontend/src/hooks/useSmoothedAltitude.test.ts`
+- Frontend: `web/frontend/src/hooks/useSimulationPlayer.test.ts` (Air ambulance altitude section)
+
 ## Data Integration
 
 **Routing**: OSRM (free, runs via Docker) for turn-by-turn directions and distance/time matrices. Adjust travel times: weather multipliers (wet 1.15x, snow 1.5x, ice 2.0x), traffic patterns, time-of-day. Use Dijkstra/A* algorithms.

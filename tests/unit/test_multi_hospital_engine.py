@@ -1013,3 +1013,306 @@ class TestDualUseAmbulanceAvailability:
         for amb in sim.ambulances:
             assert amb.service_type == ServiceType.DEDICATED
             assert amb.availability_factor == 1.0
+
+
+class TestAirOperations:
+    """Test air ambulance operations with flight phases and altitude."""
+
+    @pytest.fixture
+    def air_ambulance_config(self):
+        """Create configuration with air ambulances."""
+        config_dict = {
+            "simulation": {
+                "duration_hours": 2,
+                "warm_up_hours": 0,
+                "replications": 1,
+                "random_seed": 42,
+            },
+            "demand": {
+                "arrival_rate_per_hour": 3.0,
+                "priority_distribution": {
+                    "CRITICAL": 0.3,
+                    "URGENT": 0.5,
+                    "STABLE": 0.2,
+                },
+                "condition_distribution": {
+                    "sepsis": 0.2,
+                    "trauma": 0.3,
+                    "stroke": 0.2,
+                    "cardiac": 0.2,
+                    "general": 0.1,
+                },
+            },
+            "hospitals": [
+                {
+                    "id": "TRAUMA_CENTER",
+                    "name": "Regional Trauma Center",
+                    "lat": 46.5,
+                    "lon": -111.5,
+                    "total_beds": 200,
+                    "available_beds": 50,
+                    "trauma_level": 1,
+                },
+            ],
+            "ambulances": [
+                {
+                    "id": "HELI001",
+                    "transport_mode": "AIR",
+                    "base_lat": 46.6,
+                    "base_lon": -111.6,
+                    "speed_mph": 150.0,
+                },
+                {
+                    "id": "FIXED001",
+                    "transport_mode": "AIR_FIXED_WING",
+                    "base_lat": 46.7,
+                    "base_lon": -111.7,
+                    "speed_mph": 250.0,
+                },
+                {
+                    "id": "GROUND001",
+                    "transport_mode": "GROUND_ALS",
+                    "base_lat": 46.5,
+                    "base_lon": -111.5,
+                    "speed_mph": 55.0,
+                },
+            ],
+            "transfer_origins": [
+                {
+                    "id": "RURAL_01",
+                    "name": "Rural Clinic 1",
+                    "lat": 46.3,
+                    "lon": -111.3,
+                    "arrival_rate": 2.0,
+                },
+            ],
+            "operations": {
+                "dispatch_time_mean": 5.0,
+                "dispatch_time_std": 2.0,
+                "scene_time_mean": 15.0,
+                "scene_time_std": 5.0,
+                "handoff_time_mean": 10.0,
+                "handoff_time_std": 3.0,
+            },
+            "air_operations": {
+                "helicopter_startup_mean": 2.5,
+                "helicopter_startup_std": 0.5,
+                "helicopter_takeoff_mean": 2.0,
+                "helicopter_takeoff_std": 0.5,
+                "helicopter_landing_mean": 2.0,
+                "helicopter_landing_std": 0.5,
+                "helicopter_shutdown_mean": 2.0,
+                "helicopter_shutdown_std": 0.5,
+                "helicopter_cruise_altitude_agl": 1500.0,
+                "fixed_wing_startup_mean": 7.0,
+                "fixed_wing_startup_std": 2.0,
+                "fixed_wing_takeoff_mean": 5.0,
+                "fixed_wing_takeoff_std": 1.5,
+                "fixed_wing_landing_mean": 7.0,
+                "fixed_wing_landing_std": 2.0,
+                "fixed_wing_shutdown_mean": 5.0,
+                "fixed_wing_shutdown_std": 1.5,
+                "fixed_wing_cruise_altitude_agl": 8000.0,
+            },
+            "routing": {"method": "haversine"},
+        }
+        return Config.from_dict(config_dict)
+
+    def test_is_fixed_wing_detection(self, air_ambulance_config, test_hospitals):
+        """Should correctly identify fixed-wing vs helicopter aircraft."""
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        sim.setup()
+
+        # Find each ambulance type
+        heli = next(amb for amb in sim.ambulances if amb.id == "HELI001")
+        fixed_wing = next(amb for amb in sim.ambulances if amb.id == "FIXED001")
+        ground = next(amb for amb in sim.ambulances if amb.id == "GROUND001")
+
+        assert sim._is_fixed_wing(heli) is False
+        assert sim._is_fixed_wing(fixed_wing) is True
+        assert sim._is_fixed_wing(ground) is False
+
+    def test_get_air_timing_helicopter(self, air_ambulance_config, test_hospitals):
+        """Should return helicopter timing for helicopter aircraft."""
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        sim.setup()
+
+        heli = next(amb for amb in sim.ambulances if amb.id == "HELI001")
+
+        # Normal startup (not hot start)
+        startup_time = sim._get_air_timing(heli, "startup", hot_start=False)
+        # Should be around 2.5 minutes (mean) with some variance
+        assert 1.0 <= startup_time <= 5.0
+
+        # Hot start should be faster (50% of normal)
+        hot_startup_time = sim._get_air_timing(heli, "startup", hot_start=True)
+        assert hot_startup_time < startup_time or hot_startup_time <= 2.5
+
+    def test_get_air_timing_fixed_wing(self, air_ambulance_config, test_hospitals):
+        """Should return fixed-wing timing for fixed-wing aircraft."""
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        sim.setup()
+
+        fixed_wing = next(amb for amb in sim.ambulances if amb.id == "FIXED001")
+
+        # Fixed-wing has longer startup time (7 min mean vs 2.5 for heli)
+        startup_time = sim._get_air_timing(fixed_wing, "startup", hot_start=False)
+        assert 3.0 <= startup_time <= 15.0
+
+        # Fixed-wing has longer takeoff time (5 min mean vs 2 for heli)
+        takeoff_time = sim._get_air_timing(fixed_wing, "takeoff")
+        assert 2.0 <= takeoff_time <= 10.0
+
+    def test_get_cruise_altitude_helicopter(self, air_ambulance_config, test_hospitals):
+        """Should return correct cruise altitude for helicopters."""
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        sim.setup()
+
+        heli = next(amb for amb in sim.ambulances if amb.id == "HELI001")
+        altitude = sim._get_cruise_altitude_agl(heli)
+        assert altitude == 1500.0
+
+    def test_get_cruise_altitude_fixed_wing(self, air_ambulance_config, test_hospitals):
+        """Should return correct cruise altitude for fixed-wing."""
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        sim.setup()
+
+        fixed_wing = next(amb for amb in sim.ambulances if amb.id == "FIXED001")
+        altitude = sim._get_cruise_altitude_agl(fixed_wing)
+        assert altitude == 8000.0
+
+    def test_aircraft_events_emitted_for_air_ambulance(
+        self, air_ambulance_config, test_hospitals
+    ):
+        """Air ambulances should emit aircraft operation events."""
+        # Use only helicopter to ensure predictable dispatch
+        air_ambulance_config.ambulances = [air_ambulance_config.ambulances[0]]
+        air_ambulance_config.simulation.duration_hours = 3.0
+        air_ambulance_config.demand.arrival_rate_per_hour = 4.0
+
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        metrics = sim.run()
+
+        # Check for aircraft events
+        aircraft_events = [
+            e
+            for e in metrics.events
+            if e["event_type"]
+            in [
+                "aircraft_startup",
+                "aircraft_takeoff",
+                "aircraft_landing",
+                "aircraft_shutdown",
+            ]
+        ]
+
+        # If there were any completed transfers, we should have aircraft events
+        completed = [
+            e for e in metrics.events if e["event_type"] == "transfer_completed"
+        ]
+        if len(completed) > 0:
+            assert (
+                len(aircraft_events) > 0
+            ), "Expected aircraft events for air ambulance transfers"
+
+            # Check event structure
+            startup_events = [
+                e for e in aircraft_events if e["event_type"] == "aircraft_startup"
+            ]
+            if len(startup_events) > 0:
+                event = startup_events[0]
+                assert "ambulance_id" in event
+                assert "transfer_id" in event
+                assert "flight_phase" in event
+                assert "altitude_agl_feet" in event
+                assert event["transport_mode"] == "air"  # Helicopter
+
+    def test_no_aircraft_events_for_ground_ambulance(
+        self, air_ambulance_config, test_hospitals
+    ):
+        """Ground ambulances should not emit aircraft operation events."""
+        # Use only ground ambulance
+        air_ambulance_config.ambulances = [
+            amb
+            for amb in air_ambulance_config.ambulances
+            if amb.get("id") == "GROUND001"
+        ]
+        air_ambulance_config.simulation.duration_hours = 3.0
+
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        metrics = sim.run()
+
+        # Should have no aircraft events
+        aircraft_events = [
+            e
+            for e in metrics.events
+            if e["event_type"]
+            in [
+                "aircraft_startup",
+                "aircraft_takeoff",
+                "aircraft_landing",
+                "aircraft_shutdown",
+            ]
+        ]
+        assert len(aircraft_events) == 0
+
+    def test_aircraft_event_sequence(self, air_ambulance_config, test_hospitals):
+        """Aircraft events should follow startup->takeoff->..->landing->shutdown sequence."""
+        # Use only helicopter
+        air_ambulance_config.ambulances = [air_ambulance_config.ambulances[0]]
+        air_ambulance_config.simulation.duration_hours = 3.0
+        air_ambulance_config.demand.arrival_rate_per_hour = 4.0
+
+        sim = MultiHospitalSimulation(air_ambulance_config, test_hospitals)
+        metrics = sim.run()
+
+        # Get completed transfers
+        completed = [
+            e for e in metrics.events if e["event_type"] == "transfer_completed"
+        ]
+
+        if len(completed) > 0:
+            transfer_id = completed[0]["transfer_id"]
+
+            # Get aircraft events for this transfer
+            aircraft_events = [
+                e
+                for e in metrics.events
+                if e.get("transfer_id") == transfer_id
+                and e["event_type"]
+                in [
+                    "aircraft_startup",
+                    "aircraft_takeoff",
+                    "aircraft_landing",
+                    "aircraft_shutdown",
+                ]
+            ]
+
+            if len(aircraft_events) > 0:
+                # Sort by timestamp
+                aircraft_events.sort(key=lambda e: e["timestamp"])
+
+                # Extract event types in order
+                event_types = [e["event_type"] for e in aircraft_events]
+
+                # First two events of transfer should be startup followed by takeoff
+                first_two = event_types[:2]
+                assert first_two == [
+                    "aircraft_startup",
+                    "aircraft_takeoff",
+                ], f"Expected startup->takeoff, got {first_two}"
+
+    def test_air_operations_config_default_values(
+        self, multi_hospital_config, test_hospitals
+    ):
+        """Air operations should use default values when not configured."""
+        # multi_hospital_config doesn't have air_operations section
+        sim = MultiHospitalSimulation(multi_hospital_config, test_hospitals)
+        sim.setup()
+
+        # Should still have air_operations with defaults
+        assert sim.config.air_operations is not None
+        assert sim.config.air_operations.helicopter_startup_mean == 2.5
+        assert sim.config.air_operations.helicopter_cruise_altitude_agl == 1500.0
+        assert sim.config.air_operations.fixed_wing_startup_mean == 7.0
+        assert sim.config.air_operations.fixed_wing_cruise_altitude_agl == 8000.0

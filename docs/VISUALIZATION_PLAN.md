@@ -243,7 +243,8 @@ web/frontend/src/
 
 **Future Enhancements:**
 - WebSocket support for live simulations
-- Multiple ambulance types (ground, helicopter)
+- ✅ Multiple ambulance types (ground, helicopter, fixed-wing) - IMPLEMENTED
+- ✅ Air ambulance altitude visualization - IMPLEMENTED
 - Hospital capacity visualization (bed availability)
 - Transfer request queue visualization
 - Comparison mode (multiple strategies side-by-side)
@@ -334,3 +335,44 @@ function App() {
 2. Run a simulation to generate results
 3. Start frontend: `cd web/frontend && npm run dev`
 4. Click "Load Simulation" button in the UI
+
+## Air Ambulance Altitude Visualization
+
+### Implementation (December 2024)
+
+Air ambulances now display realistic altitude changes during flight with visual indicators.
+
+#### Components Added:
+- `useSmoothedAltitude.ts` - Hook for smooth altitude animation
+- `AltitudeLabel` in `AnimatedAmbulance.tsx` - Shows altitude during climb/descent
+
+#### Flight Phases:
+| Phase | Description | Altitude Label |
+|-------|-------------|----------------|
+| ground | On ground (idle, at_scene, at_hospital) | Hidden |
+| climb | Climbing after takeoff | ↑ 750 ft |
+| cruise | Level flight at altitude | Hidden |
+| descent | Descending for landing | ↓ 500 ft |
+| hover | Helicopter hovering (future) | Shows altitude |
+
+#### Aircraft Types:
+| Type | Cruise Altitude | Climb/Descent Duration |
+|------|-----------------|------------------------|
+| Helicopter (`air`) | 1,500 ft AGL | 10% of flight each |
+| Fixed-Wing (`air_fixed_wing`) | 8,000 ft AGL | 15% of flight each |
+
+#### Visual Effects:
+- Altitude label with directional arrow during climb/descent
+- Scale effect: aircraft appears 10% larger when airborne
+- Enhanced shadow effect when airborne
+
+#### State Fields Added to `AmbulanceState`:
+```typescript
+altitude_agl_feet?: number;   // Current altitude in feet AGL
+flight_phase?: FlightPhase;   // "ground" | "climb" | "cruise" | "descent" | "hover"
+is_airborne?: boolean;        // True when aircraft is flying
+```
+
+#### Tests:
+- `web/frontend/src/hooks/useSmoothedAltitude.test.ts` - 9 tests
+- `web/frontend/src/hooks/useSimulationPlayer.test.ts` - "Air ambulance altitude" section (8 tests)

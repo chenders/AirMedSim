@@ -63,6 +63,30 @@ operations:
   dispatch_time_mean: 5.0
   dispatch_time_std: 1.0
 
+# Air ambulance operational timing (in minutes)
+air_operations:
+  # Helicopter timing
+  helicopter_startup_mean: 2.5
+  helicopter_startup_std: 0.5
+  helicopter_takeoff_mean: 2.0
+  helicopter_takeoff_std: 0.5
+  helicopter_landing_mean: 2.0
+  helicopter_landing_std: 0.5
+  helicopter_shutdown_mean: 2.0
+  helicopter_shutdown_std: 0.5
+  helicopter_cruise_altitude_agl: 1500.0  # feet AGL
+
+  # Fixed-wing timing
+  fixed_wing_startup_mean: 7.0
+  fixed_wing_startup_std: 2.0
+  fixed_wing_takeoff_mean: 5.0
+  fixed_wing_takeoff_std: 1.5
+  fixed_wing_landing_mean: 7.0
+  fixed_wing_landing_std: 2.0
+  fixed_wing_shutdown_mean: 5.0
+  fixed_wing_shutdown_std: 1.5
+  fixed_wing_cruise_altitude_agl: 8000.0  # feet AGL
+
 # For Phase 1, use simple straight-line distance
 # Will be replaced with OSRM in Phase 2
 routing:

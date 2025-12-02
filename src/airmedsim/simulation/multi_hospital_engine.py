@@ -295,6 +295,67 @@ class MultiHospitalSimulation:
         impact = WeatherImpact.from_conditions(self.current_weather)
         return not impact.air_ambulance_restricted
 
+    def _is_fixed_wing(self, ambulance: Ambulance) -> bool:
+        """
+        Check if ambulance is a fixed-wing aircraft.
+
+        Args:
+            ambulance: Ambulance to check
+
+        Returns:
+            True if fixed-wing, False if helicopter or ground
+        """
+        return ambulance.transport_mode == TransportMode.AIR_FIXED_WING
+
+    def _get_air_timing(
+        self, ambulance: Ambulance, phase: str, hot_start: bool = False
+    ) -> float:
+        """
+        Get timing for air operations phase based on aircraft type.
+
+        Args:
+            ambulance: Ambulance (air vehicle)
+            phase: Phase name ("startup", "takeoff", "landing", "shutdown")
+            hot_start: Whether this is a hot start (engine still running, quicker)
+
+        Returns:
+            Duration in minutes
+        """
+        assert self.rng is not None, "Simulation not set up"
+        air_ops = self.config.air_operations
+        is_fixed = self._is_fixed_wing(ambulance)
+
+        # Get mean and std based on aircraft type and phase
+        if is_fixed:
+            prefix = "fixed_wing"
+        else:
+            prefix = "helicopter"
+
+        mean = getattr(air_ops, f"{prefix}_{phase}_mean")
+        std = getattr(air_ops, f"{prefix}_{phase}_std")
+
+        # Hot start reduces startup time by ~50%
+        if hot_start and phase == "startup":
+            mean = mean * 0.5
+            std = std * 0.5
+
+        return max(0, self.rng.normal(mean, std))
+
+    def _get_cruise_altitude_agl(self, ambulance: Ambulance) -> float:
+        """
+        Get cruise altitude AGL (Above Ground Level) based on aircraft type.
+
+        Args:
+            ambulance: Ambulance (air vehicle)
+
+        Returns:
+            Altitude in feet AGL
+        """
+        air_ops = self.config.air_operations
+        if self._is_fixed_wing(ambulance):
+            return air_ops.fixed_wing_cruise_altitude_agl
+        return air_ops.helicopter_cruise_altitude_agl
+
     def _is_available_for_interfacility(self, ambulance: Ambulance) -> bool:
         """
         Check if ambulance is available for interfacility transfer.
@@ -529,12 +590,66 @@ class MultiHospitalSimulation:
             )
             yield self.env.timeout(dispatch_delay)
 
+            # Air ambulance: startup and takeoff from base
+            if is_air:
+                cruise_altitude = self._get_cruise_altitude_agl(ambulance)
+
+                # Aircraft startup (cold start from base)
+                startup_time = self._get_air_timing(ambulance, "startup")
+                self.metrics.record_event(
+                    "aircraft_startup",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=0.0,
+                    flight_phase="ground",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=ambulance.current_location.latitude,
+                    location_lng=ambulance.current_location.longitude,
+                    is_hot_start=False,
+                )
+                yield self.env.timeout(startup_time)
+
+                # Aircraft takeoff (climb to cruise altitude)
+                takeoff_time = self._get_air_timing(ambulance, "takeoff")
+                self.metrics.record_event(
+                    "aircraft_takeoff",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=0.0,
+                    target_altitude_agl_feet=cruise_altitude,
+                    flight_phase="climb",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=ambulance.current_location.latitude,
+                    location_lng=ambulance.current_location.longitude,
+                )
+                yield self.env.timeout(takeoff_time)
+
             # Travel to origin (using route calculated at dispatch time)
             # Apply weather multiplier to travel time
             travel_time_to_origin = self.apply_weather_travel_multiplier(
                 route_to_origin.duration_minutes, ambulance
             )
             yield self.env.timeout(travel_time_to_origin)
+
+            # Air ambulance: landing at scene
+            if is_air:
+                cruise_altitude = self._get_cruise_altitude_agl(ambulance)
+                landing_time = self._get_air_timing(ambulance, "landing")
+                self.metrics.record_event(
+                    "aircraft_landing",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=cruise_altitude,
+                    target_altitude_agl_feet=0.0,
+                    flight_phase="descent",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=origin.location.latitude,
+                    location_lng=origin.location.longitude,
+                )
+                yield self.env.timeout(landing_time)
 
             # Arrive at origin
             arrival_origin_time = self.env.now
@@ -579,6 +694,44 @@ class MultiHospitalSimulation:
                 scene_time=scene_time,
             )
 
+            # Air ambulance: hot start and takeoff from scene
+            if is_air:
+                cruise_altitude = self._get_cruise_altitude_agl(ambulance)
+
+                # Hot start (engine may still be warm, quicker startup)
+                hot_startup_time = self._get_air_timing(
+                    ambulance, "startup", hot_start=True
+                )
+                self.metrics.record_event(
+                    "aircraft_startup",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=0.0,
+                    flight_phase="ground",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=origin.location.latitude,
+                    location_lng=origin.location.longitude,
+                    is_hot_start=True,
+                )
+                yield self.env.timeout(hot_startup_time)
+
+                # Takeoff from scene
+                takeoff_time = self._get_air_timing(ambulance, "takeoff")
+                self.metrics.record_event(
+                    "aircraft_takeoff",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=0.0,
+                    target_altitude_agl_feet=cruise_altitude,
+                    flight_phase="climb",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=origin.location.latitude,
+                    location_lng=origin.location.longitude,
+                )
+                yield self.env.timeout(takeoff_time)
+
             # Depart from origin
             departure_time = self.env.now
             transfer.update_state(TransferState.IN_TRANSIT, departure_time)
@@ -611,6 +764,24 @@ class MultiHospitalSimulation:
                 route_to_dest.duration_minutes, ambulance
             )
             yield self.env.timeout(travel_time_to_dest)
+
+            # Air ambulance: landing at hospital
+            if is_air:
+                cruise_altitude = self._get_cruise_altitude_agl(ambulance)
+                landing_time = self._get_air_timing(ambulance, "landing")
+                self.metrics.record_event(
+                    "aircraft_landing",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=cruise_altitude,
+                    target_altitude_agl_feet=0.0,
+                    flight_phase="descent",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=destination.location.latitude,
+                    location_lng=destination.location.longitude,
+                )
+                yield self.env.timeout(landing_time)
 
             # Arrive at destination
             arrival_dest_time = self.env.now
@@ -714,6 +885,44 @@ class MultiHospitalSimulation:
                 return_route.duration_minutes, ambulance
             )
 
+            # Air ambulance: startup and takeoff for return journey
+            if is_air:
+                cruise_altitude = self._get_cruise_altitude_agl(ambulance)
+
+                # Startup for return (hot start since we just landed)
+                hot_startup_time = self._get_air_timing(
+                    ambulance, "startup", hot_start=True
+                )
+                self.metrics.record_event(
+                    "aircraft_startup",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=0.0,
+                    flight_phase="ground",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=destination.location.latitude,
+                    location_lng=destination.location.longitude,
+                    is_hot_start=True,
+                )
+                yield self.env.timeout(hot_startup_time)
+
+                # Takeoff for return
+                takeoff_time = self._get_air_timing(ambulance, "takeoff")
+                self.metrics.record_event(
+                    "aircraft_takeoff",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=0.0,
+                    target_altitude_agl_feet=cruise_altitude,
+                    flight_phase="climb",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=destination.location.latitude,
+                    location_lng=destination.location.longitude,
+                )
+                yield self.env.timeout(takeoff_time)
+
             # Log ambulance returning event (for visualization of return journey)
             return_start_time = self.env.now
             self.metrics.record_event(
@@ -732,6 +941,42 @@ class MultiHospitalSimulation:
             )
 
             yield self.env.timeout(return_travel_time)
+
+            # Air ambulance: landing and shutdown at base
+            if is_air:
+                cruise_altitude = self._get_cruise_altitude_agl(ambulance)
+
+                # Landing at base
+                landing_time = self._get_air_timing(ambulance, "landing")
+                self.metrics.record_event(
+                    "aircraft_landing",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=cruise_altitude,
+                    target_altitude_agl_feet=0.0,
+                    flight_phase="descent",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=ambulance.base_location.latitude,
+                    location_lng=ambulance.base_location.longitude,
+                )
+                yield self.env.timeout(landing_time)
+
+                # Full shutdown at base (cold shutdown)
+                shutdown_time = self._get_air_timing(ambulance, "shutdown")
+                self.metrics.record_event(
+                    "aircraft_shutdown",
+                    timestamp=self.env.now,
+                    transfer_id=transfer.id,
+                    ambulance_id=ambulance.id,
+                    altitude_agl_feet=0.0,
+                    flight_phase="ground",
+                    transport_mode=ambulance.transport_mode.value,
+                    location_lat=ambulance.base_location.latitude,
+                    location_lng=ambulance.base_location.longitude,
+                )
+                yield self.env.timeout(shutdown_time)
+
             ambulance.current_location = ambulance.base_location
 
             # Log ambulance returned to base event
