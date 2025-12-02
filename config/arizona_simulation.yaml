@@ -1,0 +1,292 @@
+# Arizona Urban Simulation Configuration
+# Phoenix metropolitan area healthcare network
+# - 10 hospitals (2 Level 1 trauma, 3 Level 2 trauma, 5 community)
+# - 8 ambulances (7 ground + 1 air)
+# - 5 transfer origin locations (urgent care centers)
+
+features:
+  weather_enabled: true
+  osrm_enabled: true
+  traffic_enabled: true
+  crew_scheduling_enabled: true
+
+simulation:
+  duration_hours: 168
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  arrival_rate_per_hour: 12.0  # Higher volume in urban area
+  priority_distribution:
+    CRITICAL: 0.20  # Higher critical proportion (trauma centers available)
+    URGENT: 0.55
+    STABLE: 0.25
+  condition_distribution:
+    sepsis: 0.12
+    trauma: 0.25   # Higher trauma (traffic density, urban accidents)
+    stroke: 0.12
+    cardiac: 0.18  # Higher cardiac (heat-related, older population)
+    general: 0.33
+
+resources:
+  ambulances:
+    # ============================================================================
+    # PHOENIX METRO GROUND AMBULANCES (7 units)
+    # Mix of ALS, CCT, and BLS for comprehensive urban coverage
+    # ============================================================================
+
+    # Advanced Life Support units - primary responders
+    - id: PHX-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Phoenix Fire EMS
+    - id: PHX-ALS-002
+      transport_mode: GROUND_ALS
+      base_lat: 33.5387
+      base_lon: -112.1859
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Phoenix Fire EMS
+    - id: PHX-ALS-003
+      transport_mode: GROUND_ALS
+      base_lat: 33.3062
+      base_lon: -111.8413
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Chandler Fire EMS
+
+    # Critical Care Transport units - for high-acuity transfers
+    - id: PHX-CCT-001
+      transport_mode: GROUND_CCT
+      base_lat: 33.4152
+      base_lon: -111.9093
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Health Transport
+    - id: PHX-CCT-002
+      transport_mode: GROUND_CCT
+      base_lat: 33.5079
+      base_lon: -112.0439
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Health Transport
+
+    # Basic Life Support units - stable patient transfers
+    - id: PHX-BLS-001
+      transport_mode: GROUND_BLS
+      base_lat: 33.6119
+      base_lon: -112.1133
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR Phoenix
+    - id: PHX-BLS-002
+      transport_mode: GROUND_BLS
+      base_lat: 33.3872
+      base_lon: -112.0364
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR Phoenix
+
+    # ============================================================================
+    # PHOENIX METRO AIR AMBULANCE (1 unit)
+    # For longer distances and critical time-sensitive transfers
+    # ============================================================================
+    - id: PHX-AIR-001
+      transport_mode: AIR
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 150.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: PHI Air Medical
+
+  hospitals:
+    # ============================================================================
+    # LEVEL 1 TRAUMA CENTERS (2)
+    # Highest level of trauma care, 24/7 specialist availability
+    # ============================================================================
+    - id: AZ-001
+      name: BANNER UNIVERSITY MEDICAL CENTER PHOENIX
+      lat: 33.4484
+      lon: -112.0740
+      total_beds: 600
+      available_beds: 120
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-002
+      name: MAYO CLINIC HOSPITAL
+      lat: 33.5387
+      lon: -112.1859
+      total_beds: 244
+      available_beds: 48
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+
+    # ============================================================================
+    # LEVEL 2 TRAUMA CENTERS (3)
+    # Comprehensive trauma care with surgical specialists
+    # ============================================================================
+    - id: AZ-003
+      name: ST JOSEPH'S HOSPITAL AND MEDICAL CENTER
+      lat: 33.4947
+      lon: -112.0958
+      total_beds: 571
+      available_beds: 114
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-004
+      name: BANNER GOOD SAMARITAN MEDICAL CENTER
+      lat: 33.4546
+      lon: -112.0625
+      total_beds: 662
+      available_beds: 132
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-005
+      name: HONOR HEALTH SCOTTSDALE OSBORN MEDICAL CENTER
+      lat: 33.4982
+      lon: -111.9243
+      total_beds: 347
+      available_beds: 69
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Scottsdale
+
+    # ============================================================================
+    # COMMUNITY HOSPITALS (5)
+    # General acute care with emergency services
+    # ============================================================================
+    - id: AZ-006
+      name: BANNER THUNDERBIRD MEDICAL CENTER
+      lat: 33.6119
+      lon: -112.1133
+      total_beds: 402
+      available_beds: 80
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Glendale
+    - id: AZ-007
+      name: BANNER ESTRELLA MEDICAL CENTER
+      lat: 33.3872
+      lon: -112.3364
+      total_beds: 316
+      available_beds: 63
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-008
+      name: CHANDLER REGIONAL MEDICAL CENTER
+      lat: 33.3062
+      lon: -111.8413
+      total_beds: 338
+      available_beds: 67
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Chandler
+    - id: AZ-009
+      name: BANNER GATEWAY MEDICAL CENTER
+      lat: 33.3106
+      lon: -111.7158
+      total_beds: 177
+      available_beds: 35
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Gilbert
+    - id: AZ-010
+      name: BANNER BOSWELL MEDICAL CENTER
+      lat: 33.5326
+      lon: -112.3615
+      total_beds: 401
+      available_beds: 80
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Sun City
+
+transfer_origins:
+  # ============================================================================
+  # URGENT CARE & SMALLER FACILITIES (5)
+  # Sources of interfacility transfer requests
+  # ============================================================================
+  - id: AZ-UC-001
+    name: BANNER URGENT CARE - CENTRAL PHOENIX
+    lat: 33.4719
+    lon: -112.0563
+    arrival_rate: 2.4  # Higher volume in central location
+  - id: AZ-UC-002
+    name: HONOR HEALTH URGENT CARE - SCOTTSDALE
+    lat: 33.4952
+    lon: -111.9253
+    arrival_rate: 3.0  # High volume in affluent area
+  - id: AZ-UC-003
+    name: NEXTCARE URGENT CARE - TEMPE
+    lat: 33.4152
+    lon: -111.9093
+    arrival_rate: 2.0  # College area, younger population
+  - id: AZ-UC-004
+    name: BANNER URGENT CARE - WEST PHOENIX
+    lat: 33.4568
+    lon: -112.3156
+    arrival_rate: 1.6  # Growing west valley
+  - id: AZ-UC-005
+    name: FASTMED URGENT CARE - MESA
+    lat: 33.4152
+    lon: -111.8315
+    arrival_rate: 2.2  # East valley coverage
+
+operations:
+  scene_time_mean: 12.0   # Faster in urban setting (easier access)
+  scene_time_std: 2.5
+  handoff_time_mean: 8.0  # More efficient hospital processes
+  handoff_time_std: 1.5
+  dispatch_time_mean: 3.0 # Quick dispatch with good communication
+  dispatch_time_std: 0.8
+
+# Air ambulance operational timing (in minutes)
+air_operations:
+  # Helicopter timing - typical for EMS helicopters
+  helicopter_startup_mean: 2.5
+  helicopter_startup_std: 0.5
+  helicopter_takeoff_mean: 2.0
+  helicopter_takeoff_std: 0.5
+  helicopter_landing_mean: 2.0
+  helicopter_landing_std: 0.5
+  helicopter_shutdown_mean: 2.0
+  helicopter_shutdown_std: 0.5
+  helicopter_cruise_altitude_agl: 1500.0  # feet AGL
+
+  # Fixed-wing timing (if added later)
+  fixed_wing_startup_mean: 7.0
+  fixed_wing_startup_std: 2.0
+  fixed_wing_takeoff_mean: 5.0
+  fixed_wing_takeoff_std: 1.5
+  fixed_wing_landing_mean: 7.0
+  fixed_wing_landing_std: 2.0
+  fixed_wing_shutdown_mean: 5.0
+  fixed_wing_shutdown_std: 1.5
+  fixed_wing_cruise_altitude_agl: 8000.0  # feet AGL
+
+routing:
+  method: osrm
+  osrm_host: "http://osrm-arizona:5000"
+  distance_multiplier: 1.2  # Less winding roads than rural areas
+
+dispatch:
+  strategy: load_balancing  # Better for dense urban network with multiple units
