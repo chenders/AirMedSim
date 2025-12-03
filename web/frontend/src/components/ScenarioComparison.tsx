@@ -26,6 +26,7 @@ import type {
   AnalyticsKPIs,
 } from "../types";
 import { getChartColor } from "../constants/colors";
+import { DISPATCH_STRATEGIES } from "../constants/dispatchStrategies";
 import { formatCurrency, formatDuration } from "../utils/formatters";
 
 interface ScenarioRun {
@@ -37,12 +38,6 @@ interface ScenarioRun {
   kpis?: AnalyticsKPIs;
   error?: string;
 }
-
-const DISPATCH_STRATEGIES: { value: DispatchStrategy; label: string }[] = [
-  { value: "closest_available", label: "Closest Available" },
-  { value: "priority_weighted", label: "Priority Weighted" },
-  { value: "load_balancing", label: "Load Balancing" },
-];
 
 export function ScenarioComparison() {
   const [scenarios, setScenarios] = useState<ScenarioListItem[]>([]);
