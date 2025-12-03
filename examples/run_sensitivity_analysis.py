@@ -32,9 +32,12 @@ def load_hospitals_from_config(config):
     """Helper to load hospitals from config."""
     hospitals = []
     for hosp_config in config.hospitals:
+        # Support both 'latitude'/'longitude' and 'lat'/'lon' key names
+        lat = hosp_config.get("latitude", hosp_config.get("lat"))
+        lon = hosp_config.get("longitude", hosp_config.get("lon"))
         location = Location(
-            latitude=hosp_config["lat"],
-            longitude=hosp_config["lon"],
+            latitude=lat,
+            longitude=lon,
             name=hosp_config["name"],
             id=hosp_config["id"],
         )
