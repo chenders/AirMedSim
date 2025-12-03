@@ -101,6 +101,11 @@ class OperationsConfig:
     handoff_time_std: float
     dispatch_time_mean: float
     dispatch_time_std: float
+    # Hospital length of stay parameters (in hours)
+    # After admission, patients are discharged after this randomized period
+    # This allows bed turnover and more realistic capacity modeling
+    length_of_stay_mean_hours: float = 72.0  # 3 days default
+    length_of_stay_std_hours: float = 24.0  # 1 day std default
 
 
 @dataclass
@@ -206,6 +211,8 @@ class Config:
             handoff_time_std=ops_dict.get("handoff_time_std", 2.0),
             dispatch_time_mean=ops_dict.get("dispatch_time_mean", 5.0),
             dispatch_time_std=ops_dict.get("dispatch_time_std", 1.0),
+            length_of_stay_mean_hours=ops_dict.get("length_of_stay_mean_hours", 72.0),
+            length_of_stay_std_hours=ops_dict.get("length_of_stay_std_hours", 24.0),
         )
 
         # Air operations config (timing for aircraft operations)

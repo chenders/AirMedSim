@@ -654,8 +654,15 @@ async def run_simulation(
             class SimpleConfig:
                 def __init__(self, config_dict):
                     self._raw_config = config_dict
-                    self.hospitals = config_dict.get("hospitals", [])
-                    self.ambulances = config_dict.get("ambulances", [])
+                    # Support both flat structure (hospitals at top level)
+                    # and nested structure (hospitals under resources)
+                    resources = config_dict.get("resources", {})
+                    self.hospitals = config_dict.get(
+                        "hospitals", resources.get("hospitals", [])
+                    )
+                    self.ambulances = config_dict.get(
+                        "ambulances", resources.get("ambulances", [])
+                    )
                     self.transfer_origins = config_dict.get("transfer_origins", [])
 
                     # Simulation settings
@@ -747,6 +754,94 @@ async def run_simulation(
                             "handoff_time_std": ops.get("handoff_time_std", 2.0),
                             "dispatch_time_mean": ops.get("dispatch_time_mean", 5.0),
                             "dispatch_time_std": ops.get("dispatch_time_std", 1.0),
+                            # Hospital length of stay (enables bed turnover)
+                            "length_of_stay_mean_hours": ops.get(
+                                "length_of_stay_mean_hours", 72.0
+                            ),
+                            "length_of_stay_std_hours": ops.get(
+                                "length_of_stay_std_hours", 24.0
+                            ),
+                        },
+                    )()
+
+                    # Features settings (needed by simulation engine)
+                    features = config_dict.get("features", {})
+                    self.features = type(
+                        "obj",
+                        (object,),
+                        {
+                            "weather_enabled": features.get("weather_enabled", False),
+                            "air_weather_restrictions_enabled": features.get(
+                                "air_weather_restrictions_enabled", False
+                            ),
+                            "osrm_enabled": features.get("osrm_enabled", False),
+                            "traffic_enabled": features.get("traffic_enabled", False),
+                            "crew_scheduling_enabled": features.get(
+                                "crew_scheduling_enabled", False
+                            ),
+                        },
+                    )()
+
+                    # Air operations settings (needed for air ambulance simulation)
+                    air_ops = config_dict.get("air_operations", {})
+                    self.air_operations = type(
+                        "obj",
+                        (object,),
+                        {
+                            "helicopter_startup_mean": air_ops.get(
+                                "helicopter_startup_mean", 2.5
+                            ),
+                            "helicopter_startup_std": air_ops.get(
+                                "helicopter_startup_std", 0.5
+                            ),
+                            "helicopter_takeoff_mean": air_ops.get(
+                                "helicopter_takeoff_mean", 2.0
+                            ),
+                            "helicopter_takeoff_std": air_ops.get(
+                                "helicopter_takeoff_std", 0.5
+                            ),
+                            "helicopter_landing_mean": air_ops.get(
+                                "helicopter_landing_mean", 2.0
+                            ),
+                            "helicopter_landing_std": air_ops.get(
+                                "helicopter_landing_std", 0.5
+                            ),
+                            "helicopter_shutdown_mean": air_ops.get(
+                                "helicopter_shutdown_mean", 2.0
+                            ),
+                            "helicopter_shutdown_std": air_ops.get(
+                                "helicopter_shutdown_std", 0.5
+                            ),
+                            "helicopter_cruise_altitude_agl": air_ops.get(
+                                "helicopter_cruise_altitude_agl", 1500.0
+                            ),
+                            "fixed_wing_startup_mean": air_ops.get(
+                                "fixed_wing_startup_mean", 7.0
+                            ),
+                            "fixed_wing_startup_std": air_ops.get(
+                                "fixed_wing_startup_std", 2.0
+                            ),
+                            "fixed_wing_takeoff_mean": air_ops.get(
+                                "fixed_wing_takeoff_mean", 5.0
+                            ),
+                            "fixed_wing_takeoff_std": air_ops.get(
+                                "fixed_wing_takeoff_std", 1.5
+                            ),
+                            "fixed_wing_landing_mean": air_ops.get(
+                                "fixed_wing_landing_mean", 7.0
+                            ),
+                            "fixed_wing_landing_std": air_ops.get(
+                                "fixed_wing_landing_std", 2.0
+                            ),
+                            "fixed_wing_shutdown_mean": air_ops.get(
+                                "fixed_wing_shutdown_mean", 5.0
+                            ),
+                            "fixed_wing_shutdown_std": air_ops.get(
+                                "fixed_wing_shutdown_std", 1.5
+                            ),
+                            "fixed_wing_cruise_altitude_agl": air_ops.get(
+                                "fixed_wing_cruise_altitude_agl", 8000.0
+                            ),
                         },
                     )()
 
@@ -803,8 +898,16 @@ async def run_simulation(
             hospitals.append(hospital)
 
         logger.info(
-            f"Starting simulation: config={config_name}, strategy={dispatch_strategy}"
+            f"Starting simulation: config={config_name}, strategy={dispatch_strategy}, "
+            f"hospitals={len(hospitals)}"
         )
+        # Debug log hospital info
+        for h in hospitals[:3]:
+            logger.debug(
+                f"Hospital: {h.name}, beds={h.available_beds}/{h.total_beds}, "
+                f"type={getattr(h, 'type', 'N/A')}, "
+                f"emergency={getattr(h, 'has_emergency', False)}"
+            )
 
         # Add custom attributes to New Relic transaction
         add_custom_attribute("simulation.config_name", config_name)
