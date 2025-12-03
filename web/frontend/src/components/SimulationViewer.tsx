@@ -108,6 +108,17 @@ export function SimulationViewer({
   const mapCenter = useMemo(() => calculateMapCenter(hospitals), [hospitals]);
   const mapZoom = useMemo(() => calculateZoom(hospitals), [hospitals]);
 
+  // Map ref for programmatic control
+  const mapRef = useRef<google.maps.Map | null>(null);
+
+  // Pan to center when hospitals change (GoogleMap doesn't respond to center prop changes)
+  useEffect(() => {
+    if (mapRef.current && hospitals.length > 0) {
+      mapRef.current.panTo(mapCenter);
+      mapRef.current.setZoom(mapZoom);
+    }
+  }, [mapCenter, mapZoom, hospitals.length]);
+
   // Playback mode state
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>("normal");
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -315,6 +326,9 @@ export function SimulationViewer({
               center={mapCenter}
               zoom={mapZoom}
               options={mapOptions}
+              onLoad={(map) => {
+                mapRef.current = map;
+              }}
             >
               {/* Hospital markers */}
               {hospitals.map((hospital) => {
