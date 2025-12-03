@@ -110,14 +110,16 @@ export function SimulationViewer({
 
   // Map ref for programmatic control
   const mapRef = useRef<google.maps.Map | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
-  // Pan to center when hospitals change (GoogleMap doesn't respond to center prop changes)
+  // Pan to center when hospitals change OR when map loads
+  // (GoogleMap only uses center prop for initial render, ignores changes after)
   useEffect(() => {
-    if (mapRef.current && hospitals.length > 0) {
+    if (mapLoaded && mapRef.current && hospitals.length > 0) {
       mapRef.current.panTo(mapCenter);
       mapRef.current.setZoom(mapZoom);
     }
-  }, [mapCenter, mapZoom, hospitals.length]);
+  }, [mapLoaded, mapCenter, mapZoom, hospitals.length]);
 
   // Playback mode state
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>("normal");
@@ -328,6 +330,7 @@ export function SimulationViewer({
               options={mapOptions}
               onLoad={(map) => {
                 mapRef.current = map;
+                setMapLoaded(true);
               }}
             >
               {/* Hospital markers */}
