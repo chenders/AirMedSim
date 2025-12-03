@@ -183,8 +183,8 @@ resources:
     # ============================================================================
     - id: AZ-FLAG-001
       name: FLAGSTAFF MEDICAL CENTER
-      lat: 35.1983
-      lon: -111.6513
+      latitude: 35.1983
+      longitude: -111.6513
       total_beds: 267
       available_beds: 53
       trauma_level: 2
@@ -193,8 +193,8 @@ resources:
       city: Flagstaff
     - id: AZ-PHX-001
       name: BANNER UNIVERSITY MEDICAL CENTER PHOENIX
-      lat: 33.4484
-      lon: -112.0740
+      latitude: 33.4484
+      longitude: -112.0740
       total_beds: 600
       available_beds: 120
       trauma_level: 1
@@ -208,8 +208,8 @@ resources:
     # ============================================================================
     - id: IHS-TUBA-001
       name: TUBA CITY REGIONAL HEALTH CARE
-      lat: 36.1348
-      lon: -111.2461
+      latitude: 36.1348
+      longitude: -111.2461
       total_beds: 73
       available_beds: 15
       trauma_level: null
@@ -218,8 +218,8 @@ resources:
       city: Tuba City
     - id: IHS-CHINLE-001
       name: CHINLE COMPREHENSIVE HEALTH CARE FACILITY
-      lat: 36.1544
-      lon: -109.5528
+      latitude: 36.1544
+      longitude: -109.5528
       total_beds: 60
       available_beds: 12
       trauma_level: null
@@ -228,8 +228,8 @@ resources:
       city: Chinle
     - id: IHS-FORT-001
       name: FORT DEFIANCE INDIAN HOSPITAL
-      lat: 35.7467
-      lon: -109.0642
+      latitude: 35.7467
+      longitude: -109.0642
       total_beds: 52
       available_beds: 10
       trauma_level: null
@@ -242,8 +242,8 @@ resources:
     # ============================================================================
     - id: AZ-PAGE-001
       name: PAGE HOSPITAL
-      lat: 36.9147
-      lon: -111.4558
+      latitude: 36.9147
+      longitude: -111.4558
       total_beds: 25
       available_beds: 5
       trauma_level: null
@@ -252,8 +252,8 @@ resources:
       city: Page
     - id: AZ-WINSLOW-001
       name: WINSLOW INDIAN HEALTH CARE CENTER
-      lat: 35.0242
-      lon: -110.6974
+      latitude: 35.0242
+      longitude: -110.6974
       total_beds: 20
       available_beds: 4
       trauma_level: null
@@ -268,38 +268,38 @@ transfer_origins:
   # ============================================================================
   - id: IHS-KAYENTA-001
     name: KAYENTA HEALTH CENTER
-    lat: 36.7272
-    lon: -110.2546
+    latitude: 36.7272
+    longitude: -110.2546
     arrival_rate: 0.4
   - id: IHS-INSCRIPTION-001
     name: INSCRIPTION HOUSE HEALTH CENTER
-    lat: 36.7825
-    lon: -110.8764
+    latitude: 36.7825
+    longitude: -110.8764
     arrival_rate: 0.2
   - id: IHS-DENNEHOTSO-001
     name: DENNEHOTSO HEALTH CENTER
-    lat: 36.6411
-    lon: -109.6369
+    latitude: 36.6411
+    longitude: -109.6369
     arrival_rate: 0.2
   - id: IHS-TONALEA-001
     name: TONALEA HEALTH CENTER
-    lat: 36.4328
-    lon: -110.8547
+    latitude: 36.4328
+    longitude: -110.8547
     arrival_rate: 0.2
   - id: IHS-TEECNOSPOS-001
     name: TEEC NOS POS HEALTH CENTER
-    lat: 36.9083
-    lon: -109.1011
+    latitude: 36.9083
+    longitude: -109.1011
     arrival_rate: 0.15
   - id: IHS-SHONTO-001
     name: SHONTO HEALTH CENTER
-    lat: 36.5911
-    lon: -110.6528
+    latitude: 36.5911
+    longitude: -110.6528
     arrival_rate: 0.2
   - id: IHS-LEUPP-001
     name: LEUPP HEALTH CENTER
-    lat: 35.2897
-    lon: -110.9831
+    latitude: 35.2897
+    longitude: -110.9831
     arrival_rate: 0.15
 
 operations:

@@ -1,0 +1,131 @@
+#!/bin/bash
+# Script to download and prepare OSRM data for any US state
+# Usage: ./setup_osrm_region.sh <state_code>
+# Example: ./setup_osrm_region.sh PA
+
+set -e
+
+# Map state codes to Geofabrik names
+declare -A STATE_NAMES=(
+    ["AL"]="alabama" ["AK"]="alaska" ["AZ"]="arizona" ["AR"]="arkansas"
+    ["CA"]="california" ["CO"]="colorado" ["CT"]="connecticut" ["DE"]="delaware"
+    ["FL"]="florida" ["GA"]="georgia" ["HI"]="hawaii" ["ID"]="idaho"
+    ["IL"]="illinois" ["IN"]="indiana" ["IA"]="iowa" ["KS"]="kansas"
+    ["KY"]="kentucky" ["LA"]="louisiana" ["ME"]="maine" ["MD"]="maryland"
+    ["MA"]="massachusetts" ["MI"]="michigan" ["MN"]="minnesota" ["MS"]="mississippi"
+    ["MO"]="missouri" ["MT"]="montana" ["NE"]="nebraska" ["NV"]="nevada"
+    ["NH"]="new-hampshire" ["NJ"]="new-jersey" ["NM"]="new-mexico" ["NY"]="new-york"
+    ["NC"]="north-carolina" ["ND"]="north-dakota" ["OH"]="ohio" ["OK"]="oklahoma"
+    ["OR"]="oregon" ["PA"]="pennsylvania" ["RI"]="rhode-island" ["SC"]="south-carolina"
+    ["SD"]="south-dakota" ["TN"]="tennessee" ["TX"]="texas" ["UT"]="utah"
+    ["VT"]="vermont" ["VA"]="virginia" ["WA"]="washington" ["WV"]="west-virginia"
+    ["WI"]="wisconsin" ["WY"]="wyoming" ["DC"]="district-of-columbia"
+)
+
+if [ -z "$1" ]; then
+    echo "Usage: $0 <STATE_CODE>"
+    echo "Example: $0 PA"
+    echo ""
+    echo "Available states:"
+    echo "  ${!STATE_NAMES[@]}" | tr ' ' '\n' | sort | tr '\n' ' '
+    echo ""
+    exit 1
+fi
+
+STATE_CODE=$(echo "$1" | tr '[:lower:]' '[:upper:]')
+STATE_NAME="${STATE_NAMES[$STATE_CODE]}"
+
+if [ -z "$STATE_NAME" ]; then
+    echo "Error: Unknown state code '$STATE_CODE'"
+    exit 1
+fi
+
+echo "========================================="
+echo "OSRM Setup for AirMedSim - ${STATE_NAME^}"
+echo "========================================="
+echo ""
+
+# Create data directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+DATA_DIR="${PROJECT_DIR}/data/osrm"
+
+mkdir -p "$DATA_DIR"
+cd "$DATA_DIR"
+
+OSM_FILE="${STATE_NAME}-latest.osm.pbf"
+OSRM_FILE="${STATE_NAME}-latest.osrm"
+
+# Check if state OSM data already exists
+if [ -f "$OSM_FILE" ]; then
+    echo "✓ ${STATE_NAME^} OSM data already downloaded"
+else
+    echo "→ Downloading ${STATE_NAME^} OSM data from Geofabrik..."
+    curl -L "https://download.geofabrik.de/north-america/us/${STATE_NAME}-latest.osm.pbf" \
+         -o "$OSM_FILE"
+    echo "✓ Downloaded ${STATE_NAME^} OSM data ($(du -h "$OSM_FILE" | cut -f1))"
+fi
+
+echo ""
+echo "→ Processing OSM data for OSRM..."
+echo "  This may take several minutes depending on state size..."
+echo ""
+
+# Extract road network
+if [ ! -f "$OSRM_FILE" ]; then
+    echo "  [1/3] Extracting road network..."
+    docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
+        osrm-extract -p /opt/car.lua "/data/$OSM_FILE"
+    echo "  ✓ Extraction complete"
+else
+    echo "  ✓ Road network already extracted"
+fi
+
+# Partition the graph (MLD - Multi-Level Dijkstra)
+if [ ! -f "${OSRM_FILE}.partition" ]; then
+    echo "  [2/3] Partitioning graph..."
+    docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
+        osrm-partition "/data/$OSRM_FILE"
+    echo "  ✓ Partitioning complete"
+else
+    echo "  ✓ Graph already partitioned"
+fi
+
+# Customize the graph
+if [ ! -f "${OSRM_FILE}.cells" ]; then
+    echo "  [3/3] Customizing graph..."
+    docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
+        osrm-customize "/data/$OSRM_FILE"
+    echo "  ✓ Customization complete"
+else
+    echo "  ✓ Graph already customized"
+fi
+
+echo ""
+echo "→ Cleaning up to save disk space..."
+# Remove the original OSM PBF file (no longer needed after processing)
+if [ -f "$OSM_FILE" ]; then
+    OSM_SIZE=$(du -h "$OSM_FILE" | cut -f1)
+    rm -f "$OSM_FILE"
+    echo "  ✓ Removed $OSM_FILE (saved ${OSM_SIZE})"
+fi
+
+# Calculate final size
+FINAL_SIZE=$(du -sh . | cut -f1)
+echo "  ✓ Final OSRM data size: ${FINAL_SIZE}"
+
+echo ""
+echo "========================================="
+echo "✓ OSRM Setup Complete for ${STATE_NAME^}!"
+echo "========================================="
+echo ""
+echo "To use this data, update your docker-compose.yml to use:"
+echo "  command: osrm-routed --algorithm ch /data/${STATE_NAME}-latest.osrm"
+echo ""
+echo "Or create a docker-compose.osrm-${STATE_CODE,,}.yml with the appropriate config."
+echo ""
+echo "Then update your simulation config's routing section:"
+echo "  routing:"
+echo "    method: osrm"
+echo "    osrm_url: http://localhost:9001"
+echo ""

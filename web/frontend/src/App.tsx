@@ -201,12 +201,15 @@ function App() {
 
         {!loading && !error && hospitals.length > 0 && activeTab === "map" && (
           <>
-            <div className="flex-1 relative" data-testid="map-container">
+            <div
+              className="flex-1 min-w-0 relative"
+              data-testid="map-container"
+            >
               <Map hospitals={hospitals} />
             </div>
 
             <div
-              className="w-80 bg-gray-800 border-l border-gray-700 p-4 overflow-y-auto"
+              className="w-80 flex-shrink-0 bg-gray-800 border-l border-gray-700 p-4 overflow-y-auto overflow-x-hidden"
               data-testid="info-panel"
             >
               {/* Simulation Controls */}
@@ -222,26 +225,34 @@ function App() {
 
                 {/* Load Existing Simulation */}
                 {availableRuns.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-2 min-w-0">
                     <label className="block text-xs font-medium text-gray-400">
                       Load Existing Simulation
                     </label>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 min-w-0">
                       <select
                         value={selectedExistingRun}
                         onChange={(e) => setSelectedExistingRun(e.target.value)}
                         data-testid="existing-run-select"
-                        className="flex-1 px-3 py-2 bg-gray-700 text-gray-100 rounded-lg border border-gray-600
+                        className="flex-1 min-w-0 px-3 py-2 bg-gray-700 text-gray-100 rounded-lg border border-gray-600
                                    text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                       >
                         <option value="">Select a run...</option>
-                        {availableRuns.map((run) => (
-                          <option key={run.run_id} value={run.run_id}>
-                            {formatPlaceName(run.config_name)} #{run.run_id} -{" "}
-                            {run.dispatch_strategy} ({run.completed}/
-                            {run.total_requests})
-                          </option>
-                        ))}
+                        {availableRuns.map((run) => {
+                          const placeName = formatPlaceName(run.config_name);
+                          // Truncate long names to prevent overflow
+                          const displayName =
+                            placeName.length > 12
+                              ? placeName.substring(0, 12) + "..."
+                              : placeName;
+                          return (
+                            <option key={run.run_id} value={run.run_id}>
+                              {displayName} #{run.run_id} -{" "}
+                              {run.dispatch_strategy} ({run.completed}/
+                              {run.total_requests})
+                            </option>
+                          );
+                        })}
                       </select>
                       <button
                         onClick={loadExistingSimulation}
@@ -249,7 +260,7 @@ function App() {
                         data-testid="load-existing-button"
                         className="px-3 py-2 bg-gray-600 text-white rounded-lg text-sm font-medium
                                    hover:bg-gray-500 disabled:opacity-50 disabled:cursor-not-allowed
-                                   transition-colors"
+                                   transition-colors flex-shrink-0"
                       >
                         Load
                       </button>

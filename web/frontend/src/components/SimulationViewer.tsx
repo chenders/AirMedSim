@@ -1,5 +1,5 @@
 import { GoogleMap, MarkerF, InfoWindow } from "@react-google-maps/api";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { PlaybackControls } from "./PlaybackControls";
 import { MetricsDashboard } from "./MetricsDashboard";
@@ -22,8 +22,63 @@ interface SimulationViewerProps {
 
 type PlaybackMode = "normal" | "yakety";
 
-const MONTANA_CENTER = { lat: 46.8797, lng: -110.3626 };
+// Fallback center if no data available
+const FALLBACK_CENTER = { lat: 46.8797, lng: -110.3626 };
 const DEFAULT_ZOOM = 7;
+
+/**
+ * Calculate the geographic center of a set of hospitals
+ */
+function calculateMapCenter(hospitals: Hospital[]): {
+  lat: number;
+  lng: number;
+} {
+  if (!hospitals || hospitals.length === 0) {
+    return FALLBACK_CENTER;
+  }
+
+  const sum = hospitals.reduce(
+    (acc, h) => ({
+      lat: acc.lat + h.latitude,
+      lng: acc.lng + h.longitude,
+    }),
+    { lat: 0, lng: 0 },
+  );
+
+  return {
+    lat: sum.lat / hospitals.length,
+    lng: sum.lng / hospitals.length,
+  };
+}
+
+/**
+ * Calculate appropriate zoom level based on geographic spread
+ * Thresholds calibrated for Google Maps at mid-latitudes (~40°N)
+ */
+function calculateZoom(hospitals: Hospital[]): number {
+  if (!hospitals || hospitals.length < 2) {
+    return DEFAULT_ZOOM;
+  }
+
+  const lats = hospitals.map((h) => h.latitude);
+  const lngs = hospitals.map((h) => h.longitude);
+
+  const latSpread = Math.max(...lats) - Math.min(...lats);
+  const lngSpread = Math.max(...lngs) - Math.min(...lngs);
+  const maxSpread = Math.max(latSpread, lngSpread);
+
+  // Calibrated thresholds for appropriate zoom levels
+  // At ~40°N latitude: 1° ≈ 69 miles lat, 53 miles lng
+  if (maxSpread > 8) return 5; // ~500+ miles
+  if (maxSpread > 4) return 6; // ~250-500 miles
+  if (maxSpread > 2) return 7; // ~125-250 miles
+  if (maxSpread > 1) return 8; // ~60-125 miles
+  if (maxSpread > 0.6) return 9; // ~40-60 miles
+  if (maxSpread > 0.3) return 10; // ~20-40 miles
+  if (maxSpread > 0.15) return 11; // ~10-20 miles
+  if (maxSpread > 0.07) return 12; // ~5-10 miles
+  return 13; // <5 miles
+}
 
 const mapOptions: google.maps.MapOptions = {
   disableDefaultUI: true,
@@ -48,6 +103,10 @@ export function SimulationViewer({
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
     null,
   );
+
+  // Calculate dynamic map center and zoom based on hospital locations
+  const mapCenter = useMemo(() => calculateMapCenter(hospitals), [hospitals]);
+  const mapZoom = useMemo(() => calculateZoom(hospitals), [hospitals]);
 
   // Playback mode state
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>("normal");
@@ -253,8 +312,8 @@ export function SimulationViewer({
           <div className="overflow-hidden bg-gray-950 h-full">
             <GoogleMap
               mapContainerStyle={containerStyle}
-              center={MONTANA_CENTER}
-              zoom={DEFAULT_ZOOM}
+              center={mapCenter}
+              zoom={mapZoom}
               options={mapOptions}
             >
               {/* Hospital markers */}

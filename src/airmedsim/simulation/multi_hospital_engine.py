@@ -238,8 +238,8 @@ class MultiHospitalSimulation:
             for origin_config in self.config.transfer_origins:
                 origin = TransferOrigin(
                     location=Location(
-                        latitude=origin_config["lat"],
-                        longitude=origin_config["lon"],
+                        latitude=origin_config["latitude"],
+                        longitude=origin_config["longitude"],
                         name=origin_config["name"],
                         id=origin_config["id"],  # Set ID for cache lookups
                     ),

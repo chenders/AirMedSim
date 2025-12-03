@@ -92,3 +92,10 @@ compass_artifact_*.md
 
 # Backup files
 *.bak
+
+# OSRM data files (generated locally, too large to commit)
+data/osrm/*.osrm*
+data/osrm/*.osm.pbf
+
+# Raw data downloads (can be regenerated)
+data/raw/cms_hospitals_*.csv

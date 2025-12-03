@@ -107,8 +107,8 @@ class TransferSimulation:
         self.hospitals = []
         for hosp_config in self.config.hospitals:
             location = Location(
-                latitude=hosp_config["lat"],
-                longitude=hosp_config["lon"],
+                latitude=hosp_config["latitude"],
+                longitude=hosp_config["longitude"],
                 name=hosp_config["name"],
             )
             hospital = Hospital(
