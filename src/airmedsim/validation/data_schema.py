@@ -169,15 +169,17 @@ class HistoricalTransfer:
             "incident_id": self.incident_id,
             "patient_id": self.patient_id,
             "ambulance_id": self.ambulance_id,
-            "call_received_time": self.call_received_time.isoformat()
-            if self.call_received_time
-            else None,
-            "dispatch_time": self.dispatch_time.isoformat()
-            if self.dispatch_time
-            else None,
-            "arrived_at_destination_time": self.arrived_at_destination_time.isoformat()
-            if self.arrived_at_destination_time
-            else None,
+            "call_received_time": (
+                self.call_received_time.isoformat() if self.call_received_time else None
+            ),
+            "dispatch_time": (
+                self.dispatch_time.isoformat() if self.dispatch_time else None
+            ),
+            "arrived_at_destination_time": (
+                self.arrived_at_destination_time.isoformat()
+                if self.arrived_at_destination_time
+                else None
+            ),
             "origin_facility_id": self.origin_facility_id,
             "destination_facility_id": self.destination_facility_id,
             "patient_acuity": self.patient_acuity.value,
@@ -255,20 +257,20 @@ class HistoricalDataset:
         return {
             "total_transfers": len(self.transfers),
             "completed_transfers": len(completed),
-            "completion_rate": len(completed) / len(self.transfers)
-            if self.transfers
-            else 0,
+            "completion_rate": (
+                len(completed) / len(self.transfers) if self.transfers else 0
+            ),
             "avg_wait_time_minutes": np.mean(wait_times) if wait_times else None,
             "median_wait_time_minutes": np.median(wait_times) if wait_times else None,
             "std_wait_time_minutes": np.std(wait_times) if wait_times else None,
-            "avg_transport_time_minutes": np.mean(transport_times)
-            if transport_times
-            else None,
-            "median_transport_time_minutes": np.median(transport_times)
-            if transport_times
-            else None,
-            "std_transport_time_minutes": np.std(transport_times)
-            if transport_times
-            else None,
+            "avg_transport_time_minutes": (
+                np.mean(transport_times) if transport_times else None
+            ),
+            "median_transport_time_minutes": (
+                np.median(transport_times) if transport_times else None
+            ),
+            "std_transport_time_minutes": (
+                np.std(transport_times) if transport_times else None
+            ),
             "date_range_days": (self.end_date - self.start_date).days,
         }

@@ -197,9 +197,11 @@ class Config:
             arrival_rate_per_hour=demand_dict.get("arrival_rate_per_hour", 1.0),
             priority_distribution=demand_dict.get("priority_distribution", {}),
             condition_distribution=demand_dict.get("condition_distribution", {}),
-            time_of_day_multipliers=demand_dict.get("time_of_day_multipliers", {})
-            if self.features.traffic_enabled
-            else {},
+            time_of_day_multipliers=(
+                demand_dict.get("time_of_day_multipliers", {})
+                if self.features.traffic_enabled
+                else {}
+            ),
         )
 
         # Operations config

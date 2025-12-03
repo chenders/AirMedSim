@@ -225,6 +225,26 @@ bash scripts/setup_osrm_region.sh
 - simulation_runs table stores config as JSONB (arrival rates, capacities, policies, seeds)
 - Materialized views for KPI aggregation (1000x faster than on-the-fly)
 
+**Repository Pattern** (data layer):
+The database layer uses the Repository pattern to separate concerns by domain. The main `AirMedSimDatabase` class acts as a facade that delegates to specialized repositories:
+
+- `src/airmedsim/data/repositories/` - Repository modules:
+  - `base.py` - BaseRepository with shared query methods (`execute_query`, `execute_scalar`, `execute_write`)
+  - `hospital_repository.py` - Hospital CRUD (`upsert_hospitals`, `get_hospitals`, `get_hospital_count`, `get_hospital_utilization`)
+  - `simulation_repository.py` - Runs, configs, results, KPIs (`create_simulation_run`, `complete_simulation_run`, `get_simulation_results`, config CRUD, `refresh_materialized_views`)
+  - `transfer_repository.py` - Events and state transitions (`save_transfer_events`, `get_transfer_events`, `save_transfer_state_transition`)
+  - `routing_repository.py` - Distance matrix operations (`upsert_distance_matrix`, `get_distance`, `get_all_distances`)
+  - `ambulance_repository.py` - Provider management (`upsert_ambulance_provider`, `get_ambulance_providers`)
+
+- `src/airmedsim/data/database.py` - Facade that initializes repositories:
+  ```python
+  self.hospitals = HospitalRepository(self.engine)
+  self.simulations = SimulationRepository(self.engine)
+  self.transfers = TransferRepository(self.engine)
+  self.routing = RoutingRepository(self.engine)
+  self.ambulances = AmbulanceRepository(self.engine)
+  ```
+
 **Containers**: Multi-stage Docker (python:3.11-slim), non-root user, security scanning (Snyk/Trivy), docker-compose for dev
 
 ## Docker Services and Ports
