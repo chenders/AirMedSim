@@ -33,6 +33,16 @@ def load_montana_config():
     return config_dict
 
 
+def get_lat(item):
+    """Get latitude from config item, supporting both 'latitude' and 'lat' keys."""
+    return item.get("latitude", item.get("lat"))
+
+
+def get_lon(item):
+    """Get longitude from config item, supporting both 'longitude' and 'lon' keys."""
+    return item.get("longitude", item.get("lon"))
+
+
 class TestGeographicCoverage:
     """Test that hospital network has adequate geographic distribution."""
 
@@ -47,7 +57,7 @@ class TestGeographicCoverage:
         hospitals = config_dict.get("resources", {}).get("hospitals", [])
 
         # Get hospital longitudes
-        hospital_lons = [h["lon"] for h in hospitals]
+        hospital_lons = [get_lon(h) for h in hospitals]
 
         # Check for hospitals east of center Montana
         eastern_hospitals = [
@@ -71,8 +81,8 @@ class TestGeographicCoverage:
         hospitals = config_dict.get("resources", {}).get("hospitals", [])
         origins = config_dict.get("transfer_origins", [])
 
-        hospital_lons = [h["lon"] for h in hospitals]
-        origin_lons = [o["lon"] for o in origins]
+        hospital_lons = [get_lon(h) for h in hospitals]
+        origin_lons = [get_lon(o) for o in origins]
 
         hospital_lon_range = max(hospital_lons) - min(hospital_lons)
         origin_lon_range = max(origin_lons) - min(origin_lons)
@@ -103,7 +113,7 @@ class TestGeographicCoverage:
         origins = config_dict.get("transfer_origins", [])
 
         # Find the easternmost origins (those east of -106 longitude)
-        eastern_origins = [o for o in origins if o["lon"] > -106]
+        eastern_origins = [o for o in origins if get_lon(o) > -106]
 
         if not eastern_origins:
             pytest.skip("No eastern origins defined in config")
@@ -115,11 +125,11 @@ class TestGeographicCoverage:
 
         for origin in eastern_origins:
             closest_hospital_lon_diff = min(
-                abs(origin["lon"] - h["lon"]) for h in hospitals
+                abs(get_lon(origin) - get_lon(h)) for h in hospitals
             )
             if closest_hospital_lon_diff > max_lon_gap:
                 problems.append(
-                    f"{origin['name']} at {origin['lon']:.2f}: "
+                    f"{origin['name']} at {get_lon(origin):.2f}: "
                     f"closest hospital is {closest_hospital_lon_diff:.1f} degrees away"
                 )
 
@@ -163,7 +173,7 @@ class TestDispatchDirectionDiversity:
             hospital = Hospital(
                 id=h["id"],
                 name=h["name"],
-                location=Location(h["lat"], h["lon"], h["name"]),
+                location=Location(get_lat(h), get_lon(h), h["name"]),
                 total_beds=h.get("total_beds", 50),
                 available_beds=h.get("available_beds", 10),
                 trauma_level=h.get("trauma_level"),
@@ -248,9 +258,11 @@ class TestHospitalOriginBalance:
         results = {}
         for region_name, (west_bound, east_bound) in regions.items():
             region_hospitals = [
-                h for h in hospitals if west_bound <= h["lon"] < east_bound
+                h for h in hospitals if west_bound <= get_lon(h) < east_bound
             ]
-            region_origins = [o for o in origins if west_bound <= o["lon"] < east_bound]
+            region_origins = [
+                o for o in origins if west_bound <= get_lon(o) < east_bound
+            ]
             results[region_name] = {
                 "hospitals": len(region_hospitals),
                 "origins": len(region_origins),

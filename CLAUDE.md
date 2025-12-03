@@ -139,6 +139,76 @@ air_operations:
 - NEMSIS 2024 dataset: 10,000+ agencies, response times, equipment (contact TAC for access)
 - Note: Data quality varies, requires extensive cleaning and validation
 
+## Region Configuration Generation
+
+**Auto-generate simulation configs for any US county:**
+
+```bash
+# Generate config for Montgomery County, PA
+poetry run python scripts/generate_region_config.py "Montgomery County" PA
+
+# Generate for Maricopa County, AZ with custom output
+poetry run python scripts/generate_region_config.py "Maricopa County" AZ --output config/maricopa.yaml
+
+# Skip OSRM setup (if routing data already exists)
+poetry run python scripts/generate_region_config.py "Harris County" TX --no-osrm
+```
+
+**What the script does:**
+1. Fetches population/area from Census Bureau API
+2. Downloads hospital data from CMS Hospital Compare
+3. Geocodes hospital addresses using Nominatim
+4. Estimates EMS fleet size based on population density
+5. Generates demand parameters based on urbanization level
+6. Creates complete YAML config ready for simulation
+7. Optionally sets up OSRM routing data for the state
+
+**Data sources used:**
+- Census Bureau API: Population, geographic data
+- CMS Hospital Compare API: Hospital locations, types, emergency services
+- OpenStreetMap (via OSRM): Road routing data
+
+## OSRM Routing Setup
+
+**Setup OSRM routing data for any US state:**
+
+```bash
+# Setup Pennsylvania routing
+bash scripts/setup_osrm_region.sh PA
+
+# Setup Arizona routing
+bash scripts/setup_osrm_region.sh AZ
+
+# Show available states
+bash scripts/setup_osrm_region.sh
+```
+
+**What the script does:**
+1. Downloads OSM data from Geofabrik (~100-500MB depending on state)
+2. Extracts road network using Docker OSRM backend
+3. Partitions and customizes graph for MLD algorithm
+4. Cleans up source files to save disk space
+5. Final data stored in `data/osrm/<state>-latest.osrm.*`
+
+**To use OSRM routing in simulations:**
+1. Start the OSRM server with the appropriate data:
+   ```bash
+   docker run --rm -p 9001:5000 -v $(pwd)/data/osrm:/data \
+     ghcr.io/project-osrm/osrm-backend:latest \
+     osrm-routed --algorithm mld /data/pennsylvania-latest.osrm
+   ```
+2. Update config routing section:
+   ```yaml
+   routing:
+     method: osrm
+     osrm_url: http://localhost:9001
+   ```
+
+**Available OSRM data (not committed to git):**
+- Montana: Pre-configured in docker-compose
+- Pennsylvania: Setup via `setup_osrm_region.sh PA`
+- Arizona: Setup via `setup_osrm_region.sh AZ`
+
 ## Technical Architecture
 
 **Approach**: Start monolithic (MVP for <5 developers), evolve to microservices when runs >1hr, team >10 developers, or concurrent experiments needed.

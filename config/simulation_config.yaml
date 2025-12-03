@@ -45,8 +45,8 @@ resources:
   hospitals:
     - id: "HOSP001"
       name: "Regional Medical Center"
-      lat: 46.8721
-      lon: -113.9940
+      latitude: 46.8721
+      longitude: -113.9940
       total_beds: 50
       available_beds: 45
       trauma_level: 2

@@ -110,8 +110,8 @@ resources:
     # Major trauma centers
     - id: AZ-001
       name: BANNER UNIVERSITY MEDICAL CENTER PHOENIX
-      lat: 33.4484
-      lon: -112.0740
+      latitude: 33.4484
+      longitude: -112.0740
       total_beds: 600
       available_beds: 120
       trauma_level: 1
@@ -119,8 +119,8 @@ resources:
       has_emergency: true
     - id: AZ-002
       name: MAYO CLINIC HOSPITAL
-      lat: 33.5387
-      lon: -112.1859
+      latitude: 33.5387
+      longitude: -112.1859
       total_beds: 244
       available_beds: 48
       trauma_level: 1
@@ -129,8 +129,8 @@ resources:
     # Level 2 trauma and specialty hospitals
     - id: AZ-003
       name: ST JOSEPH'S HOSPITAL AND MEDICAL CENTER
-      lat: 33.4947
-      lon: -112.0958
+      latitude: 33.4947
+      longitude: -112.0958
       total_beds: 571
       available_beds: 114
       trauma_level: 2
@@ -138,8 +138,8 @@ resources:
       has_emergency: true
     - id: AZ-004
       name: BANNER GOOD SAMARITAN MEDICAL CENTER
-      lat: 33.4546
-      lon: -112.0625
+      latitude: 33.4546
+      longitude: -112.0625
       total_beds: 662
       available_beds: 132
       trauma_level: 2
@@ -147,8 +147,8 @@ resources:
       has_emergency: true
     - id: AZ-005
       name: HONOR HEALTH SCOTTSDALE OSBORN MEDICAL CENTER
-      lat: 33.4982
-      lon: -111.9243
+      latitude: 33.4982
+      longitude: -111.9243
       total_beds: 347
       available_beds: 69
       trauma_level: 2
@@ -157,8 +157,8 @@ resources:
     # Community hospitals
     - id: AZ-006
       name: BANNER THUNDERBIRD MEDICAL CENTER
-      lat: 33.6119
-      lon: -112.1133
+      latitude: 33.6119
+      longitude: -112.1133
       total_beds: 402
       available_beds: 80
       trauma_level: null
@@ -166,8 +166,8 @@ resources:
       has_emergency: true
     - id: AZ-007
       name: BANNER ESTRELLA MEDICAL CENTER
-      lat: 33.3872
-      lon: -112.3364
+      latitude: 33.3872
+      longitude: -112.3364
       total_beds: 316
       available_beds: 63
       trauma_level: null
@@ -175,8 +175,8 @@ resources:
       has_emergency: true
     - id: AZ-008
       name: CHANDLER REGIONAL MEDICAL CENTER
-      lat: 33.3062
-      lon: -111.8413
+      latitude: 33.3062
+      longitude: -111.8413
       total_beds: 338
       available_beds: 67
       trauma_level: null
@@ -184,8 +184,8 @@ resources:
       has_emergency: true
     - id: AZ-009
       name: BANNER GATEWAY MEDICAL CENTER
-      lat: 33.3106
-      lon: -111.7158
+      latitude: 33.3106
+      longitude: -111.7158
       total_beds: 177
       available_beds: 35
       trauma_level: null
@@ -193,8 +193,8 @@ resources:
       has_emergency: true
     - id: AZ-010
       name: BANNER BOSWELL MEDICAL CENTER
-      lat: 33.5326
-      lon: -112.3615
+      latitude: 33.5326
+      longitude: -112.3615
       total_beds: 401
       available_beds: 80
       trauma_level: null
@@ -205,28 +205,28 @@ transfer_origins:
   # Smaller community hospitals and urgent cares
   - id: AZ-UC-001
     name: BANNER URGENT CARE - CENTRAL
-    lat: 33.4719
-    lon: -112.0563
+    latitude: 33.4719
+    longitude: -112.0563
     arrival_rate: 1.2
   - id: AZ-UC-002
     name: HONOR HEALTH URGENT CARE - SCOTTSDALE
-    lat: 33.4952
-    lon: -111.9253
+    latitude: 33.4952
+    longitude: -111.9253
     arrival_rate: 1.5
   - id: AZ-UC-003
     name: NEXTCARE URGENT CARE - TEMPE
-    lat: 33.4152
-    lon: -111.9093
+    latitude: 33.4152
+    longitude: -111.9093
     arrival_rate: 1.0
   - id: AZ-UC-004
     name: BANNER URGENT CARE - WEST
-    lat: 33.4568
-    lon: -112.3156
+    latitude: 33.4568
+    longitude: -112.3156
     arrival_rate: 0.8
   - id: AZ-UC-005
     name: FASTMED URGENT CARE - MESA
-    lat: 33.4152
-    lon: -111.8315
+    latitude: 33.4152
+    longitude: -111.8315
     arrival_rate: 1.1
 
 operations:

@@ -104,10 +104,8 @@ test.describe("Ambulance Road Following", () => {
     // Wait for simulation to start playing
     await page.waitForTimeout(2000);
 
-    // Get initial ambulance positions
-    const ambulanceMarkers = page.locator(
-      ".relative.flex.flex-col.items-center",
-    ); // Ambulance marker selector
+    // Get initial ambulance positions (using data-testid from AnimatedAmbulance)
+    const ambulanceMarkers = page.locator('[data-testid^="ambulance-"]');
     const ambulanceCount = await ambulanceMarkers.count();
 
     if (ambulanceCount > 0) {
@@ -189,9 +187,7 @@ test.describe("Ambulance Road Following", () => {
 
     // Ambulances should still move (using linear interpolation fallback)
     await page.waitForTimeout(2000);
-    const ambulanceMarkers = page.locator(
-      ".relative.flex.flex-col.items-center",
-    );
+    const ambulanceMarkers = page.locator('[data-testid^="ambulance-"]');
     const ambulanceCount = await ambulanceMarkers.count();
 
     // Should have at least one ambulance visible

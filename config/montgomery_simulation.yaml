@@ -1,0 +1,2186 @@
+# Montgomery County, Pennsylvania Simulation Configuration
+# Auto-generated from public data sources
+# Population: 856,553 | Area: 483 sq mi | Density: 1,773/sq mi
+# Urbanization: suburban
+# Hospitals: 9 | Transfer Origins: 6 | Ambulances: 147
+features:
+  weather_enabled: true
+  osrm_enabled: false  # Disabled - no PA OSRM data available
+  traffic_enabled: true
+  crew_scheduling_enabled: true
+simulation:
+  duration_hours: 168
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+demand:
+  arrival_rate_per_hour: 3.6
+  priority_distribution:
+    CRITICAL: 0.2
+    URGENT: 0.5
+    STABLE: 0.3
+  condition_distribution:
+    sepsis: 0.12
+    trauma: 0.22
+    stroke: 0.1
+    cardiac: 0.18
+    general: 0.38
+resources:
+  ambulances:
+  - id: PA-ALS-001
+    transport_mode: GROUND_ALS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-002
+    transport_mode: GROUND_ALS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-003
+    transport_mode: GROUND_ALS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-004
+    transport_mode: GROUND_ALS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-005
+    transport_mode: GROUND_ALS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-006
+    transport_mode: GROUND_ALS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-007
+    transport_mode: GROUND_ALS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-008
+    transport_mode: GROUND_ALS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-009
+    transport_mode: GROUND_ALS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-010
+    transport_mode: GROUND_ALS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-011
+    transport_mode: GROUND_ALS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-012
+    transport_mode: GROUND_ALS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-013
+    transport_mode: GROUND_ALS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-014
+    transport_mode: GROUND_ALS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-015
+    transport_mode: GROUND_ALS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-016
+    transport_mode: GROUND_ALS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-017
+    transport_mode: GROUND_ALS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-018
+    transport_mode: GROUND_ALS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-019
+    transport_mode: GROUND_ALS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-020
+    transport_mode: GROUND_ALS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-021
+    transport_mode: GROUND_ALS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-022
+    transport_mode: GROUND_ALS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-023
+    transport_mode: GROUND_ALS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-024
+    transport_mode: GROUND_ALS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-025
+    transport_mode: GROUND_ALS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-026
+    transport_mode: GROUND_ALS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-027
+    transport_mode: GROUND_ALS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-028
+    transport_mode: GROUND_ALS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-029
+    transport_mode: GROUND_ALS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-030
+    transport_mode: GROUND_ALS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-031
+    transport_mode: GROUND_ALS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-032
+    transport_mode: GROUND_ALS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-033
+    transport_mode: GROUND_ALS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-034
+    transport_mode: GROUND_ALS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-035
+    transport_mode: GROUND_ALS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-036
+    transport_mode: GROUND_ALS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-037
+    transport_mode: GROUND_ALS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-038
+    transport_mode: GROUND_ALS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-039
+    transport_mode: GROUND_ALS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-040
+    transport_mode: GROUND_ALS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-041
+    transport_mode: GROUND_ALS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-042
+    transport_mode: GROUND_ALS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-043
+    transport_mode: GROUND_ALS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-044
+    transport_mode: GROUND_ALS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-045
+    transport_mode: GROUND_ALS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-046
+    transport_mode: GROUND_ALS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-ALS-047
+    transport_mode: GROUND_ALS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 55.0
+    service_type: dedicated
+    operator: Montgomery EMS
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-BLS-001
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-002
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-003
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-004
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-005
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-006
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-007
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-008
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-009
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-010
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-011
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-012
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-013
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-014
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-015
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-016
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-017
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-018
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-019
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-020
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-021
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-022
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-023
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-024
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-025
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-026
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-027
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-028
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-029
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-030
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-031
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-032
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-033
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-034
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-035
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-036
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-037
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-038
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-039
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-040
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-041
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-042
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-043
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-044
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-045
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-046
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-047
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-048
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-049
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-050
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-051
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-052
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-053
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-054
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-055
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-056
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-057
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-058
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-059
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-060
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-061
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-062
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-063
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-064
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-065
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-066
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-067
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-068
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-069
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-070
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-071
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-072
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-073
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-074
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-075
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-076
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-077
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-078
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-079
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-080
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-081
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-082
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-083
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-084
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-085
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-086
+    transport_mode: GROUND_BLS
+    base_lat: 40.0193369
+    base_lon: -75.3210956
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-087
+    transport_mode: GROUND_BLS
+    base_lat: 39.9881334
+    base_lon: -75.2624226
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-088
+    transport_mode: GROUND_BLS
+    base_lat: 40.1196538
+    base_lon: -75.120194
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-089
+    transport_mode: GROUND_BLS
+    base_lat: 40.1534091
+    base_lon: -75.3420248
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-090
+    transport_mode: GROUND_BLS
+    base_lat: 40.159851
+    base_lon: -75.2145034
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-091
+    transport_mode: GROUND_BLS
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-092
+    transport_mode: GROUND_BLS
+    base_lat: 40.1102371
+    base_lon: -75.08268
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-093
+    transport_mode: GROUND_BLS
+    base_lat: 40.1296956
+    base_lon: -75.3244548
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-BLS-094
+    transport_mode: GROUND_BLS
+    base_lat: 40.2424753
+    base_lon: -75.612669
+    speed_mph: 50.0
+    service_type: dual_use
+    availability_factor: 0.35
+    operator: Montgomery Ambulance
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 6
+      crews_assigned: 2
+      staffing_factor: 0.836
+      shift_change_minutes: 20
+  - id: PA-CCT-001
+    transport_mode: GROUND_CCT
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 40.0
+    service_type: dedicated
+    operator: JEFFERSON Transport
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-CCT-002
+    transport_mode: GROUND_CCT
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 40.0
+    service_type: dedicated
+    operator: JEFFERSON Transport
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-CCT-003
+    transport_mode: GROUND_CCT
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 40.0
+    service_type: dedicated
+    operator: JEFFERSON Transport
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-CCT-004
+    transport_mode: GROUND_CCT
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 40.0
+    service_type: dedicated
+    operator: JEFFERSON Transport
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-CCT-005
+    transport_mode: GROUND_CCT
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 40.0
+    service_type: dedicated
+    operator: JEFFERSON Transport
+    crew_schedule:
+      shift_pattern: 12_hour
+      shift_start_hour: 7
+      crews_assigned: 2
+      staffing_factor: 0.88
+      shift_change_minutes: 20
+  - id: PA-AIR-001
+    transport_mode: AIR
+    base_lat: 40.2507983
+    base_lon: -75.2712017
+    speed_mph: 150.0
+    max_range_miles: 200.0
+    service_type: dedicated
+    operator: Montgomery Air Medical
+    crew_schedule:
+      shift_pattern: continuous
+      crews_assigned: 4
+      staffing_factor: 0.95
+  hospitals:
+  - id: '390012'
+    name: JEFFERSON LANSDALE HOSPITAL
+    latitude: 40.2507983
+    longitude: -75.2712017
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 3
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: LANSDALE
+  - id: '390097'
+    name: HOLY REDEEMER HOSPITAL AND MEDICAL CENTER
+    latitude: 40.1102371
+    longitude: -75.08268
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 2
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: MEADOWBROOK
+  - id: '390116'
+    name: SUBURBAN COMMUNITY HOSPITAL
+    latitude: 40.1296956
+    longitude: -75.3244548
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 3
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: NORRISTOWN
+  - id: '390123'
+    name: POTTSTOWN HOSPITAL
+    latitude: 40.2424753
+    longitude: -75.612669
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 3
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: POTTSTOWN
+  - id: '390139'
+    name: BRYN MAWR HOSPITAL
+    latitude: 40.0193369
+    longitude: -75.3210956
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 3
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: BRYN MAWR
+  - id: '390195'
+    name: MAIN LINE HOSPITAL LANKENAU
+    latitude: 39.9881334
+    longitude: -75.2624226
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 3
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: WYNNEWOOD
+  - id: '390231'
+    name: JEFFERSON ABINGTON HOSPITAL
+    latitude: 40.1196538
+    longitude: -75.120194
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 3
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: ABINGTON
+  - id: '390329'
+    name: JEFFERSON EINSTEIN MONTGOMERY HOSPITAL
+    latitude: 40.1534091
+    longitude: -75.3420248
+    total_beds: 200
+    available_beds: 40
+    trauma_level: 3
+    type: Acute Care Hospitals
+    has_emergency: true
+    city: EAST NORRITON
+  - id: '394034'
+    name: HORSHAM CLINIC
+    latitude: 40.159851
+    longitude: -75.2145034
+    total_beds: 75
+    available_beds: 15
+    trauma_level: null
+    type: Psychiatric
+    has_emergency: true
+    city: AMBLER
+transfer_origins:
+- id: '390272'
+  name: VALLEY FORGE MEDICAL CENTER
+  latitude: 40.1583362
+  longitude: -75.3678163
+  arrival_rate: 0.96
+- id: '390278'
+  name: EAGLEVILLE HOSPITAL
+  latitude: 40.1571127
+  longitude: -75.4150794
+  arrival_rate: 0.96
+- id: '390324'
+  name: PHYSICIANS CARE SURGICAL HOSPITAL
+  latitude: 40.2161921
+  longitude: -75.5533199
+  arrival_rate: 0.96
+- id: '394001'
+  name: NORRISTOWN STATE HOSPITAL
+  latitude: 40.1336528
+  longitude: -75.3486591
+  arrival_rate: 0.96
+- id: '394033'
+  name: MONTGOMERY COUNTY EMERGENCY SERVICE
+  latitude: 40.1367124
+  longitude: -75.3521696
+  arrival_rate: 0.96
+- id: '394049'
+  name: BROOKE GLEN BEHAVIORAL HOSPITAL
+  latitude: 40.1344635
+  longitude: -75.2160723
+  arrival_rate: 0.96
+operations:
+  scene_time_mean: 15.0
+  scene_time_std: 3.0
+  handoff_time_mean: 10.0
+  handoff_time_std: 2.0
+  dispatch_time_mean: 4.0
+  dispatch_time_std: 1.0
+air_operations:
+  helicopter_startup_mean: 2.5
+  helicopter_startup_std: 0.5
+  helicopter_takeoff_mean: 2.0
+  helicopter_takeoff_std: 0.5
+  helicopter_landing_mean: 2.0
+  helicopter_landing_std: 0.5
+  helicopter_shutdown_mean: 2.0
+  helicopter_shutdown_std: 0.5
+  helicopter_cruise_altitude_agl: 1500.0
+  fixed_wing_startup_mean: 7.0
+  fixed_wing_startup_std: 2.0
+  fixed_wing_takeoff_mean: 5.0
+  fixed_wing_takeoff_std: 1.5
+  fixed_wing_landing_mean: 7.0
+  fixed_wing_landing_std: 2.0
+  fixed_wing_shutdown_mean: 5.0
+  fixed_wing_shutdown_std: 1.5
+  fixed_wing_cruise_altitude_agl: 8000.0
+routing:
+  method: straight_line  # Use straight-line distance with multiplier
+  distance_multiplier: 1.4
+dispatch:
+  strategy: priority_weighted

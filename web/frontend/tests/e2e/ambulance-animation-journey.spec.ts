@@ -384,10 +384,8 @@ test.describe("Ambulance Animation Journey", () => {
     // Wait for simulation to progress
     await page.waitForTimeout(3000);
 
-    // Check that ambulance markers exist (using the CSS class selector from AnimatedAmbulance component)
-    const ambulanceMarkers = page.locator(
-      ".relative.flex.flex-col.items-center",
-    );
+    // Check that ambulance markers exist (using data-testid from AnimatedAmbulance component)
+    const ambulanceMarkers = page.locator('[data-testid^="ambulance-"]');
     const ambulanceCount = await ambulanceMarkers.count();
 
     // Should have at least one ambulance visible
@@ -424,10 +422,8 @@ test.describe("Ambulance Animation Journey", () => {
     for (let i = 0; i < 5; i++) {
       await page.waitForTimeout(500);
 
-      // Use CSS class selector from AnimatedAmbulance component
-      const ambulanceMarkers = page.locator(
-        ".relative.flex.flex-col.items-center",
-      );
+      // Use data-testid selector for ambulance markers (matches ambulance-{id})
+      const ambulanceMarkers = page.locator('[data-testid^="ambulance-"]');
       const count = await ambulanceMarkers.count();
 
       positions.push({ time: i * 500, markers: count });

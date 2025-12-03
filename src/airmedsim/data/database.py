@@ -331,21 +331,32 @@ class AirMedSimDatabase:
         Returns:
             List of result dictionaries
         """
-        query = """
-            SELECT r.id, r.config_name, r.dispatch_strategy, r.started_at, r.completed_at,
-                   r.status, s.total_requests, s.completed_transfers,
-                   s.avg_wait_time_minutes, s.avg_transport_time_minutes,
-                   s.results_json
-            FROM simulation_runs r
-            LEFT JOIN simulation_results s ON r.id = s.run_id
-        """
-
         params = {}
         if run_id:
-            query += " WHERE r.id = :run_id"
+            query = """
+                SELECT DISTINCT ON (r.id)
+                       r.id, r.config_name, r.dispatch_strategy, r.started_at, r.completed_at,
+                       r.status, s.total_requests, s.completed_transfers,
+                       s.avg_wait_time_minutes, s.avg_transport_time_minutes,
+                       s.results_json
+                FROM simulation_runs r
+                LEFT JOIN simulation_results s ON r.id = s.run_id
+                WHERE r.id = :run_id
+                ORDER BY r.id
+            """
             params["run_id"] = run_id
         else:
-            query += " ORDER BY r.started_at DESC LIMIT :limit"
+            query = """
+                SELECT DISTINCT ON (r.id)
+                       r.id, r.config_name, r.dispatch_strategy, r.started_at, r.completed_at,
+                       r.status, s.total_requests, s.completed_transfers,
+                       s.avg_wait_time_minutes, s.avg_transport_time_minutes,
+                       s.results_json
+                FROM simulation_runs r
+                LEFT JOIN simulation_results s ON r.id = s.run_id
+                ORDER BY r.id DESC
+                LIMIT :limit
+            """
             params["limit"] = limit
 
         async with self.engine.connect() as conn:

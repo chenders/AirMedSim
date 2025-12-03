@@ -22,6 +22,8 @@ from airmedsim.core.entities import (
     TransferState,
     Location,
     ServiceType,
+    CrewSchedule,
+    ShiftPattern,
 )
 from airmedsim.utils.config import Config
 from airmedsim.utils.routing import RoutingService, get_routing_service
@@ -186,6 +188,21 @@ class MultiHospitalSimulation:
                 else ServiceType.DEDICATED
             )
 
+            # Parse crew schedule if provided
+            crew_schedule = None
+            if "crew_schedule" in amb_config:
+                crew_config = amb_config["crew_schedule"]
+                shift_pattern_str = crew_config.get("shift_pattern", "continuous")
+                shift_pattern = ShiftPattern(shift_pattern_str)
+                crew_schedule = CrewSchedule(
+                    shift_pattern=shift_pattern,
+                    shift_start_hour=crew_config.get("shift_start_hour", 8),
+                    crews_assigned=crew_config.get("crews_assigned", 3),
+                    min_crew_size=crew_config.get("min_crew_size", 2),
+                    staffing_factor=crew_config.get("staffing_factor", 0.90),
+                    shift_change_minutes=crew_config.get("shift_change_minutes", 30),
+                )
+
             ambulance = Ambulance(
                 id=amb_config["id"],
                 transport_mode=TransportMode(amb_config["transport_mode"].lower()),
@@ -195,6 +212,7 @@ class MultiHospitalSimulation:
                 service_type=service_type,
                 availability_factor=amb_config.get("availability_factor", 1.0),
                 operator=amb_config.get("operator"),
+                crew_schedule=crew_schedule,
             )
             self.ambulances.append(ambulance)
 
@@ -218,10 +236,13 @@ class MultiHospitalSimulation:
         # If specific origins are configured, use those
         if hasattr(self.config, "transfer_origins") and self.config.transfer_origins:
             for origin_config in self.config.transfer_origins:
+                # Support both 'latitude'/'longitude' and 'lat'/'lon' key names
+                lat = origin_config.get("latitude", origin_config.get("lat"))
+                lon = origin_config.get("longitude", origin_config.get("lon"))
                 origin = TransferOrigin(
                     location=Location(
-                        latitude=origin_config["lat"],
-                        longitude=origin_config["lon"],
+                        latitude=lat,
+                        longitude=lon,
                         name=origin_config["name"],
                         id=origin_config["id"],  # Set ID for cache lookups
                     ),
@@ -378,6 +399,36 @@ class MultiHospitalSimulation:
         # If availability_factor is 0.3, there's a 30% chance the ambulance is available
         return self.rng.random() < ambulance.availability_factor
 
+    def _is_crew_available(self, ambulance: Ambulance) -> bool:
+        """
+        Check if ambulance has crew available at current simulation time.
+
+        Uses workforce modeling to account for:
+        - Shift patterns (24-hour, 12-hour, etc.)
+        - Staffing factors (sick days, training, vacation)
+        - Shift change periods (reduced availability)
+
+        Args:
+            ambulance: Ambulance to check
+
+        Returns:
+            True if crew is available, False otherwise
+        """
+        # Check if crew scheduling is enabled in features
+        if not self.config.features.crew_scheduling_enabled:
+            return True  # Crew scheduling disabled, always available
+
+        # If no crew schedule defined for this ambulance, assume always available
+        if ambulance.crew_schedule is None:
+            return True
+
+        # Ensure env and rng are set up
+        assert self.env is not None, "Simulation not set up - call setup() first"
+        assert self.rng is not None, "Simulation not set up - call setup() first"
+
+        # Check crew availability based on schedule
+        return ambulance.crew_schedule.is_crew_available(self.env.now, self.rng)
+
     def apply_weather_travel_multiplier(
         self, base_duration_minutes: float, ambulance: Ambulance
     ) -> float:
@@ -475,13 +526,14 @@ class MultiHospitalSimulation:
 
         # Step 2: Select ambulance
         # Get available ambulances (not currently in use, can operate in weather,
-        # and available for interfacility transfer)
+        # available for interfacility transfer, and has crew available)
         available_ambulances = [
             amb
             for amb in self.ambulances
             if self.ambulance_resources[amb.id].count == 0
             and self.can_air_ambulance_operate(amb)
             and self._is_available_for_interfacility(amb)
+            and self._is_crew_available(amb)
         ]
 
         ambulance = self.dispatcher.select_ambulance(

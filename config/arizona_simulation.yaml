@@ -1,0 +1,502 @@
+# Arizona Urban Simulation Configuration
+# Phoenix metropolitan area healthcare network
+# Based on actual Phoenix EMS data:
+# - Phoenix Fire Department: 38 rescue units, A/B/C 24-hour shifts
+# - Maricopa Ambulance: 75 units serving metro suburbs, 12-hour shifts
+# - PHI Air Medical / Guardian Air: 3-5 air ambulances
+# Simulation uses representative subset with realistic crew scheduling
+
+features:
+  weather_enabled: true
+  osrm_enabled: true
+  traffic_enabled: true
+  crew_scheduling_enabled: true
+
+simulation:
+  duration_hours: 168
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  arrival_rate_per_hour: 11.2  # Sum of transfer_origins arrival rates (2.4+3.0+2.0+1.6+2.2)
+  priority_distribution:
+    CRITICAL: 0.20  # Higher critical proportion (trauma centers available)
+    URGENT: 0.55
+    STABLE: 0.25
+  condition_distribution:
+    sepsis: 0.12
+    trauma: 0.25   # Higher trauma (traffic density, urban accidents)
+    stroke: 0.12
+    cardiac: 0.18  # Higher cardiac (heat-related, older population)
+    general: 0.33
+
+resources:
+  ambulances:
+    # ============================================================================
+    # PHOENIX FIRE DEPARTMENT - ALS Units (24-hour A/B/C shifts)
+    # Fire-based EMS with 24 on / 48 off shift rotation
+    # Shift change at 0800 (8:00 AM) - ~90% staffing factor
+    # ============================================================================
+    - id: PHX-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Phoenix Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.90
+        shift_change_minutes: 30
+    - id: PHX-ALS-002
+      transport_mode: GROUND_ALS
+      base_lat: 33.5387
+      base_lon: -112.1859
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Phoenix Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.90
+        shift_change_minutes: 30
+    - id: PHX-ALS-003
+      transport_mode: GROUND_ALS
+      base_lat: 33.3062
+      base_lon: -111.8413
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Chandler Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.88
+        shift_change_minutes: 30
+    - id: PHX-ALS-004
+      transport_mode: GROUND_ALS
+      base_lat: 33.4152
+      base_lon: -111.7893
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Mesa Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 3
+        staffing_factor: 0.88
+        shift_change_minutes: 30
+    - id: PHX-ALS-005
+      transport_mode: GROUND_ALS
+      base_lat: 33.4255
+      base_lon: -111.9400
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Tempe Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.90
+        shift_change_minutes: 30
+    - id: PHX-ALS-006
+      transport_mode: GROUND_ALS
+      base_lat: 33.5326
+      base_lon: -112.3615
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Glendale Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 8
+        crews_assigned: 3
+        staffing_factor: 0.88
+        shift_change_minutes: 30
+    - id: PHX-ALS-007
+      transport_mode: GROUND_ALS
+      base_lat: 33.4942
+      base_lon: -111.9261
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Scottsdale Fire EMS
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 3
+        staffing_factor: 0.92
+        shift_change_minutes: 30
+
+    # ============================================================================
+    # BANNER HEALTH TRANSPORT - CCT Units (12-hour shifts)
+    # Hospital-based interfacility transport with 12-hour day/night shifts
+    # Day shift: 0700-1900, Night shift: 1900-0700
+    # ============================================================================
+    - id: PHX-CCT-001
+      transport_mode: GROUND_CCT
+      base_lat: 33.4152
+      base_lon: -111.9093
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Health Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
+    - id: PHX-CCT-002
+      transport_mode: GROUND_CCT
+      base_lat: 33.5079
+      base_lon: -112.0439
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Health Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
+    - id: PHX-CCT-003
+      transport_mode: GROUND_CCT
+      base_lat: 33.4947
+      base_lon: -112.0958
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: St Joseph's Medical Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
+    - id: PHX-CCT-004
+      transport_mode: GROUND_CCT
+      base_lat: 33.3106
+      base_lon: -111.7158
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Gateway Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.82
+        shift_change_minutes: 20
+    - id: PHX-CCT-005
+      transport_mode: GROUND_CCT
+      base_lat: 33.6119
+      base_lon: -112.1133
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: Banner Thunderbird Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 20
+
+    # ============================================================================
+    # AMR PHOENIX - BLS Units (12-hour shifts)
+    # Private ambulance service with 12-hour rotations
+    # Higher staffing factor due to dedicated transport focus
+    # ============================================================================
+    - id: PHX-BLS-001
+      transport_mode: GROUND_BLS
+      base_lat: 33.6119
+      base_lon: -112.1133
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR Phoenix
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
+    - id: PHX-BLS-002
+      transport_mode: GROUND_BLS
+      base_lat: 33.3872
+      base_lon: -112.0364
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR Phoenix
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
+    - id: PHX-BLS-003
+      transport_mode: GROUND_BLS
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR Phoenix Central
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
+    - id: PHX-BLS-004
+      transport_mode: GROUND_BLS
+      base_lat: 33.3062
+      base_lon: -111.8413
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR East Valley
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.85
+        shift_change_minutes: 15
+    - id: PHX-BLS-005
+      transport_mode: GROUND_BLS
+      base_lat: 33.5387
+      base_lon: -112.1859
+      speed_mph: 35.0
+      service_type: dedicated
+      operator: AMR North Phoenix
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.88
+        shift_change_minutes: 15
+
+    # ============================================================================
+    # AIR AMBULANCES (Continuous coverage)
+    # Air medical services maintain 24/7 standby with rotating crews
+    # Continuous shift pattern - crews rotate on/off but aircraft always staffed
+    # ============================================================================
+    - id: PHX-AIR-001
+      transport_mode: AIR
+      base_lat: 33.4484
+      base_lon: -112.0740
+      speed_mph: 150.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: PHI Air Medical
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 4
+        staffing_factor: 0.95
+    - id: PHX-AIR-002
+      transport_mode: AIR
+      base_lat: 33.4942
+      base_lon: -111.9261
+      speed_mph: 150.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: Guardian Air Transport
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 4
+        staffing_factor: 0.95
+    - id: PHX-AIR-003
+      transport_mode: AIR
+      base_lat: 33.6119
+      base_lon: -112.1133
+      speed_mph: 150.0
+      max_range_miles: 200.0
+      service_type: dedicated
+      operator: Banner AirMed
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 4
+        staffing_factor: 0.95
+
+  hospitals:
+    # ============================================================================
+    # LEVEL 1 TRAUMA CENTERS (2)
+    # Highest level of trauma care, 24/7 specialist availability
+    # ============================================================================
+    - id: AZ-001
+      name: BANNER UNIVERSITY MEDICAL CENTER PHOENIX
+      latitude: 33.4484
+      longitude: -112.0740
+      total_beds: 600
+      available_beds: 120
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-002
+      name: MAYO CLINIC HOSPITAL
+      latitude: 33.5387
+      longitude: -112.1859
+      total_beds: 244
+      available_beds: 48
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+
+    # ============================================================================
+    # LEVEL 2 TRAUMA CENTERS (3)
+    # Comprehensive trauma care with surgical specialists
+    # ============================================================================
+    - id: AZ-003
+      name: ST JOSEPH'S HOSPITAL AND MEDICAL CENTER
+      latitude: 33.4947
+      longitude: -112.0958
+      total_beds: 571
+      available_beds: 114
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-004
+      name: BANNER GOOD SAMARITAN MEDICAL CENTER
+      latitude: 33.4546
+      longitude: -112.0625
+      total_beds: 662
+      available_beds: 132
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-005
+      name: HONORHEALTH SCOTTSDALE OSBORN MEDICAL CENTER
+      latitude: 33.4982
+      longitude: -111.9243
+      total_beds: 347
+      available_beds: 69
+      trauma_level: 2
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Scottsdale
+
+    # ============================================================================
+    # COMMUNITY HOSPITALS (5)
+    # General acute care with emergency services
+    # ============================================================================
+    - id: AZ-006
+      name: BANNER THUNDERBIRD MEDICAL CENTER
+      latitude: 33.6119
+      longitude: -112.1133
+      total_beds: 402
+      available_beds: 80
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Glendale
+    - id: AZ-007
+      name: BANNER ESTRELLA MEDICAL CENTER
+      latitude: 33.3872
+      longitude: -112.3364
+      total_beds: 316
+      available_beds: 63
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Phoenix
+    - id: AZ-008
+      name: CHANDLER REGIONAL MEDICAL CENTER
+      latitude: 33.3062
+      longitude: -111.8413
+      total_beds: 338
+      available_beds: 67
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Chandler
+    - id: AZ-009
+      name: BANNER GATEWAY MEDICAL CENTER
+      latitude: 33.3106
+      longitude: -111.7158
+      total_beds: 177
+      available_beds: 35
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Gilbert
+    - id: AZ-010
+      name: BANNER BOSWELL MEDICAL CENTER
+      latitude: 33.5326
+      longitude: -112.3615
+      total_beds: 401
+      available_beds: 80
+      trauma_level: null
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Sun City
+
+transfer_origins:
+  # ============================================================================
+  # URGENT CARE & SMALLER FACILITIES (5)
+  # Sources of interfacility transfer requests
+  # ============================================================================
+  - id: AZ-UC-001
+    name: BANNER URGENT CARE - CENTRAL PHOENIX
+    latitude: 33.4719
+    longitude: -112.0563
+    arrival_rate: 2.4  # Higher volume in central location
+  - id: AZ-UC-002
+    name: HONORHEALTH URGENT CARE - SCOTTSDALE
+    latitude: 33.4952
+    longitude: -111.9253
+    arrival_rate: 3.0  # High volume in affluent area
+  - id: AZ-UC-003
+    name: NEXTCARE URGENT CARE - TEMPE
+    latitude: 33.4152
+    longitude: -111.9093
+    arrival_rate: 2.0  # College area, younger population
+  - id: AZ-UC-004
+    name: BANNER URGENT CARE - WEST PHOENIX
+    latitude: 33.4568
+    longitude: -112.3156
+    arrival_rate: 1.6  # Growing west valley
+  - id: AZ-UC-005
+    name: FASTMED URGENT CARE - MESA
+    latitude: 33.4152
+    longitude: -111.8315
+    arrival_rate: 2.2  # East valley coverage
+
+operations:
+  scene_time_mean: 12.0   # Faster in urban setting (easier access)
+  scene_time_std: 2.5
+  handoff_time_mean: 8.0  # More efficient hospital processes
+  handoff_time_std: 1.5
+  dispatch_time_mean: 3.0 # Quick dispatch with good communication
+  dispatch_time_std: 0.8
+
+# Air ambulance operational timing (in minutes)
+air_operations:
+  # Helicopter timing - typical for EMS helicopters
+  helicopter_startup_mean: 2.5
+  helicopter_startup_std: 0.5
+  helicopter_takeoff_mean: 2.0
+  helicopter_takeoff_std: 0.5
+  helicopter_landing_mean: 2.0
+  helicopter_landing_std: 0.5
+  helicopter_shutdown_mean: 2.0
+  helicopter_shutdown_std: 0.5
+  helicopter_cruise_altitude_agl: 1500.0  # feet AGL
+
+  # Fixed-wing timing (if added later)
+  fixed_wing_startup_mean: 7.0
+  fixed_wing_startup_std: 2.0
+  fixed_wing_takeoff_mean: 5.0
+  fixed_wing_takeoff_std: 1.5
+  fixed_wing_landing_mean: 7.0
+  fixed_wing_landing_std: 2.0
+  fixed_wing_shutdown_mean: 5.0
+  fixed_wing_shutdown_std: 1.5
+  fixed_wing_cruise_altitude_agl: 8000.0  # feet AGL
+
+routing:
+  method: osrm
+  osrm_host: "http://osrm-arizona:5000"
+  distance_multiplier: 1.2  # Less winding roads than rural areas
+
+dispatch:
+  strategy: load_balancing  # Better for dense urban network with multiple units

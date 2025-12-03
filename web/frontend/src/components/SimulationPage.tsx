@@ -48,9 +48,21 @@ export function SimulationPage() {
       setSimulationResults(results);
       setAmbulances(simulation.config.ambulances);
 
-      // Also load hospitals for the map
-      const hospitalData = await apiClient.getHospitals();
-      setHospitals(hospitalData);
+      // Use hospitals from the simulation config (not the global database)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const configHospitals = (simulation.config.hospitals || []) as any[];
+      const mappedHospitals: Hospital[] = configHospitals.map((h) => ({
+        id: String(h.id),
+        name: h.name,
+        latitude: h.latitude,
+        longitude: h.longitude,
+        city: h.city,
+        type: h.type,
+        total_beds: h.total_beds,
+        has_emergency: h.has_emergency ?? true,
+        rating: h.rating,
+      }));
+      setHospitals(mappedHospitals);
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : "Unknown error";
       setError(`Failed to load simulation: ${errorMsg}`);

@@ -149,7 +149,6 @@ describe("SimulationPage", () => {
 
   it("loads and displays simulation data successfully", async () => {
     vi.mocked(apiClient.getSimulation).mockResolvedValue(mockSimulation);
-    vi.mocked(apiClient.getHospitals).mockResolvedValue(mockHospitals);
 
     renderWithRouter("232");
 
@@ -164,8 +163,8 @@ describe("SimulationPage", () => {
     });
 
     // Verify API was called with correct ID
+    // Note: getHospitals is NOT called because hospitals are included in simulation.config
     expect(apiClient.getSimulation).toHaveBeenCalledWith(232);
-    expect(apiClient.getHospitals).toHaveBeenCalled();
   });
 
   it("shows error state when API fails", async () => {
@@ -215,7 +214,6 @@ describe("SimulationPage", () => {
 
   it("converts simulation data to correct format", async () => {
     vi.mocked(apiClient.getSimulation).mockResolvedValue(mockSimulation);
-    vi.mocked(apiClient.getHospitals).mockResolvedValue(mockHospitals);
 
     renderWithRouter("232");
 
@@ -223,9 +221,12 @@ describe("SimulationPage", () => {
       expect(apiClient.getSimulation).toHaveBeenCalledWith(232);
     });
 
-    // The component should have converted the data and passed it to SimulationViewer
-    // Since SimulationViewer is complex, we just verify the API calls completed
-    expect(apiClient.getHospitals).toHaveBeenCalled();
+    // Wait for loading to complete - component uses hospitals from simulation.config
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Loading simulation #232/i),
+      ).not.toBeInTheDocument();
+    });
   });
 
   // API key check is now handled in main.tsx, not SimulationPage
