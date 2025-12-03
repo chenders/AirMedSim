@@ -106,9 +106,12 @@ class TransferSimulation:
         # Create hospitals from config
         self.hospitals = []
         for hosp_config in self.config.hospitals:
+            # Support both 'latitude'/'longitude' and 'lat'/'lon' key names
+            lat = hosp_config.get("latitude", hosp_config.get("lat"))
+            lon = hosp_config.get("longitude", hosp_config.get("lon"))
             location = Location(
-                latitude=hosp_config["latitude"],
-                longitude=hosp_config["longitude"],
+                latitude=lat,
+                longitude=lon,
                 name=hosp_config["name"],
             )
             hospital = Hospital(

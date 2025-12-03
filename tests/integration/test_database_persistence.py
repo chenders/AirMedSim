@@ -153,3 +153,63 @@ async def test_filter_events_by_type(test_db, sample_metrics):
     )
 
     assert all(e["event_type"] == "patient_arrival" for e in arrival_events)
+
+
+@pytest.mark.asyncio
+async def test_get_simulation_results_no_duplicates(test_db, sample_metrics):
+    """Should return unique simulation runs even with duplicate result rows.
+
+    Tests the DISTINCT ON fix that prevents duplicate rows in the results
+    when the simulation_results table has multiple rows per run_id.
+    """
+    from sqlalchemy import text
+
+    config = {"simulation": {"duration_hours": 1, "random_seed": 42}}
+
+    # Save simulation (creates one run + one result row)
+    run_id = await save_simulation_to_database(
+        test_db, "test_distinct", "closest_available", config, sample_metrics
+    )
+
+    # Manually insert a duplicate result row for the same run_id
+    # This simulates the production bug where multiple result rows exist
+    async with test_db.engine.begin() as conn:
+        await conn.execute(
+            text(
+                """
+                INSERT INTO simulation_results (
+                    run_id, total_requests, completed_transfers,
+                    avg_wait_time_minutes, avg_transport_time_minutes,
+                    results_json
+                )
+                SELECT run_id, total_requests, completed_transfers,
+                       avg_wait_time_minutes, avg_transport_time_minutes,
+                       results_json
+                FROM simulation_results
+                WHERE run_id = :run_id
+                """
+            ),
+            {"run_id": run_id},
+        )
+
+    # Verify there are now 2 result rows for this run_id
+    async with test_db.engine.connect() as conn:
+        result = await conn.execute(
+            text("SELECT COUNT(*) FROM simulation_results WHERE run_id = :run_id"),
+            {"run_id": run_id},
+        )
+        count = result.scalar()
+        assert count == 2, f"Expected 2 duplicate rows, got {count}"
+
+    # Get results - should return only 1 result (not 2 duplicates)
+    results = await test_db.get_simulation_results(run_id=run_id)
+    assert len(results) == 1, f"Expected 1 result with DISTINCT ON, got {len(results)}"
+    assert results[0]["id"] == run_id
+
+    # Also test the list query (no run_id filter)
+    all_results = await test_db.get_simulation_results(limit=100)
+    # Count how many times our run_id appears
+    matching_runs = [r for r in all_results if r["id"] == run_id]
+    assert (
+        len(matching_runs) == 1
+    ), f"Expected run_id {run_id} to appear once in list, got {len(matching_runs)}"

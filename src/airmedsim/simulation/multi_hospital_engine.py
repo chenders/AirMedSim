@@ -236,10 +236,13 @@ class MultiHospitalSimulation:
         # If specific origins are configured, use those
         if hasattr(self.config, "transfer_origins") and self.config.transfer_origins:
             for origin_config in self.config.transfer_origins:
+                # Support both 'latitude'/'longitude' and 'lat'/'lon' key names
+                lat = origin_config.get("latitude", origin_config.get("lat"))
+                lon = origin_config.get("longitude", origin_config.get("lon"))
                 origin = TransferOrigin(
                     location=Location(
-                        latitude=origin_config["latitude"],
-                        longitude=origin_config["longitude"],
+                        latitude=lat,
+                        longitude=lon,
                         name=origin_config["name"],
                         id=origin_config["id"],  # Set ID for cache lookups
                     ),
