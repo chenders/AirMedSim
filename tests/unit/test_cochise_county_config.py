@@ -16,12 +16,6 @@ from pathlib import Path
 from airmedsim.utils.config import Config
 
 
-# Cochise County geographic reference points
-COCHISE_CENTER_LAT = 31.8
-COCHISE_CENTER_LON = -109.9
-SIERRA_VISTA_LON = -110.28  # Largest city
-
-
 def load_cochise_config():
     """Load the Cochise County simulation configuration."""
     config_path = (
@@ -210,10 +204,10 @@ class TestCochiseDemandConfig:
         config_dict = load_cochise_config()
         arrival_rate = config_dict.get("demand", {}).get("arrival_rate_per_hour", 0)
 
-        # Rural county with ~128k population: expect 0.5-2.0 transfers/hour
+        # Rural county with ~128k population: expect 0.5-3.0 transfers/hour
         assert 0.5 <= arrival_rate <= 3.0, (
             f"Arrival rate {arrival_rate}/hour seems inappropriate for "
-            "Cochise County population (~128k). Expected 0.5-2.0/hour."
+            "Cochise County population (~128k). Expected 0.5-3.0/hour."
         )
 
     def test_priority_distribution_sums_to_one(self):

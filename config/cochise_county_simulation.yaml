@@ -365,8 +365,8 @@ air_operations:
   fixed_wing_cruise_altitude_agl: 10000.0  # feet AGL
 
 routing:
-  method: osrm
-  osrm_host: "http://osrm-arizona:5000"
+  method: haversine  # OSRM not yet available for Arizona
+  # osrm_host: "http://osrm-arizona:5000"  # Enable when Arizona OSRM service is added
   distance_multiplier: 1.4  # Winding mountain/rural roads
 
 dispatch:
