@@ -4,11 +4,8 @@
 
 import { useState, useEffect } from "react";
 import { apiClient } from "../services/api";
-import type {
-  ScenarioConfig,
-  ScenarioListItem,
-  DispatchStrategy,
-} from "../types";
+import type { ScenarioConfig, ScenarioListItem } from "../types";
+import { DISPATCH_STRATEGIES } from "../constants/dispatchStrategies";
 
 interface ScenarioBuilderProps {
   onScenarioCreated?: (scenarioName: string) => void;
@@ -38,28 +35,6 @@ const DEFAULT_SCENARIO: ScenarioConfig = {
     transfer_origins: [],
   },
 };
-
-const DISPATCH_STRATEGIES: {
-  value: DispatchStrategy;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: "closest_available",
-    label: "Closest Available",
-    description: "Dispatch the nearest available ambulance to each request",
-  },
-  {
-    value: "priority_weighted",
-    label: "Priority Weighted",
-    description: "Prioritize critical cases with dedicated resources",
-  },
-  {
-    value: "load_balancing",
-    label: "Load Balancing",
-    description: "Distribute load evenly across available resources",
-  },
-];
 
 export function ScenarioBuilder({
   onScenarioCreated,
