@@ -229,9 +229,9 @@ def extract_metrics_from_simulation(
         "median_wait_time": float(np.median(wait_times)) if wait_times else 0.0,
         "p95_wait_time": float(np.percentile(wait_times, 95)) if wait_times else 0.0,
         "std_wait_time": float(np.std(wait_times)) if wait_times else 0.0,
-        "mean_transport_time": float(np.mean(transport_times))
-        if transport_times
-        else 0.0,
+        "mean_transport_time": (
+            float(np.mean(transport_times)) if transport_times else 0.0
+        ),
         "median_transport_time": (
             float(np.median(transport_times)) if transport_times else 0.0
         ),

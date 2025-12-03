@@ -5,6 +5,7 @@ Revises: daa1bdfee09a
 Create Date: 2025-11-21 21:58:54.742980
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op  # type: ignore[attr-defined]

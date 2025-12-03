@@ -37,13 +37,17 @@ class HospitalRepository(BaseRepository):
                     "type": str(hospital.get("type", "")),
                     "ownership": str(hospital.get("ownership", "")),
                     "has_emergency": bool(hospital.get("has_emergency", True)),
-                    "rating": float(hospital["rating"])
-                    if pd.notna(hospital.get("rating"))
-                    else None,
+                    "rating": (
+                        float(hospital["rating"])
+                        if pd.notna(hospital.get("rating"))
+                        else None
+                    ),
                     "total_beds": int(hospital["total_beds"]),
-                    "trauma_level": str(hospital.get("trauma_level", ""))
-                    if pd.notna(hospital.get("trauma_level"))
-                    else None,
+                    "trauma_level": (
+                        str(hospital.get("trauma_level", ""))
+                        if pd.notna(hospital.get("trauma_level"))
+                        else None
+                    ),
                     "latitude": float(hospital["latitude"]),
                     "longitude": float(hospital["longitude"]),
                 }

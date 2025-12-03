@@ -642,9 +642,11 @@ class MultiHospitalSimulation:
                 "origin_lng": origin.location.longitude,
                 "destination_lat": destination.location.latitude,
                 "destination_lng": destination.location.longitude,
-                "route_geometry": route_to_origin.geometry
-                if hasattr(route_to_origin, "geometry")
-                else None,
+                "route_geometry": (
+                    route_to_origin.geometry
+                    if hasattr(route_to_origin, "geometry")
+                    else None
+                ),
                 "wait_time": wait_time,
                 # Ambulance type info for UI
                 "transport_mode": ambulance.transport_mode.value,
@@ -657,12 +659,16 @@ class MultiHospitalSimulation:
                 impact = WeatherImpact.from_conditions(self.current_weather)
                 event_data.update(
                     {
-                        "weather_temp_f": self.current_weather.temperature_f
-                        if self.current_weather.temperature_f is not None
-                        else None,
-                        "weather_precipitation": self.current_weather.precipitation_type.value
-                        if self.current_weather.precipitation_type
-                        else None,
+                        "weather_temp_f": (
+                            self.current_weather.temperature_f
+                            if self.current_weather.temperature_f is not None
+                            else None
+                        ),
+                        "weather_precipitation": (
+                            self.current_weather.precipitation_type.value
+                            if self.current_weather.precipitation_type
+                            else None
+                        ),
                         "weather_travel_multiplier": impact.ground_travel_multiplier,
                         "weather_air_available": not impact.air_ambulance_restricted,
                     }
@@ -844,9 +850,11 @@ class MultiHospitalSimulation:
                 origin_lng=origin.location.longitude,
                 destination_lat=destination.location.latitude,
                 destination_lng=destination.location.longitude,
-                route_geometry=route_to_dest.geometry
-                if hasattr(route_to_dest, "geometry")
-                else None,
+                route_geometry=(
+                    route_to_dest.geometry
+                    if hasattr(route_to_dest, "geometry")
+                    else None
+                ),
                 estimated_travel_time=route_to_dest.duration_minutes,
                 transport_distance_km=route_to_dest.distance_km,
             )
@@ -1035,9 +1043,9 @@ class MultiHospitalSimulation:
                 origin_lng=destination.location.longitude,
                 destination_lat=ambulance.base_location.latitude,
                 destination_lng=ambulance.base_location.longitude,
-                route_geometry=return_route.geometry
-                if hasattr(return_route, "geometry")
-                else None,
+                route_geometry=(
+                    return_route.geometry if hasattr(return_route, "geometry") else None
+                ),
                 estimated_travel_time=return_travel_time,
             )
 

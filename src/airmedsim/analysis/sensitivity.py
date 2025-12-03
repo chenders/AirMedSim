@@ -348,9 +348,7 @@ def compare_scenarios(
         "effect_size": (
             "small"
             if abs(cohens_d) < 0.5
-            else "medium"
-            if abs(cohens_d) < 0.8
-            else "large"
+            else "medium" if abs(cohens_d) < 0.8 else "large"
         ),
     }
 

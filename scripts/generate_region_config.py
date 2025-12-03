@@ -775,9 +775,11 @@ class SimulationConfigGenerator:
                     "base_lon": loc[1],
                     "speed_mph": 40.0,
                     "service_type": "dedicated",
-                    "operator": f"{hospitals[0]['name'].split()[0]} Transport"
-                    if hospitals
-                    else "Regional CCT",
+                    "operator": (
+                        f"{hospitals[0]['name'].split()[0]} Transport"
+                        if hospitals
+                        else "Regional CCT"
+                    ),
                     "crew_schedule": {
                         "shift_pattern": "12_hour",
                         "shift_start_hour": 7,
@@ -960,9 +962,11 @@ class SimulationConfigGenerator:
                 "distance_multiplier": 1.2 if region.urbanization == "urban" else 1.4,
             },
             "dispatch": {
-                "strategy": "load_balancing"
-                if region.urbanization == "urban"
-                else "priority_weighted",
+                "strategy": (
+                    "load_balancing"
+                    if region.urbanization == "urban"
+                    else "priority_weighted"
+                ),
             },
         }
 

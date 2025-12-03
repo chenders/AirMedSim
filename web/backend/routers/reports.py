@@ -72,9 +72,9 @@ def compute_kpis(results_json: dict) -> dict:
             "count": count,
             "percentage": (count / total_requests * 100) if total_requests > 0 else 0,
             "avg_wait_time_hours": sum(p_wait) / len(p_wait) if p_wait else 0,
-            "avg_transport_time_hours": sum(p_transport) / len(p_transport)
-            if p_transport
-            else 0,
+            "avg_transport_time_hours": (
+                sum(p_transport) / len(p_transport) if p_transport else 0
+            ),
         }
 
     return {

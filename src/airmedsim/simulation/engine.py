@@ -251,9 +251,11 @@ class TransferSimulation:
                 timestamp=dispatch_time,
                 transfer_id=transfer.id,
                 wait_time=dispatch_time - request_time,
-                ambulance_id=transfer.assigned_ambulance.id
-                if transfer.assigned_ambulance
-                else None,
+                ambulance_id=(
+                    transfer.assigned_ambulance.id
+                    if transfer.assigned_ambulance
+                    else None
+                ),
             )
 
             # Simulate dispatch delay (time to assign and notify)

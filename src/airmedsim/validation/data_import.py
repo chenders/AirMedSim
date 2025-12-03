@@ -194,9 +194,9 @@ class DataImporter:
         transfer = HistoricalTransfer(
             incident_id=str(row.get("incident_id", f"unknown_{row.name}")),
             patient_id=str(row.get("patient_id")) if "patient_id" in row else None,
-            ambulance_id=str(row.get("ambulance_id"))
-            if "ambulance_id" in row
-            else None,
+            ambulance_id=(
+                str(row.get("ambulance_id")) if "ambulance_id" in row else None
+            ),
             # Timestamps
             call_received_time=parse_datetime(
                 row.get("call_received_time"), date_format
@@ -217,43 +217,63 @@ class DataImporter:
             ),
             available_time=parse_datetime(row.get("available_time"), date_format),
             # Locations
-            origin_facility_id=str(row.get("origin_facility_id"))
-            if "origin_facility_id" in row
-            else None,
-            origin_facility_name=str(row.get("origin_facility_name"))
-            if "origin_facility_name" in row
-            else None,
-            origin_lat=float(row.get("origin_lat"))
-            if "origin_lat" in row and pd.notna(row.get("origin_lat"))
-            else None,
-            origin_lon=float(row.get("origin_lon"))
-            if "origin_lon" in row and pd.notna(row.get("origin_lon"))
-            else None,
-            destination_facility_id=str(row.get("destination_facility_id"))
-            if "destination_facility_id" in row
-            else None,
-            destination_facility_name=str(row.get("destination_facility_name"))
-            if "destination_facility_name" in row
-            else None,
-            destination_lat=float(row.get("destination_lat"))
-            if "destination_lat" in row and pd.notna(row.get("destination_lat"))
-            else None,
-            destination_lon=float(row.get("destination_lon"))
-            if "destination_lon" in row and pd.notna(row.get("destination_lon"))
-            else None,
+            origin_facility_id=(
+                str(row.get("origin_facility_id"))
+                if "origin_facility_id" in row
+                else None
+            ),
+            origin_facility_name=(
+                str(row.get("origin_facility_name"))
+                if "origin_facility_name" in row
+                else None
+            ),
+            origin_lat=(
+                float(row.get("origin_lat"))
+                if "origin_lat" in row and pd.notna(row.get("origin_lat"))
+                else None
+            ),
+            origin_lon=(
+                float(row.get("origin_lon"))
+                if "origin_lon" in row and pd.notna(row.get("origin_lon"))
+                else None
+            ),
+            destination_facility_id=(
+                str(row.get("destination_facility_id"))
+                if "destination_facility_id" in row
+                else None
+            ),
+            destination_facility_name=(
+                str(row.get("destination_facility_name"))
+                if "destination_facility_name" in row
+                else None
+            ),
+            destination_lat=(
+                float(row.get("destination_lat"))
+                if "destination_lat" in row and pd.notna(row.get("destination_lat"))
+                else None
+            ),
+            destination_lon=(
+                float(row.get("destination_lon"))
+                if "destination_lon" in row and pd.notna(row.get("destination_lon"))
+                else None
+            ),
             # Patient info
             patient_acuity=parse_acuity(row.get("patient_acuity")),
-            patient_chief_complaint=str(row.get("patient_chief_complaint"))
-            if "patient_chief_complaint" in row
-            else None,
+            patient_chief_complaint=(
+                str(row.get("patient_chief_complaint"))
+                if "patient_chief_complaint" in row
+                else None
+            ),
             # Transfer details
-            transport_mode=str(row.get("transport_mode"))
-            if "transport_mode" in row
-            else None,
+            transport_mode=(
+                str(row.get("transport_mode")) if "transport_mode" in row else None
+            ),
             outcome=parse_outcome(row.get("outcome")),
-            distance_miles=float(row.get("distance_miles"))
-            if "distance_miles" in row and pd.notna(row.get("distance_miles"))
-            else None,
+            distance_miles=(
+                float(row.get("distance_miles"))
+                if "distance_miles" in row and pd.notna(row.get("distance_miles"))
+                else None
+            ),
         )
 
         return transfer

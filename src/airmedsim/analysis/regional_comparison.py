@@ -213,16 +213,20 @@ def calculate_region_metrics(
     # Calculate utilization (approximation based on busy time)
     # This would need more detailed tracking in actual implementation
     ambulance_util = min(
-        simulation_metrics.avg_ambulance_utilization
-        if hasattr(simulation_metrics, "avg_ambulance_utilization")
-        else 0.6,
+        (
+            simulation_metrics.avg_ambulance_utilization
+            if hasattr(simulation_metrics, "avg_ambulance_utilization")
+            else 0.6
+        ),
         1.0,
     )
 
     hospital_util = min(
-        simulation_metrics.avg_hospital_utilization
-        if hasattr(simulation_metrics, "avg_hospital_utilization")
-        else 0.7,
+        (
+            simulation_metrics.avg_hospital_utilization
+            if hasattr(simulation_metrics, "avg_hospital_utilization")
+            else 0.7
+        ),
         1.0,
     )
 
@@ -237,9 +241,9 @@ def calculate_region_metrics(
         median_wait_time=float(np.median(wait_times)) if wait_times else 0.0,
         p95_wait_time=float(np.percentile(wait_times, 95)) if wait_times else 0.0,
         mean_transport_time=float(np.mean(transport_times)) if transport_times else 0.0,
-        median_transport_time=float(np.median(transport_times))
-        if transport_times
-        else 0.0,
+        median_transport_time=(
+            float(np.median(transport_times)) if transport_times else 0.0
+        ),
         mean_total_time=float(np.mean(total_times)) if total_times else 0.0,
         ambulance_utilization=ambulance_util,
         hospital_utilization=hospital_util,
@@ -251,7 +255,7 @@ def calculate_region_metrics(
 
 
 def compare_regions(
-    region_results: Dict[str, tuple[RegionConfig, SimulationMetrics]]
+    region_results: Dict[str, tuple[RegionConfig, SimulationMetrics]],
 ) -> RegionalComparison:
     """
     Compare performance across multiple regions.
@@ -359,12 +363,12 @@ def identify_best_practices(
                     "total_beds": sum(
                         h.get("total_beds", 0) for h in config.config.hospitals
                     ),
-                    "avg_available_beds": sum(
-                        h.get("available_beds", 0) for h in config.config.hospitals
-                    )
-                    / len(config.config.hospitals)
-                    if config.config.hospitals
-                    else 0,
+                    "avg_available_beds": (
+                        sum(h.get("available_beds", 0) for h in config.config.hospitals)
+                        / len(config.config.hospitals)
+                        if config.config.hospitals
+                        else 0
+                    ),
                 }
             )
 
