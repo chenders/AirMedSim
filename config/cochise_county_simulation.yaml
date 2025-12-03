@@ -1,0 +1,373 @@
+# Cochise County, Arizona Simulation Configuration
+# Rural southeastern Arizona healthcare network
+#
+# Geographic Context:
+# - 6,200 square miles of mostly rural/frontier territory
+# - Population: ~128,000 (2024)
+# - County seat: Bisbee
+# - Largest city: Sierra Vista (pop ~45,000)
+# - Major challenges: vast distances, limited hospitals, border area
+#
+# Healthcare Infrastructure:
+# - Canyon Vista Medical Center (Sierra Vista): 100 beds, Level III Trauma
+# - Northern Cochise Community Hospital (Willcox): Level IV Trauma
+# - Copper Queen Community Hospital (Bisbee): Level IV Trauma
+#
+# EMS Providers:
+# - Sierra Vista Fire & Medical Services
+# - Bisbee Fire Department (ALS, 400 sq mi coverage)
+# - Elfrida Fire District (CON 17)
+# - Benson Ambulance Service
+# - Chiricahua Ambulance Service (Willcox)
+# - Med-Trans Ambulance (Douglas)
+#
+# Data Sources:
+# - Arizona DHS EMS/Trauma System
+# - U.S. Census Bureau 2020/2024
+# - Hospital websites and CMS data
+
+features:
+  weather_enabled: true
+  osrm_enabled: true
+  traffic_enabled: false  # Limited traffic in rural area
+  crew_scheduling_enabled: true
+
+simulation:
+  duration_hours: 168  # 1 week
+  warm_up_hours: 24
+  replications: 1
+  random_seed: 42
+
+demand:
+  # Lower arrival rate reflecting rural population (~128k)
+  # Estimated 0.8-1.2 transfers per hour for entire county
+  arrival_rate_per_hour: 1.0
+  priority_distribution:
+    CRITICAL: 0.15  # Lower due to limited trauma capacity
+    URGENT: 0.50
+    STABLE: 0.35
+  condition_distribution:
+    sepsis: 0.10
+    trauma: 0.20   # Vehicle accidents, ranch injuries, border incidents
+    stroke: 0.12
+    cardiac: 0.20  # Older population, heat stress
+    general: 0.38
+
+resources:
+  ambulances:
+    # ============================================================================
+    # SIERRA VISTA FIRE & MEDICAL SERVICES - ALS Units
+    # All-hazards emergency service provider, all personnel EMT trained
+    # 24-hour shifts typical for fire-based EMS
+    # ============================================================================
+    - id: SV-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 31.5455
+      base_lon: -110.2772
+      speed_mph: 45.0
+      service_type: dedicated
+      operator: Sierra Vista Fire & Medical
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 3
+        staffing_factor: 0.85
+        shift_change_minutes: 30
+    - id: SV-ALS-002
+      transport_mode: GROUND_ALS
+      base_lat: 31.5630
+      base_lon: -110.3150
+      speed_mph: 45.0
+      service_type: dedicated
+      operator: Sierra Vista Fire & Medical
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 3
+        staffing_factor: 0.85
+        shift_change_minutes: 30
+
+    # ============================================================================
+    # BISBEE FIRE DEPARTMENT - ALS Unit
+    # Covers 400 square miles including interfacility transports
+    # 19 personnel (EMTs and Paramedics)
+    # ============================================================================
+    - id: BIS-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 31.4486
+      base_lon: -109.9284
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Bisbee Fire Department
+      crew_schedule:
+        shift_pattern: "24_hour"
+        shift_start_hour: 7
+        crews_assigned: 3
+        staffing_factor: 0.80
+        shift_change_minutes: 30
+
+    # ============================================================================
+    # ELFRIDA FIRE DISTRICT - ALS Units
+    # CON 17 authorized, 2 ALS ambulances
+    # Small district ~14.5 mi x 10 mi
+    # ============================================================================
+    - id: ELF-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 31.6713
+      base_lon: -109.7069
+      speed_mph: 45.0
+      service_type: dedicated
+      operator: Elfrida Fire District
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.75
+        shift_change_minutes: 20
+
+    # ============================================================================
+    # BENSON AMBULANCE SERVICE - ALS/BLS
+    # 440 S Ocotillo Avenue, Benson
+    # ============================================================================
+    - id: BEN-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 31.9686
+      base_lon: -110.2947
+      speed_mph: 45.0
+      service_type: dedicated
+      operator: Benson Ambulance Service
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.78
+        shift_change_minutes: 20
+
+    # ============================================================================
+    # CHIRICAHUA AMBULANCE SERVICE (Willcox area)
+    # 151 W Maley Street, Willcox
+    # ============================================================================
+    - id: WLX-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 32.2527
+      base_lon: -109.8321
+      speed_mph: 45.0
+      service_type: dedicated
+      operator: Chiricahua Ambulance Service
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.75
+        shift_change_minutes: 20
+
+    # ============================================================================
+    # MED-TRANS AMBULANCE (Douglas)
+    # 3200 E 10th Street, Douglas
+    # Border area coverage
+    # ============================================================================
+    - id: DGL-ALS-001
+      transport_mode: GROUND_ALS
+      base_lat: 31.3445
+      base_lon: -109.5453
+      speed_mph: 45.0
+      service_type: dedicated
+      operator: Med-Trans Ambulance
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 6
+        crews_assigned: 2
+        staffing_factor: 0.75
+        shift_change_minutes: 20
+
+    # ============================================================================
+    # ARIZONA AMBULANCE TRANSPORT (Sierra Vista)
+    # 4266 Industry Drive, Sierra Vista
+    # Private transport service
+    # ============================================================================
+    - id: AAT-BLS-001
+      transport_mode: GROUND_BLS
+      base_lat: 31.5382
+      base_lon: -110.2628
+      speed_mph: 40.0
+      service_type: dedicated
+      operator: Arizona Ambulance Transport
+      crew_schedule:
+        shift_pattern: "12_hour"
+        shift_start_hour: 7
+        crews_assigned: 2
+        staffing_factor: 0.80
+        shift_change_minutes: 15
+
+    # ============================================================================
+    # AIR AMBULANCE - Native Air (regional coverage)
+    # Air medical needed for critical transfers to Tucson Level I trauma
+    # ============================================================================
+    - id: COCH-AIR-001
+      transport_mode: AIR
+      base_lat: 31.5877
+      base_lon: -110.3442  # Sierra Vista Municipal Airport
+      speed_mph: 150.0
+      max_range_miles: 150.0
+      service_type: dedicated
+      operator: Native Air Ambulance
+      crew_schedule:
+        shift_pattern: "continuous"
+        crews_assigned: 4
+        staffing_factor: 0.92
+
+  hospitals:
+    # ============================================================================
+    # LEVEL III TRAUMA CENTER
+    # Largest facility in Cochise County
+    # ============================================================================
+    - id: COCH-001
+      name: CANYON VISTA MEDICAL CENTER
+      latitude: 31.5450
+      longitude: -110.2785
+      total_beds: 100
+      available_beds: 20
+      trauma_level: 3
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Sierra Vista
+
+    # ============================================================================
+    # LEVEL IV TRAUMA CENTERS
+    # Critical Access/Rural hospitals
+    # ============================================================================
+    - id: COCH-002
+      name: NORTHERN COCHISE COMMUNITY HOSPITAL
+      latitude: 32.2527
+      longitude: -109.8321
+      total_beds: 24
+      available_beds: 6
+      trauma_level: 4
+      type: Critical Access Hospitals
+      has_emergency: true
+      city: Willcox
+
+    - id: COCH-003
+      name: COPPER QUEEN COMMUNITY HOSPITAL
+      latitude: 31.4486
+      longitude: -109.9284
+      total_beds: 14
+      available_beds: 4
+      trauma_level: 4
+      type: Critical Access Hospitals
+      has_emergency: true
+      city: Bisbee
+
+    # ============================================================================
+    # REGIONAL REFERRAL - Tucson (for critical cases)
+    # Many critical patients transfer to Tucson Level I trauma
+    # ============================================================================
+    - id: TUCSON-001
+      name: BANNER UNIVERSITY MEDICAL CENTER TUCSON
+      latitude: 32.2399
+      longitude: -110.9450
+      total_beds: 479
+      available_beds: 95
+      trauma_level: 1
+      type: Acute Care Hospitals
+      has_emergency: true
+      city: Tucson
+
+transfer_origins:
+  # ============================================================================
+  # RURAL HEALTH CLINICS & URGENT CARE
+  # Sources of interfacility transfer requests
+  # ============================================================================
+  - id: COCH-UC-001
+    name: CHIRICAHUA COMMUNITY HEALTH CENTER - SIERRA VISTA
+    latitude: 31.5505
+    longitude: -110.2810
+    arrival_rate: 0.25
+
+  - id: COCH-UC-002
+    name: CHIRICAHUA COMMUNITY HEALTH CENTER - DOUGLAS
+    latitude: 31.3445
+    longitude: -109.5453
+    arrival_rate: 0.20
+
+  - id: COCH-UC-003
+    name: COPPER QUEEN CLINIC - PALOMINAS
+    latitude: 31.3789
+    longitude: -110.1156
+    arrival_rate: 0.10
+
+  - id: COCH-UC-004
+    name: COPPER QUEEN CLINIC - TOMBSTONE
+    latitude: 31.7129
+    longitude: -110.0676
+    arrival_rate: 0.08
+
+  - id: COCH-UC-005
+    name: COPPER QUEEN CLINIC - HEREFORD
+    latitude: 31.4260
+    longitude: -110.2280
+    arrival_rate: 0.10
+
+  - id: COCH-UC-006
+    name: SULPHUR SPRINGS MEDICAL CENTER
+    latitude: 32.0820
+    longitude: -109.9130
+    arrival_rate: 0.07
+
+  - id: COCH-UC-007
+    name: SUNSITES MEDICAL CENTER
+    latitude: 31.9220
+    longitude: -109.8350
+    arrival_rate: 0.05
+
+  - id: COCH-UC-008
+    name: BENSON AREA CLINIC
+    latitude: 31.9686
+    longitude: -110.2947
+    arrival_rate: 0.08
+
+  - id: COCH-UC-009
+    name: FORT HUACHUCA ARMY HEALTH CENTER
+    latitude: 31.5533
+    longitude: -110.3436
+    arrival_rate: 0.07  # Military facility with own transfers
+
+operations:
+  scene_time_mean: 18.0    # Longer in rural areas (access challenges)
+  scene_time_std: 5.0
+  handoff_time_mean: 12.0  # Smaller facilities may be slower
+  handoff_time_std: 3.0
+  dispatch_time_mean: 5.0  # Longer dispatch coordination
+  dispatch_time_std: 1.5
+
+# Air ambulance operational timing (in minutes)
+air_operations:
+  # Helicopter timing - typical for EMS helicopters
+  helicopter_startup_mean: 3.0
+  helicopter_startup_std: 0.8
+  helicopter_takeoff_mean: 2.5
+  helicopter_takeoff_std: 0.7
+  helicopter_landing_mean: 2.5
+  helicopter_landing_std: 0.7
+  helicopter_shutdown_mean: 2.5
+  helicopter_shutdown_std: 0.7
+  helicopter_cruise_altitude_agl: 2000.0  # feet AGL (mountainous terrain)
+
+  # Fixed-wing timing (for longer transfers to Phoenix)
+  fixed_wing_startup_mean: 8.0
+  fixed_wing_startup_std: 2.5
+  fixed_wing_takeoff_mean: 6.0
+  fixed_wing_takeoff_std: 2.0
+  fixed_wing_landing_mean: 8.0
+  fixed_wing_landing_std: 2.5
+  fixed_wing_shutdown_mean: 6.0
+  fixed_wing_shutdown_std: 2.0
+  fixed_wing_cruise_altitude_agl: 10000.0  # feet AGL
+
+routing:
+  method: osrm
+  osrm_host: "http://osrm-arizona:5000"
+  distance_multiplier: 1.4  # Winding mountain/rural roads
+
+dispatch:
+  strategy: closest_available  # Best for sparse rural network

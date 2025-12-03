@@ -492,6 +492,47 @@ class MultiHospitalSimulation:
             # Start transfer process
             self.env.process(self.transfer_process(transfer, origin))
 
+    def discharge_process(self, hospital: Hospital, patient_id: str, transfer_id: str):
+        """
+        Process patient discharge after a randomized length of stay.
+
+        This allows bed turnover and more realistic capacity modeling.
+        After the length of stay period, the patient is discharged and
+        the bed becomes available again.
+
+        Args:
+            hospital: Hospital where patient is admitted
+            patient_id: ID of the patient
+            transfer_id: ID of the transfer (for event tracking)
+        """
+        assert self.env is not None, "Simulation not set up"
+        assert self.rng is not None, "Simulation not set up"
+
+        # Calculate length of stay in minutes (config is in hours)
+        length_of_stay_hours = max(
+            1.0,  # Minimum 1 hour stay
+            self.rng.normal(
+                self.config.operations.length_of_stay_mean_hours,
+                self.config.operations.length_of_stay_std_hours,
+            ),
+        )
+        length_of_stay_minutes = length_of_stay_hours * 60
+
+        # Wait for length of stay
+        yield self.env.timeout(length_of_stay_minutes)
+
+        # Discharge patient, freeing the bed
+        if hospital.discharge_patient():
+            self.metrics.record_event(
+                "patient_discharged",
+                timestamp=self.env.now,
+                patient_id=patient_id,
+                transfer_id=transfer_id,
+                hospital=hospital.id,
+                hospital_name=hospital.name,
+                length_of_stay_hours=length_of_stay_hours,
+            )
+
     def transfer_process(self, transfer: TransferRequest, origin: TransferOrigin):
         """
         Process a patient transfer from origin to destination.
@@ -889,6 +930,14 @@ class MultiHospitalSimulation:
                 )
 
                 self.metrics.add_transfer(transfer)
+
+                # Schedule patient discharge after length of stay
+                # This allows bed turnover for realistic capacity modeling
+                self.env.process(
+                    self.discharge_process(
+                        destination, transfer.patient.id, transfer.id
+                    )
+                )
             else:
                 # Hospital full (shouldn't happen with proper selection, but handle it)
                 self.metrics.record_event(
