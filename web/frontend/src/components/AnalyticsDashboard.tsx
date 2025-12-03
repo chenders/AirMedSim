@@ -280,8 +280,8 @@ export function AnalyticsDashboard({
         </div>
       ) : (
         <>
-          {/* KPI Cards Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+          {/* KPI Cards Grid - responsive from single column to 6 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 mb-6 md:mb-8">
             {/* Completion Rate */}
             <div className="bg-gradient-to-br from-green-600 to-green-700 rounded-lg p-4 text-white">
               <div className="text-3xl font-bold">

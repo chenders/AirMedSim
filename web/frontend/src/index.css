@@ -35,6 +35,41 @@
   * {
     @apply box-border;
   }
+
+  /* Touch device improvements */
+  button,
+  a,
+  [role="button"],
+  select,
+  input[type="range"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent text selection on interactive elements */
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Reduced motion support */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Touch target utility class */
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @layer components {

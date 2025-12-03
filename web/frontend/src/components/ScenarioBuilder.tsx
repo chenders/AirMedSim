@@ -359,7 +359,7 @@ export function ScenarioBuilder({
             <h3 className="text-lg font-semibold text-gray-200 mb-4">
               Simulation Parameters
             </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-1">
                   Duration (hours)
@@ -541,7 +541,7 @@ export function ScenarioBuilder({
             <h3 className="text-lg font-semibold text-gray-200 mb-4">
               Infrastructure Summary
             </h3>
-            <div className="grid grid-cols-3 gap-4 text-center">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
               <div className="bg-gray-600/50 rounded-lg p-3">
                 <div className="text-2xl font-bold text-primary-400">
                   {config.infrastructure.hospitals.length}

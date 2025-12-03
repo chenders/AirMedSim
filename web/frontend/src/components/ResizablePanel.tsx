@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 interface ResizablePanelProps {
   children: [React.ReactNode, React.ReactNode];
@@ -6,6 +7,7 @@ interface ResizablePanelProps {
   minRightWidth?: number;
   maxRightWidth?: number;
   storageKey?: string;
+  mobileExpandedDefault?: boolean;
 }
 
 const STORAGE_KEY_PREFIX = "resizable-panel-width-";
@@ -14,6 +16,8 @@ const STORAGE_KEY_PREFIX = "resizable-panel-width-";
  * ResizablePanel creates a two-column layout with a draggable divider
  * Left panel fills remaining space, right panel has configurable width
  * Width preference is persisted to localStorage
+ *
+ * On mobile, switches to a stacked layout with an expandable bottom panel
  */
 export function ResizablePanel({
   children,
@@ -21,7 +25,11 @@ export function ResizablePanel({
   minRightWidth = 300,
   maxRightWidth = 800,
   storageKey = "default",
+  mobileExpandedDefault = false,
 }: ResizablePanelProps) {
+  const isMobile = useIsMobile();
+  const [isExpanded, setIsExpanded] = useState(mobileExpandedDefault);
+
   // Try to load saved width from localStorage
   const getInitialWidth = () => {
     try {
@@ -95,6 +103,56 @@ export function ResizablePanel({
     setIsDragging(true);
   };
 
+  // Mobile layout: stacked with expandable bottom panel
+  if (isMobile) {
+    return (
+      <div
+        ref={containerRef}
+        className="flex flex-col flex-1 overflow-hidden h-full relative"
+      >
+        {/* Top panel (map) - takes most of the space */}
+        <div className={`flex-1 min-h-0 ${isExpanded ? "h-[40vh]" : "h-full"}`}>
+          {children[0]}
+        </div>
+
+        {/* Mobile expand/collapse toggle */}
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="w-full py-2 bg-gray-700 border-t border-gray-600 flex items-center justify-center gap-2 text-gray-300 hover:bg-gray-600 transition-colors min-h-[44px]"
+          data-testid="mobile-panel-toggle"
+        >
+          <span className="text-sm font-medium">
+            {isExpanded ? "Hide Panel" : "Show Panel"}
+          </span>
+          <svg
+            className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M5 15l7-7 7 7"
+            />
+          </svg>
+        </button>
+
+        {/* Bottom panel (controls/metrics) - expandable */}
+        <div
+          data-testid="resizable-panel-right"
+          className={`overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out ${
+            isExpanded ? "h-[50vh] opacity-100" : "h-0 opacity-0"
+          }`}
+        >
+          {children[1]}
+        </div>
+      </div>
+    );
+  }
+
+  // Desktop layout: side-by-side with resizable divider
   return (
     <div
       ref={containerRef}
