@@ -196,8 +196,8 @@ def calculate_policy_costs(
     policy_name: str,
     metrics: Dict[str, float],
     cost_params: CostParameters,
-    _num_ambulances_ground: int = 5,
-    _num_ambulances_air: int = 2,
+    num_ambulances_ground: int = 5,  # noqa: ARG001 reserved for future use
+    num_ambulances_air: int = 2,  # noqa: ARG001 reserved for future use
     simulation_duration_hours: float = 168.0,
 ) -> CostBreakdown:
     """
