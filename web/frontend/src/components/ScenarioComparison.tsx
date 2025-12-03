@@ -3,41 +3,18 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-  Cell,
-} from "recharts";
 import { apiClient } from "../services/api";
-import type {
-  ScenarioListItem,
-  DispatchStrategy,
-  AnalyticsKPIs,
-} from "../types";
+import type { ScenarioListItem, AnalyticsKPIs } from "../types";
 import { getChartColor } from "../constants/colors";
-import { DISPATCH_STRATEGIES } from "../constants/dispatchStrategies";
-import { formatCurrency, formatDuration } from "../utils/formatters";
-
-interface ScenarioRun {
-  id: string;
-  config_name: string;
-  dispatch_strategy: DispatchStrategy;
-  run_id?: number;
-  status: "pending" | "running" | "completed" | "error";
-  kpis?: AnalyticsKPIs;
-  error?: string;
-}
+import {
+  ScenarioRunRow,
+  ComparisonResultsTable,
+  CompletionRateChart,
+  RadarComparisonChart,
+  ROIComparisonChart,
+  TimingComparisonChart,
+} from "./scenario";
+import type { ScenarioRun, RadarDataPoint } from "./scenario";
 
 export function ScenarioComparison() {
   const [scenarios, setScenarios] = useState<ScenarioListItem[]>([]);
@@ -153,7 +130,8 @@ export function ScenarioComparison() {
   };
 
   const completedRuns = selectedScenarios.filter(
-    (run) => run.status === "completed" && run.kpis,
+    (run): run is ScenarioRun & { kpis: AnalyticsKPIs } =>
+      run.status === "completed" && run.kpis !== undefined,
   );
 
   // Memoized comparison chart data
@@ -161,31 +139,31 @@ export function ScenarioComparison() {
     return completedRuns.map((run, index) => ({
       name: `${run.config_name}\n(${run.dispatch_strategy})`,
       shortName: `Run ${index + 1}`,
-      completionRate: run.kpis?.counts.completion_rate || 0,
-      avgWaitTime: run.kpis?.timing.avg_wait_time_hours || 0,
-      avgTransportTime: run.kpis?.timing.avg_transport_time_hours || 0,
-      netBenefit: run.kpis?.costs.net_benefit || 0,
-      roi: run.kpis?.costs.roi_percent || 0,
+      completionRate: run.kpis.counts.completion_rate,
+      avgWaitTime: run.kpis.timing.avg_wait_time_hours,
+      avgTransportTime: run.kpis.timing.avg_transport_time_hours,
+      netBenefit: run.kpis.costs.net_benefit,
+      roi: run.kpis.costs.roi_percent,
       color: getChartColor(index),
     }));
   }, [completedRuns]);
 
   // Memoized radar chart data for normalized comparison
-  const radarData = useMemo(() => {
+  const radarData = useMemo((): RadarDataPoint[] => {
     if (completedRuns.length === 0) return [];
 
     // Find max values for normalization
     const maxCompletion = Math.max(
-      ...completedRuns.map((r) => r.kpis?.counts.completion_rate || 0),
+      ...completedRuns.map((r) => r.kpis.counts.completion_rate),
     );
     const maxWait = Math.max(
-      ...completedRuns.map((r) => r.kpis?.timing.avg_wait_time_hours || 1),
+      ...completedRuns.map((r) => r.kpis.timing.avg_wait_time_hours || 1),
     );
     const maxTransport = Math.max(
-      ...completedRuns.map((r) => r.kpis?.timing.avg_transport_time_hours || 1),
+      ...completedRuns.map((r) => r.kpis.timing.avg_transport_time_hours || 1),
     );
     const maxROI = Math.max(
-      ...completedRuns.map((r) => Math.abs(r.kpis?.costs.roi_percent || 0)),
+      ...completedRuns.map((r) => Math.abs(r.kpis.costs.roi_percent)),
     );
 
     const metrics = [
@@ -196,9 +174,9 @@ export function ScenarioComparison() {
     ];
 
     return metrics.map((metric) => {
-      const dataPoint: Record<string, string | number> = { metric };
+      const dataPoint: RadarDataPoint = { metric };
       completedRuns.forEach((run, index) => {
-        const kpis = run.kpis!;
+        const kpis = run.kpis;
         let value = 0;
         switch (metric) {
           case "Completion Rate":
@@ -314,108 +292,14 @@ export function ScenarioComparison() {
             Selected Scenarios
           </h3>
           {selectedScenarios.map((run, index) => (
-            <div
+            <ScenarioRunRow
               key={run.id}
-              className="flex items-center gap-4 bg-gray-700/50 rounded-lg p-3 border border-gray-600"
-            >
-              <div
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: getChartColor(index) }}
-                role="img"
-                aria-label={`Run ${index + 1} color indicator`}
-              />
-              <span className="text-sm text-gray-400 w-16">
-                Run {index + 1}
-              </span>
-              <select
-                value={run.config_name}
-                onChange={(e) =>
-                  updateScenarioRun(run.id, "config_name", e.target.value)
-                }
-                disabled={run.status !== "pending"}
-                className="flex-1 bg-gray-700 text-gray-100 rounded-lg px-3 py-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
-              >
-                {scenarios.map((s) => (
-                  <option key={s.id} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={run.dispatch_strategy}
-                onChange={(e) =>
-                  updateScenarioRun(
-                    run.id,
-                    "dispatch_strategy",
-                    e.target.value as DispatchStrategy,
-                  )
-                }
-                disabled={run.status !== "pending"}
-                className="w-48 bg-gray-700 text-gray-100 rounded-lg px-3 py-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
-              >
-                {DISPATCH_STRATEGIES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-              <div className="w-24 text-center">
-                {run.status === "pending" && (
-                  <span className="text-gray-400 text-sm">Pending</span>
-                )}
-                {run.status === "running" && (
-                  <span className="text-yellow-400 text-sm flex items-center justify-center gap-1">
-                    <svg
-                      className="animate-spin h-4 w-4"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                      ></path>
-                    </svg>
-                    Running
-                  </span>
-                )}
-                {run.status === "completed" && (
-                  <span className="text-green-400 text-sm">Completed</span>
-                )}
-                {run.status === "error" && (
-                  <span className="text-red-400 text-sm" title={run.error}>
-                    Error
-                  </span>
-                )}
-              </div>
-              <button
-                onClick={() => removeScenarioRun(run.id)}
-                disabled={run.status === "running"}
-                className="p-2 text-gray-400 hover:text-red-400 transition-colors disabled:opacity-50"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </button>
-            </div>
+              run={run}
+              index={index}
+              scenarios={scenarios}
+              onUpdate={updateScenarioRun}
+              onRemove={removeScenarioRun}
+            />
           ))}
         </div>
       )}
@@ -423,273 +307,18 @@ export function ScenarioComparison() {
       {/* Results Comparison */}
       {completedRuns.length > 0 && (
         <>
-          {/* Summary Cards */}
-          <div className="mb-6">
-            <h3 className="text-lg font-semibold text-gray-200 mb-4">
-              Results Summary
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-gray-400 border-b border-gray-600">
-                    <th className="text-left py-2 px-3">Scenario</th>
-                    <th className="text-left py-2 px-3">Strategy</th>
-                    <th className="text-right py-2 px-3">Completion</th>
-                    <th className="text-right py-2 px-3">Avg Wait</th>
-                    <th className="text-right py-2 px-3">Avg Transport</th>
-                    <th className="text-right py-2 px-3">Net Benefit</th>
-                    <th className="text-right py-2 px-3">ROI</th>
-                  </tr>
-                </thead>
-                <tbody className="text-gray-200">
-                  {completedRuns.map((run, index) => {
-                    const kpis = run.kpis!;
-                    // Find best values for highlighting
-                    const bestCompletion = Math.max(
-                      ...completedRuns.map(
-                        (r) => r.kpis?.counts.completion_rate || 0,
-                      ),
-                    );
-                    const bestWait = Math.min(
-                      ...completedRuns.map(
-                        (r) => r.kpis?.timing.avg_wait_time_hours || Infinity,
-                      ),
-                    );
-                    const bestTransport = Math.min(
-                      ...completedRuns.map(
-                        (r) =>
-                          r.kpis?.timing.avg_transport_time_hours || Infinity,
-                      ),
-                    );
-                    const bestNetBenefit = Math.max(
-                      ...completedRuns.map(
-                        (r) => r.kpis?.costs.net_benefit || -Infinity,
-                      ),
-                    );
-                    const bestROI = Math.max(
-                      ...completedRuns.map(
-                        (r) => r.kpis?.costs.roi_percent || -Infinity,
-                      ),
-                    );
-
-                    return (
-                      <tr key={run.id} className="border-b border-gray-600">
-                        <td className="py-2 px-3 flex items-center gap-2">
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{
-                              backgroundColor: getChartColor(index),
-                            }}
-                            role="img"
-                            aria-label={`${run.config_name} color indicator`}
-                          />
-                          {run.config_name}
-                        </td>
-                        <td className="py-2 px-3">{run.dispatch_strategy}</td>
-                        <td
-                          className={`text-right py-2 px-3 ${
-                            kpis.counts.completion_rate === bestCompletion
-                              ? "text-green-400 font-bold"
-                              : ""
-                          }`}
-                        >
-                          {kpis.counts.completion_rate}%
-                        </td>
-                        <td
-                          className={`text-right py-2 px-3 ${
-                            kpis.timing.avg_wait_time_hours === bestWait
-                              ? "text-green-400 font-bold"
-                              : ""
-                          }`}
-                        >
-                          {formatDuration(kpis.timing.avg_wait_time_hours)}
-                        </td>
-                        <td
-                          className={`text-right py-2 px-3 ${
-                            kpis.timing.avg_transport_time_hours ===
-                            bestTransport
-                              ? "text-green-400 font-bold"
-                              : ""
-                          }`}
-                        >
-                          {formatDuration(kpis.timing.avg_transport_time_hours)}
-                        </td>
-                        <td
-                          className={`text-right py-2 px-3 ${
-                            kpis.costs.net_benefit === bestNetBenefit
-                              ? "text-green-400 font-bold"
-                              : ""
-                          }`}
-                        >
-                          {formatCurrency(kpis.costs.net_benefit)}
-                        </td>
-                        <td
-                          className={`text-right py-2 px-3 ${
-                            kpis.costs.roi_percent === bestROI
-                              ? "text-green-400 font-bold"
-                              : ""
-                          }`}
-                        >
-                          {kpis.costs.roi_percent.toFixed(1)}%
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          {/* Summary Table */}
+          <ComparisonResultsTable completedRuns={completedRuns} />
 
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Bar Chart - Key Metrics */}
-            <div className="bg-gray-700 rounded-lg p-4 border border-gray-600">
-              <h3 className="text-lg font-semibold text-gray-200 mb-4">
-                Completion Rate Comparison
-              </h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={comparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
-                  <XAxis dataKey="shortName" stroke="#9ca3af" />
-                  <YAxis stroke="#9ca3af" domain={[0, 100]} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#1f2937",
-                      border: "1px solid #4b5563",
-                      borderRadius: "6px",
-                    }}
-                    formatter={(value: number) => [
-                      `${value}%`,
-                      "Completion Rate",
-                    ]}
-                  />
-                  <Bar
-                    dataKey="completionRate"
-                    name="Completion Rate"
-                    radius={[4, 4, 0, 0]}
-                  >
-                    {comparisonData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Radar Chart - Normalized Comparison */}
-            <div className="bg-gray-700 rounded-lg p-4 border border-gray-600">
-              <h3 className="text-lg font-semibold text-gray-200 mb-4">
-                Multi-Dimensional Comparison
-              </h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <RadarChart data={radarData}>
-                  <PolarGrid stroke="#4b5563" />
-                  <PolarAngleAxis
-                    dataKey="metric"
-                    stroke="#9ca3af"
-                    tick={{ fill: "#9ca3af", fontSize: 11 }}
-                  />
-                  <PolarRadiusAxis
-                    angle={30}
-                    domain={[0, 100]}
-                    stroke="#4b5563"
-                    tick={{ fill: "#6b7280", fontSize: 10 }}
-                  />
-                  {completedRuns.map((run, index) => (
-                    <Radar
-                      key={run.id}
-                      name={`Run ${index + 1}`}
-                      dataKey={`Run ${index + 1}`}
-                      stroke={getChartColor(index)}
-                      fill={getChartColor(index)}
-                      fillOpacity={0.2}
-                    />
-                  ))}
-                  <Legend />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#1f2937",
-                      border: "1px solid #4b5563",
-                      borderRadius: "6px",
-                    }}
-                  />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* ROI Comparison */}
-            <div className="bg-gray-700 rounded-lg p-4 border border-gray-600">
-              <h3 className="text-lg font-semibold text-gray-200 mb-4">
-                ROI Comparison
-              </h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={comparisonData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
-                  <XAxis
-                    type="number"
-                    stroke="#9ca3af"
-                    tickFormatter={(v) => `${v}%`}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="shortName"
-                    stroke="#9ca3af"
-                    width={60}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#1f2937",
-                      border: "1px solid #4b5563",
-                      borderRadius: "6px",
-                    }}
-                    formatter={(value: number) => [
-                      `${value.toFixed(1)}%`,
-                      "ROI",
-                    ]}
-                  />
-                  <Bar dataKey="roi" name="ROI" radius={[0, 4, 4, 0]}>
-                    {comparisonData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Timing Comparison */}
-            <div className="bg-gray-700 rounded-lg p-4 border border-gray-600">
-              <h3 className="text-lg font-semibold text-gray-200 mb-4">
-                Timing Metrics
-              </h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={comparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#4b5563" />
-                  <XAxis dataKey="shortName" stroke="#9ca3af" />
-                  <YAxis stroke="#9ca3af" tickFormatter={(v) => `${v}h`} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#1f2937",
-                      border: "1px solid #4b5563",
-                      borderRadius: "6px",
-                    }}
-                    formatter={(value: number) => [formatDuration(value), ""]}
-                  />
-                  <Legend />
-                  <Bar
-                    dataKey="avgWaitTime"
-                    name="Avg Wait"
-                    fill="#eab308"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="avgTransportTime"
-                    name="Avg Transport"
-                    fill="#06b6d4"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <CompletionRateChart data={comparisonData} />
+            <RadarComparisonChart
+              data={radarData}
+              runCount={completedRuns.length}
+            />
+            <ROIComparisonChart data={comparisonData} />
+            <TimingComparisonChart data={comparisonData} />
           </div>
 
           {/* Export Options */}
