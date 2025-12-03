@@ -153,7 +153,7 @@ class OptimalPositioner:
         self,
         service_areas: List[ServiceArea],
         demand_forecasts: Dict[str, DemandForecast],  # area_id -> forecast
-        utilization_forecasts: Dict[str, UtilizationForecast],  # area_id -> forecast
+        _utilization_forecasts: Dict[str, UtilizationForecast],  # area_id -> forecast
         total_ambulances: int,
         allocation_time: Optional[datetime] = None,
     ) -> ResourceAllocation:

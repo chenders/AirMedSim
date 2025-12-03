@@ -113,7 +113,7 @@ class RoutingService:
             self.distance_matrix = None
 
     def _find_hospital_id_by_coords(
-        self, lat: float, lon: float, tolerance: float = 0.001
+        self, lat: float, lon: float, _tolerance: float = 0.001
     ) -> Optional[str]:
         """
         Find hospital ID in distance matrix by matching coordinates.

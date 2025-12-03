@@ -108,6 +108,28 @@ if poetry run mypy web/backend/ --no-error-summary 2>&1 | grep -E "error:|Found 
 fi
 echo "✅ Mypy type checking passed"
 
+# Run vulture for dead code detection
+echo "🔍 Running vulture dead code detection..."
+VULTURE_OUTPUT=$(poetry run vulture src/ vulture_whitelist.py --min-confidence 80 2>&1 || true)
+
+if [ -n "$VULTURE_OUTPUT" ]; then
+    echo "⚠️  Found potential dead code:"
+    echo ""
+    echo "$VULTURE_OUTPUT"
+    echo ""
+    echo "❌ Vulture detected unused code (functions, variables, classes, or imports)."
+    echo ""
+    echo "Options:"
+    echo "  1. Remove the dead code if it's truly unused"
+    echo "  2. Add to vulture_whitelist.py if it's a false positive (e.g., public API)"
+    echo ""
+    echo "To bypass this check (not recommended):"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+fi
+echo "✅ No dead code detected"
+
 echo ""
 echo "✅ All pre-push checks passed!"
 echo ""

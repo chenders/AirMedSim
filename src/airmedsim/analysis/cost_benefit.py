@@ -151,7 +151,7 @@ class PolicyComparison:
     incremental_net_benefit: float = 0.0
     cost_effectiveness_ratio: float = 0.0  # cost per unit improvement
 
-    def calculate_incremental_analysis(self, effectiveness_metric: str = "transfers"):
+    def calculate_incremental_analysis(self, _effectiveness_metric: str = "transfers"):
         """
         Calculate incremental cost-effectiveness.
 
@@ -196,8 +196,8 @@ def calculate_policy_costs(
     policy_name: str,
     metrics: Dict[str, float],
     cost_params: CostParameters,
-    num_ambulances_ground: int = 5,
-    num_ambulances_air: int = 2,
+    _num_ambulances_ground: int = 5,
+    _num_ambulances_air: int = 2,
     simulation_duration_hours: float = 168.0,
 ) -> CostBreakdown:
     """
