@@ -56,7 +56,6 @@ _.close  # AirMedSimDatabase cleanup method
 
 _.run_simulation  # API endpoint
 _.health_check  # API endpoint
-_.get_configs  # API endpoint
 
 # =============================================================================
 # Pydantic model fields (used for serialization)
@@ -74,8 +73,7 @@ _.mock_engine  # Test fixture
 # Simulation engine public interface
 # =============================================================================
 
-_.run  # SimulationEngine entry point
-_.get_metrics  # SimulationEngine public method
+_.run  # TransferSimulation/MultiHospitalSimulation entry point
 
 # =============================================================================
 # Dataclass fields that may appear unused
