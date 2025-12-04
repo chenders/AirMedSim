@@ -7,6 +7,8 @@ import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Map } from "./components/Map";
 import { AnalyticsDashboard } from "./components/AnalyticsDashboard";
 import { ScenariosPage } from "./components/ScenariosPage";
+import { MobileNav } from "./components/MobileNav";
+import { useIsMobile } from "./hooks/useIsMobile";
 import { apiClient } from "./services/api";
 import type { Hospital, AnalyticsSummaryRun } from "./types";
 
@@ -33,6 +35,7 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const { runId } = useParams<{ runId?: string }>();
+  const isMobile = useIsMobile();
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +43,7 @@ function App() {
   const [simulationError, setSimulationError] = useState<string | null>(null);
   const [availableRuns, setAvailableRuns] = useState<AnalyticsSummaryRun[]>([]);
   const [selectedExistingRun, setSelectedExistingRun] = useState<string>("");
+  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
 
   // Derive active tab from URL path
   const getActiveTab = (): TabView => {
@@ -125,13 +129,17 @@ function App() {
       className="flex flex-col h-screen bg-gray-900"
       data-testid="app-container"
     >
-      <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-6 py-2 shadow-lg border-b border-gray-700">
+      <header className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-4 md:px-6 py-2 shadow-lg border-b border-gray-700">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-bold">
-            🚑 AirMedSim: Montana Hospital Transfer Network
+          <h1 className="text-base md:text-lg font-bold truncate">
+            <span className="hidden sm:inline">
+              🚑 AirMedSim: Montana Hospital Transfer Network
+            </span>
+            <span className="sm:hidden">🚑 AirMedSim</span>
           </h1>
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-1 bg-gray-700/50 rounded-lg p-1">
+
+          {/* Desktop Navigation Tabs */}
+          <div className="hidden md:flex items-center gap-1 bg-gray-700/50 rounded-lg p-1">
             <button
               onClick={() => navigate("/map")}
               data-testid="nav-map"
@@ -165,6 +173,16 @@ function App() {
             >
               🔬 What-If
             </button>
+          </div>
+
+          {/* Mobile Navigation */}
+          <div className="md:hidden">
+            <MobileNav
+              activeTab={activeTab}
+              onNavigate={(tab) => {
+                navigate(`/${tab === "map" ? "map" : tab}`);
+              }}
+            />
           </div>
         </div>
       </header>
@@ -200,18 +218,63 @@ function App() {
         )}
 
         {!loading && !error && hospitals.length > 0 && activeTab === "map" && (
-          <>
+          <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
             <div
               className="flex-1 min-w-0 relative"
               data-testid="map-container"
             >
               <Map hospitals={hospitals} />
+
+              {/* Mobile toggle button for sidebar */}
+              {isMobile && (
+                <button
+                  onClick={() => setShowMobileSidebar(!showMobileSidebar)}
+                  aria-label={
+                    showMobileSidebar
+                      ? "Hide information panel"
+                      : "Show information panel"
+                  }
+                  aria-expanded={showMobileSidebar}
+                  className="absolute bottom-4 right-4 z-10 px-4 py-3 bg-gray-800 text-white rounded-lg shadow-lg border border-gray-600 flex items-center gap-2 min-h-[48px]"
+                  data-testid="mobile-sidebar-toggle"
+                >
+                  <span>{showMobileSidebar ? "Hide Info" : "Show Info"}</span>
+                  <svg
+                    className={`w-5 h-5 transition-transform ${showMobileSidebar ? "rotate-180" : ""}`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 15l7-7 7 7"
+                    />
+                  </svg>
+                </button>
+              )}
             </div>
 
+            {/* Mobile bottom sheet / Desktop sidebar */}
             <div
-              className="w-80 flex-shrink-0 bg-gray-800 border-l border-gray-700 p-4 overflow-y-auto overflow-x-hidden"
+              className={`
+                ${
+                  isMobile
+                    ? `absolute bottom-0 left-0 right-0 z-20 transform transition-transform duration-300 ease-in-out max-h-[70vh] rounded-t-2xl
+                     ${showMobileSidebar ? "translate-y-0" : "translate-y-full"}`
+                    : "w-80 flex-shrink-0"
+                }
+                bg-gray-800 border-l border-gray-700 p-4 overflow-y-auto overflow-x-hidden
+              `}
               data-testid="info-panel"
             >
+              {/* Mobile drag handle indicator */}
+              {isMobile && (
+                <div className="flex justify-center mb-3">
+                  <div className="w-12 h-1.5 bg-gray-600 rounded-full" />
+                </div>
+              )}
               {/* Simulation Controls */}
               <div className="mb-4 space-y-3">
                 {simulationError && (
@@ -446,12 +509,12 @@ function App() {
                 </p>
               </div>
             </div>
-          </>
+          </div>
         )}
 
         {/* Analytics Tab Content */}
         {activeTab === "analytics" && (
-          <div className="flex-1 p-6 overflow-y-auto">
+          <div className="flex-1 p-3 md:p-6 overflow-y-auto">
             <AnalyticsDashboard
               runId={runId ? Number(runId) : undefined}
               onRunSelect={handleRunSelect}
@@ -461,7 +524,7 @@ function App() {
 
         {/* Scenarios Tab Content */}
         {activeTab === "scenarios" && (
-          <div className="flex-1 p-6 overflow-y-auto">
+          <div className="flex-1 p-3 md:p-6 overflow-y-auto">
             <ScenariosPage />
           </div>
         )}

@@ -259,10 +259,10 @@ test.describe("AirMedSim Accessibility", () => {
     const h1 = page.locator("h1");
     await expect(h1).toBeVisible();
 
-    // Wait for h2 and h3
-    await page.waitForSelector("h2", { timeout: 10000 });
-    const h2Count = await page.locator("h2").count();
-    const h3Count = await page.locator("h3").count();
+    // Wait for visible h2 and h3 (exclude hidden elements like mobile nav drawer)
+    await page.waitForSelector("h2:visible", { timeout: 10000 });
+    const h2Count = await page.locator("h2:visible").count();
+    const h3Count = await page.locator("h3:visible").count();
 
     expect(h2Count).toBeGreaterThan(0);
     expect(h3Count).toBeGreaterThan(0);

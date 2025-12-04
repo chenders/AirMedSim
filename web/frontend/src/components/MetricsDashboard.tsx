@@ -102,36 +102,39 @@ export function MetricsDashboard({
         </span>
       </div>
 
-      {/* Metrics row - wraps on narrow widths */}
-      <div className="flex flex-wrap gap-2 mb-3" data-testid="metrics-grid">
+      {/* Metrics grid - 2 columns on mobile, 4 on wider screens */}
+      <div
+        className="grid grid-cols-2 md:flex md:flex-wrap gap-2 mb-3"
+        data-testid="metrics-grid"
+      >
         <CompactMetric
           value={metrics.activeTransfers}
-          label="Active Transfers"
+          label="Active"
           colorClass="bg-primary-600/80 border-primary-500/50"
           testId="metric-active-transfers"
         />
         <CompactMetric
           value={metrics.completedTransfers}
-          label="Completed"
+          label="Done"
           colorClass="bg-green-600/80 border-green-500/50"
           testId="metric-completed"
         />
         <CompactMetric
           value={formatDuration(metrics.averageWaitTime)}
-          label="Avg Wait Time"
+          label="Wait"
           colorClass="bg-yellow-600/80 border-yellow-500/50"
           testId="metric-wait-time"
         />
         <CompactMetric
           value={formatDuration(metrics.averageTransportTime)}
-          label="Avg Transport"
+          label="Transport"
           colorClass="bg-cyan-600/80 border-cyan-500/50"
           testId="metric-transport-time"
         />
       </div>
 
-      {/* Sparklines row - always visible to prevent layout shift */}
-      <div className="flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-[120px]">
+      {/* Sparklines - stack on mobile, row on wider screens */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <MiniSparkline
           data={metrics.waitTimeSeries}
           label="Avg Wait"

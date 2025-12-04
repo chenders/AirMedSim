@@ -280,25 +280,28 @@ export function SimulationViewer({
       data-testid="simulation-viewer"
     >
       <header
-        className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-6 py-2 shadow-lg border-b border-gray-700"
+        className="bg-gradient-to-r from-gray-800 to-gray-900 text-white px-3 md:px-6 py-2 shadow-lg border-b border-gray-700"
         data-testid="simulation-header"
       >
         <div className="flex items-center justify-between">
           <Link
             to="/"
-            className="text-lg font-bold hover:text-primary-400 transition-colors"
+            className="text-base md:text-lg font-bold hover:text-primary-400 transition-colors"
           >
-            🚑 AirMedSim
+            🚑 <span className="hidden sm:inline">AirMedSim</span>
           </Link>
           <div className="flex items-center gap-2">
-            <label htmlFor="mode-select" className="text-sm text-gray-300">
+            <label
+              htmlFor="mode-select"
+              className="text-xs md:text-sm text-gray-300"
+            >
               Mode:
             </label>
             <select
               id="mode-select"
               value={playbackMode}
               onChange={(e) => setPlaybackMode(e.target.value as PlaybackMode)}
-              className="px-2 py-1 rounded border border-gray-500 bg-gray-600 text-white text-sm font-medium cursor-pointer hover:bg-gray-500 focus:outline-none focus:border-gray-400"
+              className="px-2 py-1.5 md:py-1 rounded border border-gray-500 bg-gray-600 text-white text-sm font-medium cursor-pointer hover:bg-gray-500 focus:outline-none focus:border-gray-400 min-h-[44px] md:min-h-0"
               data-testid="mode-select"
             >
               <option value="normal">Normal</option>
@@ -408,7 +411,7 @@ export function SimulationViewer({
           </div>
 
           <div className="flex flex-col h-full overflow-hidden">
-            <div className="flex-1 overflow-y-auto p-6 md:p-3 bg-gray-800 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
+            <div className="flex-1 overflow-y-auto p-3 md:p-4 bg-gray-800 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-gray-800 [&::-webkit-scrollbar-track]:rounded [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb:hover]:bg-gray-500">
               <div className="flex flex-col gap-1.5">
                 <PlaybackControls
                   isPlaying={isPlaying}
