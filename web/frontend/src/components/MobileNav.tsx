@@ -93,12 +93,16 @@ export function MobileNav({ activeTab, onNavigate }: MobileNavProps) {
         <div
           className="fixed inset-0 bg-black/60 z-40 transition-opacity"
           onClick={() => setIsOpen(false)}
+          aria-label="Close navigation menu"
           data-testid="mobile-nav-backdrop"
         />
       )}
 
       {/* Slide-out drawer */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-nav-title"
         className={`fixed top-0 right-0 h-full w-72 bg-gray-800 z-50 transform transition-transform duration-300 ease-in-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
@@ -106,7 +110,12 @@ export function MobileNav({ activeTab, onNavigate }: MobileNavProps) {
       >
         {/* Drawer header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-700">
-          <h2 className="text-lg font-semibold text-white">Navigation</h2>
+          <h2
+            id="mobile-nav-title"
+            className="text-lg font-semibold text-white"
+          >
+            Navigation
+          </h2>
           <button
             onClick={() => setIsOpen(false)}
             className="p-2 rounded-lg hover:bg-gray-700 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"

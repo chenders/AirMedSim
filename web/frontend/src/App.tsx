@@ -229,6 +229,12 @@ function App() {
               {isMobile && (
                 <button
                   onClick={() => setShowMobileSidebar(!showMobileSidebar)}
+                  aria-label={
+                    showMobileSidebar
+                      ? "Hide information panel"
+                      : "Show information panel"
+                  }
+                  aria-expanded={showMobileSidebar}
                   className="absolute bottom-4 right-4 z-10 px-4 py-3 bg-gray-800 text-white rounded-lg shadow-lg border border-gray-600 flex items-center gap-2 min-h-[48px]"
                   data-testid="mobile-sidebar-toggle"
                 >

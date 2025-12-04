@@ -118,6 +118,8 @@ export function ResizablePanel({
         {/* Mobile expand/collapse toggle */}
         <button
           onClick={() => setIsExpanded(!isExpanded)}
+          aria-label={isExpanded ? "Hide control panel" : "Show control panel"}
+          aria-expanded={isExpanded}
           className="w-full py-2 bg-gray-700 border-t border-gray-600 flex items-center justify-center gap-2 text-gray-300 hover:bg-gray-600 transition-colors min-h-[44px]"
           data-testid="mobile-panel-toggle"
         >
@@ -142,7 +144,7 @@ export function ResizablePanel({
         {/* Bottom panel (controls/metrics) - expandable */}
         <div
           data-testid="resizable-panel-right"
-          className={`overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out ${
+          className={`overflow-y-auto overflow-x-hidden transition-all motion-reduce:transition-none duration-300 ease-in-out ${
             isExpanded ? "h-[50vh] opacity-100" : "h-0 opacity-0"
           }`}
         >

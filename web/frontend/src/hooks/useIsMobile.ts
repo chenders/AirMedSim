@@ -73,21 +73,39 @@ export function useBreakpoint(): Breakpoint {
   });
 
   useEffect(() => {
-    const getBreakpoint = (width: number): Breakpoint => {
-      if (width < BREAKPOINTS.sm) return "mobile";
-      if (width < BREAKPOINTS.lg) return "tablet";
-      return "desktop";
+    const smQuery = window.matchMedia(`(max-width: ${BREAKPOINTS.sm - 1}px)`);
+    const lgQuery = window.matchMedia(`(max-width: ${BREAKPOINTS.lg - 1}px)`);
+
+    const updateBreakpoint = () => {
+      if (smQuery.matches) setBreakpoint("mobile");
+      else if (lgQuery.matches) setBreakpoint("tablet");
+      else setBreakpoint("desktop");
     };
 
-    const handleResize = () => {
-      setBreakpoint(getBreakpoint(window.innerWidth));
+    // Set initial value
+    updateBreakpoint();
+
+    const handleChange = () => updateBreakpoint();
+
+    // Modern browsers
+    if (smQuery.addEventListener) {
+      smQuery.addEventListener("change", handleChange);
+      lgQuery.addEventListener("change", handleChange);
+    } else {
+      // Fallback for older browsers
+      smQuery.addListener(handleChange);
+      lgQuery.addListener(handleChange);
+    }
+
+    return () => {
+      if (smQuery.removeEventListener) {
+        smQuery.removeEventListener("change", handleChange);
+        lgQuery.removeEventListener("change", handleChange);
+      } else {
+        smQuery.removeListener(handleChange);
+        lgQuery.removeListener(handleChange);
+      }
     };
-
-    // Check on mount
-    handleResize();
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   return breakpoint;
