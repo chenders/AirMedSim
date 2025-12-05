@@ -26,9 +26,14 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     # Add geography column for spatial queries
     # GEOGRAPHY type uses WGS84 (SRID 4326) for accurate distance calculations
+    # Note: spatial_index=False prevents geoalchemy2 from auto-creating an index
+    # We create our own GIST index below with an explicit name
     op.add_column(
         "hospitals",
-        sa.Column("location", Geography(geometry_type="POINT", srid=4326)),
+        sa.Column(
+            "location",
+            Geography(geometry_type="POINT", srid=4326, spatial_index=False),
+        ),
     )
 
     # Populate location column from existing lat/lon values
