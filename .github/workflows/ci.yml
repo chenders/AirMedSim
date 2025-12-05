@@ -607,6 +607,13 @@ jobs:
         version: latest
         virtualenvs-create: true
         virtualenvs-in-project: true
+        installer-parallel: true
+
+    - name: Add Poetry to PATH (Windows)
+      shell: pwsh
+      run: |
+        $poetryPath = "$env:APPDATA\Python\Scripts"
+        echo "$poetryPath" >> $env:GITHUB_PATH
 
     - name: Cache Poetry dependencies
       uses: actions/cache@v4
