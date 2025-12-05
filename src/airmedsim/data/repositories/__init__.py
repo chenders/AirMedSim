@@ -24,6 +24,7 @@ from .base import BaseRepository
 from .hospital_repository import HospitalRepository
 from .routing_repository import RoutingRepository
 from .simulation_repository import SimulationRepository
+from .spatial_repository import SpatialRepository
 from .transfer_repository import TransferRepository
 
 __all__ = [
@@ -33,4 +34,5 @@ __all__ = [
     "TransferRepository",
     "RoutingRepository",
     "AmbulanceRepository",
+    "SpatialRepository",
 ]

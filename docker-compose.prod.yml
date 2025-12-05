@@ -1,9 +1,9 @@
 version: '3.8'
 
 services:
-  # PostgreSQL database for hospital data and simulation results
+  # PostgreSQL database for hospital data and simulation results (with PostGIS)
   postgres:
-    image: postgres:16-alpine
+    image: postgis/postgis:16-3.4-alpine
     container_name: airmedsim-db-prod
     ports:
       - "5432:5432"

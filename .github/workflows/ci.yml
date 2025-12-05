@@ -308,10 +308,10 @@ jobs:
         shardIndex: [1, 2, 3, 4, 5, 6]
         shardTotal: [6]
 
-    # Playwright tests need a database for the backend API
+    # Playwright tests need a database for the backend API (with PostGIS for spatial queries)
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgis/postgis:16-3.4-alpine
         env:
           POSTGRES_USER: airmedsim
           POSTGRES_PASSWORD: airmedsim_test
