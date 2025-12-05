@@ -10,6 +10,7 @@ from airmedsim.data.repositories import (
     TransferRepository,
     RoutingRepository,
     AmbulanceRepository,
+    SpatialRepository,
 )
 
 
@@ -164,6 +165,164 @@ class TestAmbulanceRepository:
         assert repo.engine == mock_engine
 
 
+class TestSpatialRepository:
+    """Test SpatialRepository class for PostGIS operations."""
+
+    def test_spatial_repository_inherits_base(self) -> None:
+        """Test SpatialRepository inherits from BaseRepository."""
+        assert issubclass(SpatialRepository, BaseRepository)
+
+    def test_spatial_repository_init(self) -> None:
+        """Test SpatialRepository initialization."""
+        mock_engine = MagicMock()
+        repo = SpatialRepository(mock_engine)
+
+        assert repo.engine == mock_engine
+
+    def test_spatial_repository_constants(self) -> None:
+        """Test SpatialRepository has correct conversion constants."""
+        mock_engine = MagicMock()
+        repo = SpatialRepository(mock_engine)
+
+        # Check conversion constants
+        assert repo.METERS_PER_MILE == 1609.34
+        assert repo.METERS_PER_KM == 1000.0
+
+    @pytest.mark.asyncio
+    async def test_find_hospitals_within_distance(self) -> None:
+        """Test find_hospitals_within_distance calls execute_query correctly."""
+        mock_engine = MagicMock()
+        mock_conn = AsyncMock()
+        mock_result = MagicMock()
+
+        # Mock a hospital result row
+        mock_result.fetchall.return_value = [
+            (
+                "H001",
+                "Test Hospital",
+                "123 Main St",
+                "Helena",
+                "MT",
+                "59601",
+                "Lewis and Clark",
+                "555-1234",
+                "Acute Care",
+                "Non-profit",
+                True,
+                4.5,
+                100,
+                "II",
+                46.5891,
+                -112.0391,
+                25.5,  # distance_miles
+            )
+        ]
+
+        mock_conn.execute = AsyncMock(return_value=mock_result)
+        mock_engine.connect.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+        mock_engine.connect.return_value.__aexit__ = AsyncMock(return_value=None)
+
+        repo = SpatialRepository(mock_engine)
+        hospitals = await repo.find_hospitals_within_distance(
+            latitude=46.5891,
+            longitude=-112.0391,
+            distance_miles=50.0,
+        )
+
+        assert len(hospitals) == 1
+        assert hospitals[0]["cms_id"] == "H001"
+        assert hospitals[0]["name"] == "Test Hospital"
+        assert hospitals[0]["distance_miles"] == 25.5
+
+    @pytest.mark.asyncio
+    async def test_find_nearest_hospitals(self) -> None:
+        """Test find_nearest_hospitals returns correctly ordered results."""
+        mock_engine = MagicMock()
+        mock_conn = AsyncMock()
+        mock_result = MagicMock()
+
+        # Mock two hospital results
+        mock_result.fetchall.return_value = [
+            (
+                "H001",
+                "Nearby Hospital",
+                "123 Main St",
+                "Helena",
+                "MT",
+                "59601",
+                "Lewis and Clark",
+                "555-1234",
+                "Acute Care",
+                "Non-profit",
+                True,
+                4.5,
+                100,
+                "II",
+                46.5891,
+                -112.0391,
+                10.0,  # closer
+            ),
+            (
+                "H002",
+                "Farther Hospital",
+                "456 Oak Ave",
+                "Missoula",
+                "MT",
+                "59801",
+                "Missoula",
+                "555-5678",
+                "Acute Care",
+                "Non-profit",
+                True,
+                4.0,
+                150,
+                "I",
+                46.8721,
+                -113.9940,
+                50.0,  # farther
+            ),
+        ]
+
+        mock_conn.execute = AsyncMock(return_value=mock_result)
+        mock_engine.connect.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+        mock_engine.connect.return_value.__aexit__ = AsyncMock(return_value=None)
+
+        repo = SpatialRepository(mock_engine)
+        hospitals = await repo.find_nearest_hospitals(
+            latitude=46.5891,
+            longitude=-112.0391,
+            limit=5,
+        )
+
+        assert len(hospitals) == 2
+        assert hospitals[0]["distance_miles"] < hospitals[1]["distance_miles"]
+
+    @pytest.mark.asyncio
+    async def test_calculate_distance_miles(self) -> None:
+        """Test calculate_distance_miles returns float value."""
+        mock_engine = MagicMock()
+        mock_conn = AsyncMock()
+        mock_result = MagicMock()
+
+        # Mock distance result (e.g., ~100 miles between two points)
+        mock_result.scalar.return_value = 100.5
+
+        mock_conn.execute = AsyncMock(return_value=mock_result)
+        mock_engine.connect.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
+        mock_engine.connect.return_value.__aexit__ = AsyncMock(return_value=None)
+
+        repo = SpatialRepository(mock_engine)
+        distance = await repo.calculate_distance_miles(
+            lat1=46.5891,
+            lon1=-112.0391,
+            lat2=46.8721,
+            lon2=-113.9940,
+        )
+
+        assert isinstance(distance, float)
+        assert distance == 100.5
+
+
 class TestRepositoryImports:
     """Test that all repositories can be imported correctly."""
 
@@ -176,6 +335,7 @@ class TestRepositoryImports:
             TransferRepository,
             RoutingRepository,
             AmbulanceRepository,
+            SpatialRepository,
         )
 
         # All should be classes
@@ -185,6 +345,7 @@ class TestRepositoryImports:
         assert isinstance(TransferRepository, type)
         assert isinstance(RoutingRepository, type)
         assert isinstance(AmbulanceRepository, type)
+        assert isinstance(SpatialRepository, type)
 
     def test_all_exports(self) -> None:
         """Test that __all__ contains expected exports."""
@@ -197,6 +358,7 @@ class TestRepositoryImports:
             "TransferRepository",
             "RoutingRepository",
             "AmbulanceRepository",
+            "SpatialRepository",
         }
 
         assert set(repositories.__all__) == expected
@@ -224,6 +386,7 @@ class TestDatabaseFacade:
                 assert hasattr(db, "transfers")
                 assert hasattr(db, "routing")
                 assert hasattr(db, "ambulances")
+                assert hasattr(db, "spatial")
 
                 # Verify they are correct types
                 assert isinstance(db.hospitals, HospitalRepository)
@@ -231,6 +394,7 @@ class TestDatabaseFacade:
                 assert isinstance(db.transfers, TransferRepository)
                 assert isinstance(db.routing, RoutingRepository)
                 assert isinstance(db.ambulances, AmbulanceRepository)
+                assert isinstance(db.spatial, SpatialRepository)
 
     def test_database_delegates_get_hospital_count(self) -> None:
         """Test that get_hospital_count delegates to hospital repository."""

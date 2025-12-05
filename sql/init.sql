@@ -1,6 +1,9 @@
 -- AirMedSim Database Initialization
 -- Creates tables for hospital data and simulation results
 
+-- Enable PostGIS extension for spatial queries
+CREATE EXTENSION IF NOT EXISTS postgis;
+
 -- Hospitals table (CMS data with geocoded coordinates)
 CREATE TABLE IF NOT EXISTS hospitals (
     cms_id VARCHAR(20) PRIMARY KEY,
@@ -19,11 +22,14 @@ CREATE TABLE IF NOT EXISTS hospitals (
     trauma_level VARCHAR(10),
     latitude DOUBLE PRECISION NOT NULL,
     longitude DOUBLE PRECISION NOT NULL,
+    location GEOGRAPHY(POINT, 4326),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Index for spatial queries
+-- GIST index for spatial queries on location column
+CREATE INDEX IF NOT EXISTS idx_hospitals_location_gist ON hospitals USING GIST (location);
+-- B-tree index for lat/lon columns (kept for backward compatibility)
 CREATE INDEX IF NOT EXISTS idx_hospitals_location ON hospitals (latitude, longitude);
 CREATE INDEX IF NOT EXISTS idx_hospitals_type ON hospitals (type);
 CREATE INDEX IF NOT EXISTS idx_hospitals_city ON hospitals (city);

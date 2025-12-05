@@ -19,6 +19,7 @@ from .repositories import (
     HospitalRepository,
     RoutingRepository,
     SimulationRepository,
+    SpatialRepository,
     TransferRepository,
 )
 
@@ -39,6 +40,7 @@ class AirMedSimDatabase:
         transfers: Transfer repository
         routing: Routing repository
         ambulances: Ambulance repository
+        spatial: Spatial repository for PostGIS queries
     """
 
     def __init__(self, database_url: str | None = None):
@@ -98,6 +100,7 @@ class AirMedSimDatabase:
         self.transfers = TransferRepository(self.engine)
         self.routing = RoutingRepository(self.engine)
         self.ambulances = AmbulanceRepository(self.engine)
+        self.spatial = SpatialRepository(self.engine)
 
     # =========================================================================
     # Hospital Operations (delegated to HospitalRepository)
