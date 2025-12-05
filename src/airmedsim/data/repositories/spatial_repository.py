@@ -264,8 +264,6 @@ class SpatialRepository(BaseRepository):
             - nearest_hospital_name: Name of closest hospital
             - distance_to_nearest_miles: Distance to nearest hospital
         """
-        coverage_meters = coverage_radius_miles * self.METERS_PER_MILE
-
         query = """
             WITH grid_points AS (
                 SELECT
@@ -312,7 +310,6 @@ class SpatialRepository(BaseRepository):
             "max_lat": max_lat,
             "coverage_radius": coverage_radius_miles,
             "grid_size": grid_size_miles,
-            "coverage_meters": coverage_meters,
             "meters_per_mile": self.METERS_PER_MILE,
         }
 
@@ -353,9 +350,6 @@ class SpatialRepository(BaseRepository):
             - total_coverage_area_sq_miles: Combined coverage area (with overlap)
             - hospitals_by_trauma_level: Count by trauma level
         """
-        # coverage_meters can be used for future spatial calculations
-        _coverage_meters = coverage_radius_miles * self.METERS_PER_MILE  # noqa: F841
-
         query = """
             SELECT
                 COUNT(*) AS total_hospitals,
