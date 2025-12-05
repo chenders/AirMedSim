@@ -605,18 +605,11 @@ jobs:
         python-version: "3.12"
 
     - name: Install Poetry
-      uses: snok/install-poetry@v1
-      with:
-        version: latest
-        virtualenvs-create: true
-        virtualenvs-in-project: true
-        installer-parallel: true
-
-    - name: Add Poetry to PATH (Windows)
       shell: pwsh
       run: |
-        $poetryPath = "$env:APPDATA\Python\Scripts"
-        echo "$poetryPath" >> $env:GITHUB_PATH
+        # Use pip to install poetry on Windows (more reliable PATH handling)
+        pip install poetry
+        poetry config virtualenvs.in-project true
 
     - name: Cache Poetry dependencies
       uses: actions/cache@v4
