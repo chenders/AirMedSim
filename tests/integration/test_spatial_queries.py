@@ -368,6 +368,47 @@ class TestFindCoverageGaps:
             # All gaps should be beyond coverage radius
             assert gap["distance_to_nearest_miles"] > 30.0
 
+    @pytest.mark.asyncio
+    async def test_no_gaps_with_large_radius(self, spatial_repo, setup_test_hospitals):
+        """Should find no gaps when coverage radius is very large."""
+        # Use a small bounding box around Phoenix with large radius
+        min_lon, min_lat = -112.2, 33.3
+        max_lon, max_lat = -111.8, 33.6
+
+        gaps = await spatial_repo.find_coverage_gaps(
+            min_lon=min_lon,
+            min_lat=min_lat,
+            max_lon=max_lon,
+            max_lat=max_lat,
+            coverage_radius_miles=500.0,  # Very large radius
+            grid_size_miles=10.0,
+        )
+
+        # With 500 mile radius, Phoenix area should be fully covered
+        assert len(gaps) == 0
+
+    @pytest.mark.asyncio
+    async def test_coverage_gaps_sorted_by_distance(
+        self, spatial_repo, setup_test_hospitals
+    ):
+        """Gaps should be sorted by distance to nearest hospital (descending)."""
+        min_lon, min_lat = -114.0, 31.0
+        max_lon, max_lat = -109.0, 36.0
+
+        gaps = await spatial_repo.find_coverage_gaps(
+            min_lon=min_lon,
+            min_lat=min_lat,
+            max_lon=max_lon,
+            max_lat=max_lat,
+            coverage_radius_miles=20.0,
+            grid_size_miles=30.0,
+        )
+
+        if len(gaps) > 1:
+            # Verify descending order by distance
+            distances = [g["distance_to_nearest_miles"] for g in gaps]
+            assert distances == sorted(distances, reverse=True)
+
 
 class TestGetHospitalCoverageStats:
     """Tests for get_hospital_coverage_stats method."""
@@ -407,3 +448,57 @@ class TestGetHospitalCoverageStats:
         )
 
         assert stats["total_hospitals"] >= 4
+
+    @pytest.mark.asyncio
+    async def test_coverage_stats_trauma_level_counts(
+        self, spatial_repo, setup_test_hospitals
+    ):
+        """Should accurately count hospitals by trauma level."""
+        stats = await spatial_repo.get_hospital_coverage_stats(
+            coverage_radius_miles=50.0,
+            state="AZ",
+        )
+
+        trauma_levels = stats["hospitals_by_trauma_level"]
+
+        # Our test data has: 1 Level I, 2 Level II, 1 Level III
+        assert trauma_levels["I"] >= 1
+        assert trauma_levels["II"] >= 2
+        assert trauma_levels["III"] >= 1
+
+    @pytest.mark.asyncio
+    async def test_coverage_stats_emergency_count(
+        self, spatial_repo, setup_test_hospitals
+    ):
+        """Should count hospitals with emergency services."""
+        stats = await spatial_repo.get_hospital_coverage_stats(
+            coverage_radius_miles=50.0,
+            state="AZ",
+        )
+
+        # All 4 test hospitals have emergency services
+        assert stats["with_emergency"] >= 4
+
+    @pytest.mark.asyncio
+    async def test_coverage_stats_avg_beds(self, spatial_repo, setup_test_hospitals):
+        """Should calculate average bed count."""
+        stats = await spatial_repo.get_hospital_coverage_stats(
+            coverage_radius_miles=50.0,
+            state="AZ",
+        )
+
+        # Test hospitals have 200, 150, 100, 50 beds = avg 125
+        assert stats["avg_beds"] > 0
+        assert isinstance(stats["avg_beds"], float)
+
+    @pytest.mark.asyncio
+    async def test_coverage_stats_empty_state(self, spatial_repo, setup_test_hospitals):
+        """Should handle state with no hospitals gracefully."""
+        stats = await spatial_repo.get_hospital_coverage_stats(
+            coverage_radius_miles=50.0,
+            state="XX",  # Non-existent state
+        )
+
+        assert stats["total_hospitals"] == 0
+        assert stats["with_emergency"] == 0
+        assert stats["avg_beds"] == 0
