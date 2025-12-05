@@ -220,10 +220,27 @@ bash scripts/setup_osrm_region.sh
 - API Gateway (Kong/Envoy): Rate limiting, auth
 - Communication: REST/HTTP sync, RabbitMQ/Kafka async
 
-**Database**: PostgreSQL with event sourcing
-- Tables: hospitals (trauma level, beds), ambulance_providers (base, service area), transfer_events (timestamp, actor_id, JSONB metadata), transfer_states (from_state, to_state, duration)
+**Database**: PostgreSQL with PostGIS extension for spatial queries
+- Tables: hospitals (trauma level, beds, location GEOGRAPHY), ambulance_providers (base, service area), transfer_events (timestamp, actor_id, JSONB metadata), transfer_states (from_state, to_state, duration)
 - simulation_runs table stores config as JSONB (arrival rates, capacities, policies, seeds)
 - Materialized views for KPI aggregation (1000x faster than on-the-fly)
+- PostGIS extension enables efficient spatial queries (ST_Distance, ST_DWithin, GIST indexes)
+
+**PostGIS Spatial Queries**:
+The `hospitals` table includes a `location` column of type `GEOGRAPHY(POINT, 4326)` for efficient spatial queries:
+- Uses WGS84 (SRID 4326) for accurate geodetic distance calculations
+- GIST spatial index (`idx_hospitals_location_gist`) enables fast proximity searches
+- Database trigger auto-syncs `location` when `latitude`/`longitude` columns change
+- Original lat/lon columns retained for backward compatibility
+
+Available spatial methods via `SpatialRepository`:
+- `find_hospitals_within_distance(lat, lon, distance_miles)` - Find all hospitals within radius
+- `find_nearest_hospitals(lat, lon, limit)` - Find N nearest hospitals sorted by distance
+- `calculate_distance_miles(lat1, lon1, lat2, lon2)` - Geodetic distance between two points
+- `find_coverage_gaps(bbox, coverage_radius)` - Identify underserved areas
+- `get_hospital_coverage_stats(state)` - Coverage statistics by region
+
+Integration tests: `tests/integration/test_spatial_queries.py`
 
 **Repository Pattern** (data layer):
 The database layer uses the Repository pattern to separate concerns by domain. The main `AirMedSimDatabase` class acts as a facade that delegates to specialized repositories:
@@ -235,6 +252,7 @@ The database layer uses the Repository pattern to separate concerns by domain. T
   - `transfer_repository.py` - Events and state transitions (`save_transfer_events`, `get_transfer_events`, `save_transfer_state_transition`)
   - `routing_repository.py` - Distance matrix operations (`upsert_distance_matrix`, `get_distance`, `get_all_distances`)
   - `ambulance_repository.py` - Provider management (`upsert_ambulance_provider`, `get_ambulance_providers`)
+  - `spatial_repository.py` - PostGIS spatial queries (`find_hospitals_within_distance`, `find_nearest_hospitals`, `calculate_distance_miles`, `find_coverage_gaps`, `get_hospital_coverage_stats`)
 
 - `src/airmedsim/data/database.py` - Facade that initializes repositories:
   ```python
@@ -243,6 +261,7 @@ The database layer uses the Repository pattern to separate concerns by domain. T
   self.transfers = TransferRepository(self.engine)
   self.routing = RoutingRepository(self.engine)
   self.ambulances = AmbulanceRepository(self.engine)
+  self.spatial = SpatialRepository(self.engine)  # PostGIS spatial queries
   ```
 
 **Containers**: Multi-stage Docker (python:3.11-slim), non-root user, security scanning (Snyk/Trivy), docker-compose for dev

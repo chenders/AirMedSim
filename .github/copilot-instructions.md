@@ -100,6 +100,34 @@ result = await db.get_data()  # ERROR: Item "None" has no attribute "get_data"
 - Always handle None from `scalar()` and `fetchone()`
 - Type annotations for complex structures: `Dict[str, Dict[str, float]]`
 
+### PostGIS Spatial Queries
+
+The database uses PostGIS extension for efficient spatial queries. Use `SpatialRepository` for geographic operations:
+
+```python
+from airmedsim.data.repositories.spatial_repository import SpatialRepository
+
+# Find hospitals within 50 miles
+hospitals = await spatial_repo.find_hospitals_within_distance(
+    latitude=33.4484, longitude=-112.0740, distance_miles=50.0, state="AZ"
+)
+
+# Find 5 nearest hospitals
+nearest = await spatial_repo.find_nearest_hospitals(
+    latitude=33.4484, longitude=-112.0740, limit=5
+)
+
+# Calculate geodetic distance
+distance = await spatial_repo.calculate_distance_miles(lat1, lon1, lat2, lon2)
+```
+
+**Key concepts:**
+- Hospitals have `location GEOGRAPHY(POINT, 4326)` column for spatial queries
+- Use `ST_DWithin` for radius queries (uses GIST index)
+- Use `<->` operator for K-nearest queries
+- Distances are in meters in PostGIS, convert to miles: `distance / 1609.34`
+- Always use WGS84 (SRID 4326) for accurate geodetic calculations
+
 ### Testing
 
 - Write unit tests for all new functionality using pytest
