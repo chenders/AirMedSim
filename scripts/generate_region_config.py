@@ -20,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import argparse
 import logging
+import platform
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass
@@ -1067,24 +1069,55 @@ Examples:
             print("Setting up OSRM routing data...")
             print(f"{'='*60}")
             script_dir = Path(__file__).parent
-            osrm_script = script_dir / "setup_osrm_region.sh"
-            if osrm_script.exists():
-                result = subprocess.run(
-                    ["bash", str(osrm_script), args.state.upper()],
-                    cwd=script_dir.parent,
-                )
+
+            # Cross-platform script execution
+            is_windows = platform.system() == "Windows"
+            if is_windows:
+                osrm_script = script_dir / "setup_osrm_region.ps1"
+                if osrm_script.exists():
+                    # Use PowerShell on Windows
+                    result = subprocess.run(
+                        [
+                            "powershell",
+                            "-ExecutionPolicy",
+                            "Bypass",
+                            "-File",
+                            str(osrm_script),
+                            args.state.upper(),
+                        ],
+                        cwd=script_dir.parent,
+                    )
+                else:
+                    print(f"⚠ OSRM setup script not found: {osrm_script}")
+                    result = None
+            else:
+                osrm_script = script_dir / "setup_osrm_region.sh"
+                if osrm_script.exists():
+                    # Use bash on Unix/Linux/macOS
+                    bash_path = shutil.which("bash")
+                    if bash_path:
+                        result = subprocess.run(
+                            [bash_path, str(osrm_script), args.state.upper()],
+                            cwd=script_dir.parent,
+                        )
+                    else:
+                        print("⚠ bash not found in PATH")
+                        result = None
+                else:
+                    print(f"⚠ OSRM setup script not found: {osrm_script}")
+                    result = None
+
+            if result is not None:
                 if result.returncode == 0:
                     print(f"\n✓ OSRM data ready for {args.state.upper()}")
-                    print(f"\nTo use OSRM routing, update docker-compose.yml:")
+                    print("\nTo use OSRM routing, update docker-compose.yml:")
                     print(
                         f"  1. Change osrm-montana command to use: /data/{args.state.lower()}-latest.osrm"
                     )
-                    print(f"  2. Restart the containers: docker compose restart")
-                    print(f"\nThen the simulation will use real road routing!")
+                    print("  2. Restart the containers: docker compose restart")
+                    print("\nThen the simulation will use real road routing!")
                 else:
                     print(f"⚠ OSRM setup failed with exit code {result.returncode}")
-            else:
-                print(f"⚠ OSRM setup script not found: {osrm_script}")
     else:
         print("Failed to generate configuration")
         sys.exit(1)
