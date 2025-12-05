@@ -640,7 +640,7 @@ jobs:
       run: poetry run flake8 src/
 
     - name: Type check (Mypy)
-      run: poetry run mypy src/
+      run: poetry run mypy web/backend/
 
   # Windows frontend quality checks
   test-windows-frontend-quality:
