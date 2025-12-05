@@ -115,12 +115,6 @@ class AirMedSimDatabase:
         """Get total number of hospitals in database."""
         return await self.hospitals.get_hospital_count()
 
-    async def get_hospital_utilization(
-        self, state: str | None = None
-    ) -> list[dict[str, Any]]:
-        """Get hospital utilization metrics from materialized view."""
-        return await self.hospitals.get_hospital_utilization(state)
-
     # =========================================================================
     # Simulation Operations (delegated to SimulationRepository)
     # =========================================================================
@@ -180,16 +174,6 @@ class AirMedSimDatabase:
     async def delete_simulation_config(self, name: str) -> None:
         """Soft delete a simulation configuration (mark as inactive)."""
         return await self.simulations.delete_simulation_config(name)
-
-    async def refresh_materialized_views(self, view_name: str | None = None) -> None:
-        """Refresh materialized views for updated KPI data."""
-        return await self.simulations.refresh_materialized_views(view_name)
-
-    async def get_simulation_kpis(
-        self, run_id: int | None = None
-    ) -> list[dict[str, Any]]:
-        """Get KPI summary from materialized view (fast)."""
-        return await self.simulations.get_simulation_kpis(run_id)
 
     # =========================================================================
     # Transfer Operations (delegated to TransferRepository)

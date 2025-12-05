@@ -163,6 +163,10 @@ jobs:
       run: poetry run mypy web/backend/
       continue-on-error: false
 
+    - name: Check for dead code with vulture
+      if: matrix.python-version == '3.12'
+      run: poetry run vulture src/ vulture_whitelist.py --min-confidence 80
+
     - name: Run unit tests with coverage
       run: poetry run pytest tests/unit/ -n auto -v --cov=src/airmedsim --cov-report=xml --cov-report=term
 
