@@ -272,10 +272,13 @@ class FR24Repository(BaseRepository):
         params: dict[str, Any] = {"min_priority": min_priority}
 
         if exclude_recently_synced_hours > 0:
-            query += """
+            query += (
+                """
               AND (last_sync_attempt IS NULL
                    OR last_sync_attempt < NOW() - INTERVAL '%s hours')
-            """ % exclude_recently_synced_hours
+            """
+                % exclude_recently_synced_hours
+            )
 
         if operators:
             placeholders = ", ".join([f":op{i}" for i in range(len(operators))])
@@ -351,7 +354,9 @@ class FR24Repository(BaseRepository):
             score_boost = min(30, flights_found_in_sync * 5)
 
             if most_recent_flight:
-                days_ago = (datetime.now(most_recent_flight.tzinfo) - most_recent_flight).days
+                days_ago = (
+                    datetime.now(most_recent_flight.tzinfo) - most_recent_flight
+                ).days
                 if days_ago < 7:
                     score_boost += 20
                 elif days_ago < 30:

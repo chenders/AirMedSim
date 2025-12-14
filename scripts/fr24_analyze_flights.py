@@ -176,9 +176,7 @@ def print_statistics(stats: AggregateStatistics, label: str = "") -> None:
         print(f"\n  Cruise Altitude: {format_stat(stats.cruise_altitude_mean, 0)} ft")
 
 
-def export_metrics_csv(
-    metrics_list: list[FlightMetrics], output_path: Path
-) -> None:
+def export_metrics_csv(metrics_list: list[FlightMetrics], output_path: Path) -> None:
     """Export individual flight metrics to CSV."""
     if not metrics_list:
         logger.warning("No metrics to export")
@@ -372,9 +370,7 @@ async def run_analysis(
                 if aircraft_type in metrics_by_type:
                     type_metrics = metrics_by_type[aircraft_type]
                     type_stats = aggregate_statistics(type_metrics)
-                    print_statistics(
-                        type_stats, f"{aircraft_type.title()} Aircraft"
-                    )
+                    print_statistics(type_stats, f"{aircraft_type.title()} Aircraft")
 
         # Export CSV if requested
         if csv_output:
@@ -399,17 +395,11 @@ async def run_analysis(
                 print(f"\n  {aircraft_type.title()}:")
 
                 if type_stats.cruise_speed_mean:
-                    print(
-                        f"    cruise_speed_kts: {type_stats.cruise_speed_mean:.0f}"
-                    )
+                    print(f"    cruise_speed_kts: {type_stats.cruise_speed_mean:.0f}")
                 if type_stats.climb_rate_mean:
-                    print(
-                        f"    climb_rate_fpm: {type_stats.climb_rate_mean:.0f}"
-                    )
+                    print(f"    climb_rate_fpm: {type_stats.climb_rate_mean:.0f}")
                 if type_stats.descent_rate_mean:
-                    print(
-                        f"    descent_rate_fpm: {type_stats.descent_rate_mean:.0f}"
-                    )
+                    print(f"    descent_rate_fpm: {type_stats.descent_rate_mean:.0f}")
                 if type_stats.cruise_altitude_mean:
                     print(
                         f"    cruise_altitude_agl: {type_stats.cruise_altitude_mean:.0f}"

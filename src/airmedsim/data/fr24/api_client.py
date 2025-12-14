@@ -247,7 +247,9 @@ class FR24APIClient:
                 departure_time=departure_time,
                 arrival_time=arrival_time,
                 origin_airport=data.get("orig_icao"),  # "orig_icao" NOT "origin"
-                destination_airport=data.get("dest_icao"),  # "dest_icao" NOT "destination"
+                destination_airport=data.get(
+                    "dest_icao"
+                ),  # "dest_icao" NOT "destination"
                 flight_duration_minutes=duration,
                 discovered_at=datetime.now(timezone.utc),
             )
@@ -306,9 +308,7 @@ class FR24APIClient:
             logger.error(f"Error fetching flight track: {e}")
             raise
 
-    def _parse_flight_track(
-        self, data: Any, fr24_id: str
-    ) -> Optional[FlightLog]:
+    def _parse_flight_track(self, data: Any, fr24_id: str) -> Optional[FlightLog]:
         """Parse flight track response into FlightLog."""
         try:
             # Response is a LIST, not a dict!

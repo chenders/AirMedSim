@@ -379,8 +379,10 @@ async def run_track_downloads(
 
     # Filter out short flights (they have very few positions, waste credits)
     discoveries = [
-        d for d in all_discoveries
-        if d.flight_duration_minutes is None or d.flight_duration_minutes >= min_duration_minutes
+        d
+        for d in all_discoveries
+        if d.flight_duration_minutes is None
+        or d.flight_duration_minutes >= min_duration_minutes
     ]
     skipped = len(all_discoveries) - len(discoveries)
     if skipped > 0:

@@ -202,7 +202,10 @@ class SyncService:
             # Track consecutive empty windows
             if window_flights == 0:
                 consecutive_empty_windows += 1
-                if max_consecutive_empty > 0 and consecutive_empty_windows >= max_consecutive_empty:
+                if (
+                    max_consecutive_empty > 0
+                    and consecutive_empty_windows >= max_consecutive_empty
+                ):
                     logger.info(
                         f"Skipping {registration}: {consecutive_empty_windows} consecutive "
                         f"empty windows (found {len(discoveries)} flights so far)"
