@@ -33,16 +33,16 @@ class FR24RateLimiter:
         # Rate limits based on FR24 Essential subscription
         # FR24 hard limit is 30 requests/minute - we stay well below
         self.limits = {
-            "per_minute": 25,  # Stay 17% below the 30/min hard limit
-            "per_hour": 1000,  # Conservative hourly limit
+            "per_minute": 15,  # Stay 50% below the 30/min hard limit
+            "per_hour": 800,  # Conservative hourly limit
             "per_day": 10000,  # Conservative daily limit
             "monthly_credits": self.config.FR24_MONTHLY_CREDIT_LIMIT,
         }
 
         # Minimum delay between requests
-        # 2.5 seconds = 24 req/min, well under our 25/min soft limit
-        # This ensures we NEVER hit the FR24 30/min hard limit
-        self.min_delay = 2.5
+        # 4.5 seconds = ~13 req/min, well under our 15/min soft limit
+        # Extra buffer ensures we NEVER hit FR24's 30/min hard limit
+        self.min_delay = 4.5
         self.backoff_base = 30.0
 
         # Shared key prefix with phx-helicopter-tracker
