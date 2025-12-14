@@ -31,15 +31,18 @@ class FR24RateLimiter:
         self._redis: Optional[redis.Redis] = None
 
         # Rate limits based on FR24 Essential subscription
+        # FR24 hard limit is 30 requests/minute - we stay well below
         self.limits = {
-            "per_minute": 30,  # STRICT: 30 requests per minute
+            "per_minute": 25,  # Stay 17% below the 30/min hard limit
             "per_hour": 1000,  # Conservative hourly limit
             "per_day": 10000,  # Conservative daily limit
             "monthly_credits": self.config.FR24_MONTHLY_CREDIT_LIMIT,
         }
 
-        # Minimum delay between requests (3 seconds = 20 req/min, safe under 30 limit)
-        self.min_delay = 3.0
+        # Minimum delay between requests
+        # 2.5 seconds = 24 req/min, well under our 25/min soft limit
+        # This ensures we NEVER hit the FR24 30/min hard limit
+        self.min_delay = 2.5
         self.backoff_base = 30.0
 
         # Shared key prefix with phx-helicopter-tracker

@@ -1,6 +1,7 @@
 """FR24 repository for FlightRadar24 data operations."""
 
 import json
+import re
 from datetime import datetime
 from typing import Any, Optional
 
@@ -8,6 +9,52 @@ import pandas as pd
 from sqlalchemy import text
 
 from .base import BaseRepository
+
+
+def clean_string(value: Any, max_length: Optional[int] = None) -> str:
+    """
+    Clean a string value, handling NaN and None.
+
+    Returns empty string for NaN/None/nan values.
+    Optionally truncates to max_length.
+    """
+    if pd.isna(value):
+        return ""
+    s = str(value).strip()
+    if s.lower() == "nan":
+        return ""
+    if max_length and len(s) > max_length:
+        return s[:max_length]
+    return s
+
+
+def parse_int_or_range(value: Any) -> Optional[int]:
+    """
+    Parse an integer value that may be a range like "1-2".
+
+    Returns the maximum value if a range, or None if invalid.
+    """
+    if pd.isna(value):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    s = str(value).strip()
+    if not s:
+        return None
+    # Handle ranges like "1-2" - take the max
+    if "-" in s:
+        parts = s.split("-")
+        try:
+            return max(int(p.strip()) for p in parts if p.strip())
+        except ValueError:
+            return None
+    # Try direct int conversion
+    try:
+        return int(s)
+    except ValueError:
+        # Try to extract first number
+        match = re.search(r"\d+", s)
+        return int(match.group()) if match else None
 
 
 class FR24Repository(BaseRepository):
@@ -30,42 +77,32 @@ class FR24Repository(BaseRepository):
         async with self.engine.begin() as conn:
             for aircraft in aircraft_list:
                 data = {
-                    "n_number": str(aircraft.get("n_number", "")).strip().upper(),
-                    "aircraft_type": str(aircraft.get("aircraft_type", "")),
-                    "make": str(aircraft.get("make", "")),
-                    "model": str(aircraft.get("model", "")),
-                    "cruise_speed_kts": (
-                        int(aircraft["cruise_speed_kts"])
-                        if pd.notna(aircraft.get("cruise_speed_kts"))
-                        else None
+                    "n_number": clean_string(aircraft.get("n_number"), 10).upper(),
+                    "aircraft_type": clean_string(aircraft.get("aircraft_type"), 50),
+                    "make": clean_string(aircraft.get("make"), 100),
+                    "model": clean_string(aircraft.get("model"), 100),
+                    "cruise_speed_kts": parse_int_or_range(
+                        aircraft.get("cruise_speed_kts")
                     ),
-                    "range_nm": (
-                        int(aircraft["range_nm"])
-                        if pd.notna(aircraft.get("range_nm"))
-                        else None
+                    "range_nm": parse_int_or_range(aircraft.get("range_nm")),
+                    "patient_capacity": parse_int_or_range(
+                        aircraft.get("patient_capacity")
                     ),
-                    "patient_capacity": (
-                        int(aircraft["patient_capacity"])
-                        if pd.notna(aircraft.get("patient_capacity"))
-                        else None
+                    "patient_type_limitations": clean_string(
+                        aircraft.get("patient_type_limitations"), 100
                     ),
-                    "patient_type_limitations": str(
-                        aircraft.get("patient_type_limitations", "")
-                    ),
-                    "base_location": str(aircraft.get("base_location", "")),
-                    "city": str(aircraft.get("city", "")),
-                    "state": str(aircraft.get("state", "")),
-                    "operator": str(aircraft.get("operator", "")),
-                    "parent_company": str(aircraft.get("parent_company", "")),
-                    "hospitals_served": str(aircraft.get("hospitals_served", "")),
-                    "callsign": str(aircraft.get("callsign", "")),
-                    "year_manufactured": (
-                        int(aircraft["year_manufactured"])
-                        if pd.notna(aircraft.get("year_manufactured"))
-                        else None
+                    "base_location": clean_string(aircraft.get("base_location")),
+                    "city": clean_string(aircraft.get("city"), 100),
+                    "state": clean_string(aircraft.get("state"), 2),
+                    "operator": clean_string(aircraft.get("operator"), 200),
+                    "parent_company": clean_string(aircraft.get("parent_company"), 200),
+                    "hospitals_served": clean_string(aircraft.get("hospitals_served")),
+                    "callsign": clean_string(aircraft.get("callsign"), 50),
+                    "year_manufactured": parse_int_or_range(
+                        aircraft.get("year_manufactured")
                     ),
                     "camts_accredited": bool(aircraft.get("camts_accredited", False)),
-                    "notes": str(aircraft.get("notes", "")),
+                    "notes": clean_string(aircraft.get("notes")),
                 }
 
                 # Skip if no valid n_number
@@ -204,6 +241,254 @@ class FR24Repository(BaseRepository):
             "SELECT COUNT(*) FROM air_ambulance_fleet WHERE is_active = true"
         )
         return int(count) if count is not None else 0
+
+    async def get_fleet_by_priority(
+        self,
+        operators: Optional[list[str]] = None,
+        limit: int = 100,
+        min_priority: int = 0,
+        exclude_recently_synced_hours: int = 24,
+    ) -> list[dict[str, Any]]:
+        """
+        Get aircraft sorted by priority score for backfill processing.
+
+        Args:
+            operators: Optional list of operators to filter
+            limit: Maximum number of aircraft to return
+            min_priority: Minimum priority score (skip lower)
+            exclude_recently_synced_hours: Skip aircraft synced within this many hours
+
+        Returns:
+            List of aircraft dictionaries sorted by priority (highest first)
+        """
+        query = """
+            SELECT n_number, operator, aircraft_type, make, model,
+                   year_manufactured, priority_score, last_flight_date,
+                   flights_found, last_sync_attempt, sync_attempts, empty_sync_count
+            FROM air_ambulance_fleet
+            WHERE is_active = true
+              AND priority_score >= :min_priority
+        """
+        params: dict[str, Any] = {"min_priority": min_priority}
+
+        if exclude_recently_synced_hours > 0:
+            query += """
+              AND (last_sync_attempt IS NULL
+                   OR last_sync_attempt < NOW() - INTERVAL '%s hours')
+            """ % exclude_recently_synced_hours
+
+        if operators:
+            placeholders = ", ".join([f":op{i}" for i in range(len(operators))])
+            query += f" AND operator IN ({placeholders})"
+            for i, op in enumerate(operators):
+                params[f"op{i}"] = op
+
+        # Sort by priority DESC, then prefer aircraft never synced, then oldest sync
+        query += """
+            ORDER BY priority_score DESC,
+                     last_sync_attempt ASC NULLS FIRST
+            LIMIT :limit
+        """
+        params["limit"] = limit
+
+        rows = await self.execute_query(query, params)
+
+        return [
+            {
+                "n_number": row[0],
+                "operator": row[1],
+                "aircraft_type": row[2],
+                "make": row[3],
+                "model": row[4],
+                "year_manufactured": row[5],
+                "priority_score": row[6],
+                "last_flight_date": row[7],
+                "flights_found": row[8],
+                "last_sync_attempt": row[9],
+                "sync_attempts": row[10],
+                "empty_sync_count": row[11],
+            }
+            for row in rows
+        ]
+
+    async def update_aircraft_sync_status(
+        self,
+        n_number: str,
+        flights_found_in_sync: int,
+        most_recent_flight: Optional[datetime] = None,
+    ) -> int:
+        """
+        Update aircraft priority and sync tracking after a sync attempt.
+
+        Args:
+            n_number: Aircraft registration
+            flights_found_in_sync: Number of flights discovered in this sync
+            most_recent_flight: Most recent flight departure time found
+
+        Returns:
+            New priority score
+        """
+        # First get current state
+        current = await self.execute_query(
+            """
+            SELECT priority_score, flights_found, empty_sync_count
+            FROM air_ambulance_fleet
+            WHERE n_number = :n_number
+            """,
+            {"n_number": n_number},
+        )
+
+        if not current:
+            return 0
+
+        current_priority = current[0][0]
+        total_flights = current[0][1] + flights_found_in_sync
+        empty_count = current[0][2]
+
+        # Calculate new priority
+        if flights_found_in_sync > 0:
+            # Found flights - boost priority
+            score_boost = min(30, flights_found_in_sync * 5)
+
+            if most_recent_flight:
+                days_ago = (datetime.now(most_recent_flight.tzinfo) - most_recent_flight).days
+                if days_ago < 7:
+                    score_boost += 20
+                elif days_ago < 30:
+                    score_boost += 10
+                elif days_ago < 90:
+                    score_boost += 5
+
+            new_priority = min(100, current_priority + score_boost)
+            new_empty_count = 0  # Reset empty count
+        else:
+            # No flights found - reduce priority
+            new_priority = max(0, current_priority - 10)
+            new_empty_count = empty_count + 1
+
+        # Update the record
+        update_query = text(
+            """
+            UPDATE air_ambulance_fleet
+            SET priority_score = :priority,
+                flights_found = :total_flights,
+                last_sync_attempt = CURRENT_TIMESTAMP,
+                sync_attempts = sync_attempts + 1,
+                empty_sync_count = :empty_count,
+                last_flight_date = COALESCE(:most_recent, last_flight_date),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE n_number = :n_number
+            """
+        )
+
+        async with self.engine.begin() as conn:
+            await conn.execute(
+                update_query,
+                {
+                    "n_number": n_number,
+                    "priority": new_priority,
+                    "total_flights": total_flights,
+                    "empty_count": new_empty_count,
+                    "most_recent": most_recent_flight,
+                },
+            )
+
+        self.logger.info(
+            f"Updated {n_number}: priority {current_priority} -> {new_priority}, "
+            f"flights +{flights_found_in_sync} (total: {total_flights})"
+        )
+
+        return new_priority
+
+    async def recalculate_all_priorities(self) -> dict[str, int]:
+        """
+        Recalculate priority scores for all aircraft based on their sync history.
+
+        Returns:
+            Dictionary mapping n_number to new priority score
+        """
+        results: dict[str, int] = {}
+
+        # Get all aircraft with their current stats
+        aircraft = await self.execute_query(
+            """
+            SELECT n_number, year_manufactured, camts_accredited,
+                   operator, flights_found, last_flight_date, empty_sync_count
+            FROM air_ambulance_fleet
+            WHERE is_active = true
+            """,
+            {},
+        )
+
+        for row in aircraft:
+            n_number = row[0]
+            year = row[1]
+            camts = row[2]
+            operator = row[3].lower() if row[3] else ""
+            flights_found = row[4] or 0
+            last_flight = row[5]
+            empty_count = row[6] or 0
+
+            # Base score from year
+            if year:
+                if year >= 2020:
+                    score = 70
+                elif year >= 2015:
+                    score = 65
+                elif year >= 2010:
+                    score = 60
+                elif year >= 2000:
+                    score = 55
+                elif year >= 1990:
+                    score = 45
+                else:
+                    score = 30
+            else:
+                score = 50
+
+            # CAMTS bonus
+            if camts:
+                score += 10
+
+            # Operator bonus
+            if "air methods" in operator or "phi" in operator:
+                score += 5
+            elif "air evac" in operator:
+                score += 3
+
+            # Adjust based on sync history
+            if flights_found > 0:
+                score += min(20, flights_found)  # Up to +20 for found flights
+                if last_flight:
+                    days_ago = (datetime.now(last_flight.tzinfo) - last_flight).days
+                    if days_ago < 30:
+                        score += 15
+                    elif days_ago < 90:
+                        score += 10
+                    elif days_ago < 180:
+                        score += 5
+            elif empty_count > 0:
+                score -= min(30, empty_count * 10)  # Penalty for empty syncs
+
+            score = max(0, min(100, score))
+            results[n_number] = score
+
+        # Batch update
+        async with self.engine.begin() as conn:
+            for n_number, score in results.items():
+                await conn.execute(
+                    text(
+                        """
+                        UPDATE air_ambulance_fleet
+                        SET priority_score = :score, updated_at = CURRENT_TIMESTAMP
+                        WHERE n_number = :n_number
+                        """
+                    ),
+                    {"n_number": n_number, "score": score},
+                )
+
+        self.logger.info(f"Recalculated priorities for {len(results)} aircraft")
+        return results
 
     # Flight discovery operations
 
@@ -569,3 +854,90 @@ class FR24Repository(BaseRepository):
             "total_flight_logs": flight_logs,
             "total_positions": positions,
         }
+
+    # Analytics methods
+
+    async def get_all_flight_logs(
+        self,
+        min_positions: int = 10,
+        limit: Optional[int] = None,
+    ) -> list[dict[str, Any]]:
+        """
+        Get all flight logs for analytics, optionally filtered by position count.
+
+        Args:
+            min_positions: Minimum number of positions required
+            limit: Maximum number of flights to return
+
+        Returns:
+            List of flight log dictionaries with aircraft info
+        """
+        query = """
+            SELECT fl.id, fl.fr24_id, fl.n_number, fl.callsign,
+                   fl.departure_time, fl.arrival_time, fl.flight_duration_minutes,
+                   fl.departure_airport, fl.arrival_airport,
+                   fl.max_altitude_ft, fl.min_altitude_ft, fl.avg_altitude_ft,
+                   fl.total_distance_nm,
+                   af.aircraft_type, af.make, af.model, af.operator,
+                   (SELECT COUNT(*) FROM fr24_flight_positions fp
+                    WHERE fp.flight_log_id = fl.id) as position_count
+            FROM fr24_flight_logs fl
+            LEFT JOIN air_ambulance_fleet af ON fl.n_number = af.n_number
+        """
+
+        params: dict[str, Any] = {}
+
+        if min_positions > 0:
+            query += """
+            WHERE (SELECT COUNT(*) FROM fr24_flight_positions fp
+                   WHERE fp.flight_log_id = fl.id) >= :min_positions
+            """
+            params["min_positions"] = min_positions
+
+        query += " ORDER BY fl.departure_time DESC"
+
+        if limit:
+            query += " LIMIT :limit"
+            params["limit"] = limit
+
+        rows = await self.execute_query(query, params)
+
+        return [
+            {
+                "id": row[0],
+                "fr24_id": row[1],
+                "n_number": row[2],
+                "callsign": row[3],
+                "departure_time": row[4],
+                "arrival_time": row[5],
+                "flight_duration_minutes": row[6],
+                "departure_airport": row[7],
+                "arrival_airport": row[8],
+                "max_altitude_ft": row[9],
+                "min_altitude_ft": row[10],
+                "avg_altitude_ft": row[11],
+                "total_distance_nm": row[12],
+                "aircraft_type": row[13],
+                "make": row[14],
+                "model": row[15],
+                "operator": row[16],
+                "position_count": row[17],
+            }
+            for row in rows
+        ]
+
+    async def get_fleet_aircraft_types(self) -> dict[str, str]:
+        """
+        Get mapping of N-number to aircraft type.
+
+        Returns:
+            Dictionary mapping n_number to aircraft_type
+        """
+        query = """
+            SELECT n_number, aircraft_type
+            FROM air_ambulance_fleet
+            WHERE is_active = true AND aircraft_type IS NOT NULL
+        """
+
+        rows = await self.execute_query(query, {})
+        return {row[0]: row[1] for row in rows}

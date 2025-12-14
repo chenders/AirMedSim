@@ -5,6 +5,7 @@ Load air ambulance fleet data from CSV into database.
 Usage:
     poetry run python scripts/fr24_load_fleet.py
     poetry run python scripts/fr24_load_fleet.py --csv path/to/fleet.csv
+    poetry run python scripts/fr24_load_fleet.py --recalculate-priority
 """
 
 import argparse
@@ -12,6 +13,7 @@ import asyncio
 import logging
 import os
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 import pandas as pd
@@ -32,13 +34,18 @@ logger = logging.getLogger(__name__)
 DEFAULT_CSV = project_root / "air_ambulance_fleet_comprehensive.csv"
 
 
-async def load_fleet(csv_path: Path, database_url: str | None = None) -> int:
+async def load_fleet(
+    csv_path: Path,
+    database_url: str | None = None,
+    recalculate_priority: bool = False,
+) -> int:
     """
     Load fleet data from CSV into database.
 
     Args:
         csv_path: Path to fleet CSV file
         database_url: Optional database URL
+        recalculate_priority: Recalculate priority scores after loading
 
     Returns:
         Number of aircraft loaded
@@ -81,6 +88,27 @@ async def load_fleet(csv_path: Path, database_url: str | None = None) -> int:
     try:
         count = await db.fr24.upsert_fleet(df)
         logger.info(f"Successfully loaded {count} aircraft to database")
+
+        if recalculate_priority:
+            logger.info("Recalculating priority scores...")
+            results = await db.fr24.recalculate_all_priorities()
+
+            # Show distribution
+            buckets = defaultdict(int)
+            for score in results.values():
+                if score >= 80:
+                    buckets["80-100 (high)"] += 1
+                elif score >= 50:
+                    buckets["50-79 (normal)"] += 1
+                elif score >= 20:
+                    buckets["20-49 (low)"] += 1
+                else:
+                    buckets["0-19 (skip)"] += 1
+
+            logger.info("Priority distribution:")
+            for bucket, cnt in sorted(buckets.items(), reverse=True):
+                logger.info(f"  {bucket}: {cnt}")
+
         return count
     finally:
         await db.close()
@@ -103,6 +131,11 @@ def main() -> None:
         default=os.environ.get("DATABASE_URL"),
         help="Database URL (default: DATABASE_URL env var)",
     )
+    parser.add_argument(
+        "--recalculate-priority",
+        action="store_true",
+        help="Recalculate priority scores after loading",
+    )
 
     args = parser.parse_args()
 
@@ -114,7 +147,9 @@ def main() -> None:
         logger.error("DATABASE_URL not set. Use --database-url or set env var.")
         sys.exit(1)
 
-    count = asyncio.run(load_fleet(args.csv, args.database_url))
+    count = asyncio.run(
+        load_fleet(args.csv, args.database_url, args.recalculate_priority)
+    )
     logger.info(f"Fleet loading complete: {count} aircraft")
 
 

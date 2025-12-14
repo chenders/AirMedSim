@@ -135,9 +135,9 @@ class FlightPosition(BaseModel):
     model_config = {"from_attributes": True}
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary for serialization."""
+        """Convert to dictionary for database insertion."""
         return {
-            "timestamp": self.timestamp.isoformat(),
+            "timestamp": self.timestamp,  # Keep as datetime for database
             "latitude": self.latitude,
             "longitude": self.longitude,
             "altitude_ft": self.altitude_ft,
@@ -195,14 +195,22 @@ class FlightLog(BaseModel):
             delta = self.arrival_time - self.departure_time
             self.flight_duration_minutes = delta.total_seconds() / 60
 
-    def to_geojson_linestring(self) -> dict[str, Any]:
+    def to_geojson_linestring(self) -> Optional[dict[str, Any]]:
         """Convert positions to GeoJSON LineString."""
         if not self.positions:
-            return {"type": "LineString", "coordinates": []}
+            return None
 
+        # Filter out invalid coordinates (0,0)
         coordinates = [
-            [p.longitude, p.latitude, p.altitude_ft or 0] for p in self.positions
+            [p.longitude, p.latitude, p.altitude_ft or 0]
+            for p in self.positions
+            if p.latitude != 0 and p.longitude != 0
         ]
+
+        # Need at least 2 points for a valid LineString
+        if len(coordinates) < 2:
+            return None
+
         return {"type": "LineString", "coordinates": coordinates}
 
 

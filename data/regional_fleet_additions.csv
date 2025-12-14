@@ -1,0 +1,15 @@
+n_number,aircraft_type,make,model,operator,city,state,base_location,notes
+N430LF,Helicopter,Bell,429,Life Flight Network,Aurora,OR,Aurora State Airport,Oregon air ambulance
+N441LF,Helicopter,Bell,407,Life Flight Network,Aurora,OR,Aurora State Airport,Oregon air ambulance
+N450LF,Helicopter,Bell,407,Life Flight Network,Aurora,OR,Aurora State Airport,Oregon air ambulance
+N401LF,Helicopter,Bell,407,Life Flight Network,Aurora,OR,Aurora State Airport,Oregon air ambulance
+N402LF,Helicopter,Bell,407,Life Flight Network,Aurora,OR,Aurora State Airport,Oregon air ambulance
+N377SL,Helicopter,Bell,407,Life Flight Network,Aurora,OR,Aurora State Airport,Oregon air ambulance
+N246NE,Helicopter,Airbus,H145 D3,Boston MedFlight,Bedford,MA,Hanscom Field,New England air ambulance
+N143NE,Helicopter,Airbus,H145 D3,Boston MedFlight,Bedford,MA,Hanscom Field,New England air ambulance
+N145NE,Helicopter,Airbus,H145 D3,Boston MedFlight,Bedford,MA,Hanscom Field,New England air ambulance
+N273NE,Helicopter,Airbus,H145 D3,Boston MedFlight,Bedford,MA,Hanscom Field,New England air ambulance
+N911NM,Helicopter,Bell,429,San Juan Regional AirCare,Farmington,NM,San Juan Regional Medical Center,Four Corners air ambulance - serves Navajo Nation
+N574AM,Helicopter,Airbus,AS350 B3,Native Air,Payson,AZ,Payson Airport,Native Air 6 - Arizona
+N808LF,Helicopter,Airbus,AS350 B3,Native Air,Show Low,AZ,Summit Healthcare,Native Air 7 - Arizona
+N505AM,Helicopter,Bell,407,Native Air,Williams,AZ,Williams Airport,Native Air 22 - Northern Arizona

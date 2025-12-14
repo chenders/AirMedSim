@@ -149,9 +149,10 @@ async def run_daily_sync(
         # Download tracks for new flights only
         if new_discoveries:
             logger.info("Phase 2: Downloading tracks for new flights...")
+            # Rate limiter handles timing (2.5s min), 0.5s buffer = ~3s between requests
             await sync_service.download_tracks(
                 discoveries=new_discoveries,
-                delay_between_downloads=3.0,
+                delay_between_downloads=0.5,
             )
 
         # Get final stats from sync service

@@ -80,6 +80,7 @@ class FR24APIClient:
         if self._session is None or self._session.closed:
             headers = {
                 "Accept": "application/json",
+                "Accept-Version": "v1",
                 "User-Agent": "AirMedSim/1.0",
             }
             if self.api_key:
@@ -215,20 +216,22 @@ class FR24APIClient:
     ) -> Optional[FlightDiscovery]:
         """Parse flight summary response into FlightDiscovery."""
         try:
-            fr24_id = data.get("id") or data.get("flight_id")
+            # FR24 API uses fr24_id as the unique identifier
+            fr24_id = data.get("fr24_id")
             if not fr24_id:
                 return None
 
             departure_time = None
             arrival_time = None
 
-            if data.get("departure_time"):
+            # FR24 API uses datetime_takeoff/datetime_landed (NOT departure_time/arrival_time)
+            if data.get("datetime_takeoff"):
                 departure_time = datetime.fromisoformat(
-                    data["departure_time"].replace("Z", "+00:00")
+                    data["datetime_takeoff"].replace("Z", "+00:00")
                 )
-            if data.get("arrival_time"):
+            if data.get("datetime_landed"):
                 arrival_time = datetime.fromisoformat(
-                    data["arrival_time"].replace("Z", "+00:00")
+                    data["datetime_landed"].replace("Z", "+00:00")
                 )
 
             duration = None
@@ -237,14 +240,14 @@ class FR24APIClient:
 
             return FlightDiscovery(
                 fr24_id=str(fr24_id),
-                n_number=registration,
+                n_number=data.get("reg") or registration,  # "reg" NOT "registration"
                 callsign=data.get("callsign"),
-                aircraft_type_code=data.get("aircraft_type"),
+                aircraft_type_code=data.get("type"),  # "type" NOT "aircraft_type"
                 hex_code=data.get("hex"),
                 departure_time=departure_time,
                 arrival_time=arrival_time,
-                origin_airport=data.get("origin"),
-                destination_airport=data.get("destination"),
+                origin_airport=data.get("orig_icao"),  # "orig_icao" NOT "origin"
+                destination_airport=data.get("dest_icao"),  # "dest_icao" NOT "destination"
                 flight_duration_minutes=duration,
                 discovered_at=datetime.now(timezone.utc),
             )
@@ -304,38 +307,61 @@ class FR24APIClient:
             raise
 
     def _parse_flight_track(
-        self, data: dict[str, Any], fr24_id: str
+        self, data: Any, fr24_id: str
     ) -> Optional[FlightLog]:
         """Parse flight track response into FlightLog."""
         try:
-            # Extract flight data
-            flight_data = data.get("data", {})
+            # Response is a LIST, not a dict!
+            if isinstance(data, list):
+                if not data:
+                    return None
+                flight_data = data[0]
+            elif isinstance(data, dict):
+                flight_data = data.get("data", data)
+                if isinstance(flight_data, list) and flight_data:
+                    flight_data = flight_data[0]
+            else:
+                return None
+
             if not flight_data:
                 return None
 
-            registration = flight_data.get("registration", "")
-            callsign = flight_data.get("callsign")
+            # Get tracks array (NOT "trail")
+            tracks = flight_data.get("tracks", [])
+            if not tracks:
+                return None
 
-            # Parse positions
+            # Get registration from first track point's callsign
+            first_track = tracks[0] if tracks else {}
+            registration = first_track.get("callsign", "")
+
             positions = []
-            trail = flight_data.get("trail", [])
-
-            for point in trail:
+            for point in tracks:
                 try:
-                    timestamp = datetime.fromtimestamp(
-                        point.get("ts", 0), tz=timezone.utc
-                    )
+                    # Parse timestamp - ISO format with Z suffix (NOT unix ts!)
+                    timestamp_str = point.get("timestamp", "")
+                    if timestamp_str:
+                        timestamp = datetime.fromisoformat(
+                            timestamp_str.replace("Z", "+00:00")
+                        )
+                    else:
+                        continue  # Skip points without timestamp
+
                     position = FlightPosition(
                         timestamp=timestamp,
                         latitude=float(point.get("lat", 0)),
-                        longitude=float(point.get("lng", 0)),
+                        longitude=float(point.get("lon", 0)),  # "lon" NOT "lng"!
                         altitude_ft=point.get("alt"),
-                        ground_speed_kts=point.get("spd"),
-                        heading=point.get("hd"),
-                        vertical_speed_fpm=point.get("vs"),
-                        on_ground=point.get("gnd", False),
+                        ground_speed_kts=point.get("gspeed"),  # "gspeed" NOT "spd"!
+                        heading=point.get("track"),  # "track" NOT "hd"!
+                        vertical_speed_fpm=point.get("vspeed"),  # "vspeed" NOT "vs"!
+                        on_ground=False,
                     )
-                    positions.append(position)
+
+                    # Only add if valid coordinates (not 0,0)
+                    if position.latitude != 0 and position.longitude != 0:
+                        positions.append(position)
+
                 except Exception as e:
                     logger.warning(f"Error parsing position: {e}")
                     continue
@@ -346,7 +372,7 @@ class FR24APIClient:
             # Sort positions by timestamp
             positions.sort(key=lambda p: p.timestamp)
 
-            # Create flight log
+            # Create flight log with times from position data
             departure_time = positions[0].timestamp
             arrival_time = positions[-1].timestamp
             duration = (arrival_time - departure_time).total_seconds() / 60
@@ -354,12 +380,12 @@ class FR24APIClient:
             flight_log = FlightLog(
                 fr24_id=fr24_id,
                 n_number=registration,
-                callsign=callsign,
+                callsign=registration,
                 departure_time=departure_time,
                 arrival_time=arrival_time,
                 flight_duration_minutes=duration,
-                departure_airport=flight_data.get("origin"),
-                arrival_airport=flight_data.get("destination"),
+                departure_airport=None,  # Not in track data
+                arrival_airport=None,  # Not in track data
                 positions=positions,
                 raw_data=flight_data,
             )

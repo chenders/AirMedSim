@@ -14,6 +14,8 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = "c84ec57ccc90"
+# Note: This depends on 90823a310f9e (pre-PostGIS) to allow running without PostGIS.
+# The PostGIS migrations (e7f4a2b3c8d1, a1b2c3d4e5f6) are on a separate branch.
 down_revision: Union[str, None] = "90823a310f9e"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

@@ -82,6 +82,7 @@ class SyncService:
         from_date: datetime,
         to_date: datetime,
         delay_between_aircraft: float = 5.0,
+        max_consecutive_empty: int = 4,
     ) -> list[FlightDiscovery]:
         """
         Discover flights for multiple aircraft registrations.
@@ -91,6 +92,7 @@ class SyncService:
             from_date: Start date
             to_date: End date
             delay_between_aircraft: Seconds to wait between aircraft queries
+            max_consecutive_empty: Skip aircraft after N consecutive empty 14-day windows (0=disabled)
 
         Returns:
             List of all discovered flights
@@ -107,7 +109,7 @@ class SyncService:
             try:
                 # Query in 14-day windows (API limit)
                 discoveries = await self._discover_for_registration(
-                    client, registration, from_date, to_date
+                    client, registration, from_date, to_date, max_consecutive_empty
                 )
                 all_discoveries.extend(discoveries)
 
@@ -143,38 +145,52 @@ class SyncService:
         registration: str,
         from_date: datetime,
         to_date: datetime,
+        max_consecutive_empty: int = 4,
     ) -> list[FlightDiscovery]:
-        """Discover flights for a single registration in 14-day windows."""
+        """
+        Discover flights for a single registration in 14-day windows.
+
+        Args:
+            client: FR24 API client
+            registration: Aircraft N-number
+            from_date: Start date
+            to_date: End date
+            max_consecutive_empty: Skip aircraft after N consecutive empty windows (0=disabled)
+
+        Returns:
+            List of discovered flights
+        """
         discoveries: list[FlightDiscovery] = []
+        seen_fr24_ids: set[str] = set()  # Track seen IDs to avoid duplicates
         current_start = from_date
+        consecutive_empty_windows = 0
 
         while current_start < to_date:
             # Calculate window end (max 14 days)
             window_end = min(current_start + timedelta(days=14), to_date)
+            window_flights = 0
 
             try:
-                page = 1
-                while True:
-                    flights = await client.get_flight_summary(
-                        registration=registration,
-                        from_date=current_start,
-                        to_date=window_end,
-                        page=page,
-                        limit=100,
-                    )
+                # FR24 API doesn't support true pagination - just get one page per window
+                # If there are >100 flights, we'll catch them in adjacent windows
+                flights = await client.get_flight_summary(
+                    registration=registration,
+                    from_date=current_start,
+                    to_date=window_end,
+                    page=1,
+                    limit=100,
+                )
 
-                    if not flights:
-                        break
-
+                if flights:
                     for flight in flights:
+                        # Skip if we've already seen this flight (handles window overlaps)
+                        if flight.fr24_id in seen_fr24_ids:
+                            continue
+                        seen_fr24_ids.add(flight.fr24_id)
                         discoveries.append(flight)
+                        window_flights += 1
                         if self._on_discovery:
                             await self._call_callback(self._on_discovery, flight)
-
-                    if len(flights) < 100:
-                        break
-
-                    page += 1
 
             except FR24RateLimitError:
                 raise
@@ -183,6 +199,18 @@ class SyncService:
                     f"Error in window {current_start.date()} to {window_end.date()}: {e}"
                 )
 
+            # Track consecutive empty windows
+            if window_flights == 0:
+                consecutive_empty_windows += 1
+                if max_consecutive_empty > 0 and consecutive_empty_windows >= max_consecutive_empty:
+                    logger.info(
+                        f"Skipping {registration}: {consecutive_empty_windows} consecutive "
+                        f"empty windows (found {len(discoveries)} flights so far)"
+                    )
+                    break
+            else:
+                consecutive_empty_windows = 0  # Reset on any flights found
+
             current_start = window_end
 
         return discoveries
@@ -190,7 +218,7 @@ class SyncService:
     async def download_tracks(
         self,
         discoveries: list[FlightDiscovery],
-        delay_between_downloads: float = 3.0,
+        delay_between_downloads: float = 0.5,
     ) -> list[FlightLog]:
         """
         Download complete tracks for discovered flights.
