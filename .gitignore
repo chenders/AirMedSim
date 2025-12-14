@@ -102,3 +102,6 @@ data/raw/cms_hospitals_*.csv
 
 # Precomputed distance matrices (can be regenerated with scripts/precompute_distance_matrix.py)
 data/distance_matrix.json
+
+# Database backups
+backups/
