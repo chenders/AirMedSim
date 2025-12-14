@@ -252,11 +252,6 @@ class SyncService:
                     if self._on_track_download:
                         await self._call_callback(self._on_track_download, flight_log)
 
-                    logger.info(
-                        f"Downloaded track for {discovery.fr24_id}: "
-                        f"{len(flight_log.positions)} positions"
-                    )
-
                 self._status.pending_track_downloads -= 1
                 await asyncio.sleep(delay_between_downloads)
 
