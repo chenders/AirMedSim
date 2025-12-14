@@ -11,7 +11,7 @@ from typing import Sequence, Union
 
 # revision identifiers, used by Alembic.
 revision: str = "f44cb56fa914"
-down_revision: Union[str, None] = ("a1b2c3d4e5f6", "c84ec57ccc90")
+down_revision: Union[tuple[str, str], None] = ("a1b2c3d4e5f6", "c84ec57ccc90")
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

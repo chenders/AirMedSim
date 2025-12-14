@@ -10,7 +10,7 @@ FR24 API calls by prioritizing aircraft most likely to have recent flights.
 
 from typing import Sequence, Union
 
-from alembic import op
+from alembic import op  # type: ignore[attr-defined]
 import sqlalchemy as sa
 
 
