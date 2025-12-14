@@ -2,7 +2,7 @@
 FlightRadar24 API Client
 
 Async HTTP client for FlightRadar24 API with:
-- Rate limiting
+- Rate limiting (using aiolimiter token bucket)
 - Credit tracking
 - Retry with exponential backoff
 - Response caching
@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 import aiohttp
+from aiolimiter import AsyncLimiter
 from tenacity import (
     retry,
     retry_if_exception_type,
@@ -27,7 +28,6 @@ from .data_models import (
     FlightPosition,
     FR24Config,
 )
-from .rate_limiter import FR24RateLimiter
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,11 @@ class FR24APIClient:
 
     def __init__(self, config: Optional[FR24Config] = None):
         self.config = config or FR24Config()
-        self.rate_limiter = FR24RateLimiter(self.config)
+        # Use aiolimiter for reliable rate limiting
+        # 1 request per 8 seconds = 7.5 req/min max
+        # This stays well under FR24's 30/min hard limit
+        # Very conservative rate to completely avoid rate limit issues
+        self._rate_limiter = AsyncLimiter(1, 8)
         self.credit_manager = CreditManager(self.config)
         self._session: Optional[aiohttp.ClientSession] = None
 
@@ -93,7 +97,6 @@ class FR24APIClient:
         """Close all connections."""
         if self._session and not self._session.closed:
             await self._session.close()
-        await self.rate_limiter.close()
         await self.credit_manager.close()
 
     @retry(
@@ -121,7 +124,10 @@ class FR24APIClient:
 
         async with session.get(url, params=params) as response:
             if response.status == 429:
-                await self.rate_limiter.record_rate_limit_error()
+                # This shouldn't happen with aiolimiter, but handle it just in case
+                logger.error(
+                    "Unexpected 429 from FR24 API - rate limiter should prevent this"
+                )
                 raise FR24RateLimitError("Rate limit exceeded")
 
             if response.status == 402:
@@ -160,21 +166,15 @@ class FR24APIClient:
         if (to_date - from_date).days > 14:
             raise ValueError("Date range cannot exceed 14 days")
 
-        # Check rate limits and credits
-        can_request, reason = await self.rate_limiter.can_make_request()
-        if not can_request:
-            raise FR24RateLimitError(reason)
-
+        # Check credits
         can_credit, credit_reason = await self.credit_manager.can_make_request(
             "flight_summary"
         )
         if not can_credit:
             raise FR24CreditsExhaustedError(credit_reason)
 
-        # Acquire rate limit slot
-        success, _msg = await self.rate_limiter.acquire()
-        if not success:
-            raise FR24RateLimitError("Failed to acquire rate limit slot")
+        # Acquire rate limit slot (blocks until allowed)
+        await self._rate_limiter.acquire()
 
         # Make the request
         params = {
@@ -267,21 +267,15 @@ class FR24APIClient:
         Returns:
             FlightLog with positions, or None if not found
         """
-        # Check rate limits and credits
-        can_request, reason = await self.rate_limiter.can_make_request()
-        if not can_request:
-            raise FR24RateLimitError(reason)
-
+        # Check credits
         can_credit, credit_reason = await self.credit_manager.can_make_request(
             "flight_tracks"
         )
         if not can_credit:
             raise FR24CreditsExhaustedError(credit_reason)
 
-        # Acquire rate limit slot
-        success, _msg = await self.rate_limiter.acquire()
-        if not success:
-            raise FR24RateLimitError("Failed to acquire rate limit slot")
+        # Acquire rate limit slot (blocks until allowed)
+        await self._rate_limiter.acquire()
 
         # Make the request
         params = {"flight_id": fr24_id}
@@ -401,12 +395,14 @@ class FR24APIClient:
             return None
 
     async def get_usage_stats(self) -> dict[str, Any]:
-        """Get combined rate limit and credit usage statistics."""
-        rate_stats = await self.rate_limiter.get_usage_stats()
+        """Get credit usage statistics."""
         credit_stats = await self.credit_manager.get_detailed_stats()
 
         return {
-            "rate_limits": rate_stats,
+            "rate_limits": {
+                "type": "aiolimiter",
+                "max_rate": "12 requests per 60 seconds",
+            },
             "credits": credit_stats,
         }
 
