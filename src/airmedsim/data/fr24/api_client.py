@@ -62,10 +62,9 @@ class FR24APIClient:
     def __init__(self, config: Optional[FR24Config] = None):
         self.config = config or FR24Config()
         # Use aiolimiter for reliable rate limiting
-        # 1 request per 8 seconds = 7.5 req/min max
-        # This stays well under FR24's 30/min hard limit
-        # Very conservative rate to completely avoid rate limit issues
-        self._rate_limiter = AsyncLimiter(1, 8)
+        # 1 request per 2.5 seconds = 24 req/min max
+        # This stays under FR24's 30/min hard limit with some margin
+        self._rate_limiter = AsyncLimiter(1, 2.5)
         self.credit_manager = CreditManager(self.config)
         self._session: Optional[aiohttp.ClientSession] = None
 
