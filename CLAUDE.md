@@ -301,6 +301,53 @@ docker compose logs -f backend
 docker compose exec backend alembic upgrade head
 ```
 
+## FlightRadar24 (FR24) API Integration
+
+**Account:** Essential subscription (666,000 credits/month)
+
+**Rate Limits (STRICT - do not exceed):**
+| Limit | Value | Our Setting | Buffer |
+|-------|-------|-------------|--------|
+| Requests/minute | 30 (hard limit) | 25 (soft limit) | 17% |
+| Min delay between requests | 2.0s | 2.5s | 25% |
+
+**Credit Costs:**
+| Endpoint | Credits | Use Case |
+|----------|---------|----------|
+| `/flight-summary/light` | 10 | Discover flights by registration |
+| `/flight-tracks` | 20 | Download GPS track for a flight |
+
+**Implementation Files:**
+- `src/airmedsim/data/fr24/rate_limiter.py` - Centralized rate limiting with Redis
+- `src/airmedsim/data/fr24/api_client.py` - HTTP client with retry logic
+- `src/airmedsim/data/fr24/sync_service.py` - Flight discovery and track download
+- `scripts/fr24_backfill.py` - Historical data backfill script
+
+**Key Principles:**
+1. NEVER hit the 30 req/min hard limit - stay at 25 or below
+2. Always use the rate limiter - never make direct API calls
+3. Monitor credit usage - 666,000/month is the hard cap
+4. The rate limiter uses Redis for cross-process coordination
+
+**Backfill Command:**
+```bash
+# Backfill specific aircraft with 2 months of data
+docker exec airmedsim-backend python /scripts/fr24_backfill.py \
+  --aircraft N441LF N246NE --months 2
+
+# Check credit usage
+docker exec airmedsim-backend python -c "
+from airmedsim.data.fr24.api_client import FR24APIClient
+import asyncio
+async def check():
+    client = FR24APIClient()
+    stats = await client.get_usage_statistics()
+    print(stats)
+    await client.close()
+asyncio.run(check())
+"
+```
+
 ## KPIs and Configuration
 
 **Time Metrics** (targets):

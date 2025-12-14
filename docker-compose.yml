@@ -71,6 +71,7 @@ services:
       - ./src:/src
       - ./data:/data
       - ./config:/config
+      - ./scripts:/scripts
     environment:
       - OSRM_URL=http://osrm-montana:5000
       - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
