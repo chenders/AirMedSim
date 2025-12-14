@@ -1,4 +1,22 @@
 services:
+  # Redis for FR24 rate limiting (shared with phx-helicopter-tracker)
+  redis:
+    image: redis:7-alpine
+    container_name: airmedsim-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - airmedsim
+
   # PostgreSQL database for hospital data and simulation results (with PostGIS)
   postgres:
     image: postgis/postgis:16-3.4-alpine
@@ -74,7 +92,15 @@ services:
       - NEW_RELIC_DISTRIBUTED_TRACING_ENABLED=true
       - NEW_RELIC_APPLICATION_LOGGING_ENABLED=true
       - NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED=true
+      # FlightRadar24 API Configuration
+      - FR24_API_KEY_SANDBOX=${FR24_API_KEY_SANDBOX:-}
+      - FR24_API_KEY_PRODUCTION=${FR24_API_KEY_PRODUCTION:-}
+      - FR24_API_ENVIRONMENT=${FR24_API_ENVIRONMENT:-production}
+      - FR24_MONTHLY_CREDIT_LIMIT=${FR24_MONTHLY_CREDIT_LIMIT:-666000}
+      - REDIS_URL=redis://redis:6379
     depends_on:
+      redis:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       osrm-montana:
@@ -150,3 +176,4 @@ networks:
 
 volumes:
   postgres_data:
+  redis_data:

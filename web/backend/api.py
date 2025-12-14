@@ -31,7 +31,13 @@ from airmedsim.analysis.cost_benefit import (
 )
 from middleware import RequestIDMiddleware, RequestLoggingMiddleware
 from airmedsim.utils.newrelic_instrumentation import add_custom_attribute
-from routers import health_router, configs_router, analytics_router, reports_router
+from routers import (
+    analytics_router,
+    configs_router,
+    fr24_router,
+    health_router,
+    reports_router,
+)
 
 # Configure structured logging before app initialization
 configure_logging_from_env()
@@ -79,6 +85,7 @@ app.include_router(health_router)
 app.include_router(configs_router)
 app.include_router(analytics_router)
 app.include_router(reports_router)
+app.include_router(fr24_router)
 
 
 @app.on_event("startup")

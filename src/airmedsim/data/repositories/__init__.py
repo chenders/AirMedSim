@@ -21,6 +21,7 @@ Example usage:
 
 from .ambulance_repository import AmbulanceRepository
 from .base import BaseRepository
+from .fr24_repository import FR24Repository
 from .hospital_repository import HospitalRepository
 from .routing_repository import RoutingRepository
 from .simulation_repository import SimulationRepository
@@ -35,4 +36,5 @@ __all__ = [
     "RoutingRepository",
     "AmbulanceRepository",
     "SpatialRepository",
+    "FR24Repository",
 ]
