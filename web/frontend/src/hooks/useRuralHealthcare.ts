@@ -177,6 +177,62 @@ export function useIHSFacilities(): UseDataResult<{
   return { data, isLoading, error, refetch: fetchData };
 }
 
+// Type for hospitals that are not IHS or Critical Access (rural)
+export interface OtherHospital {
+  cms_id: string;
+  name: string;
+  address: string | null;
+  city: string;
+  state: string;
+  zip_code: string | null;
+  county: string | null;
+  phone: string | null;
+  type: string;
+  ownership: string | null;
+  has_emergency: boolean;
+  rating: number | null;
+  total_beds: number;
+  trauma_level: string | null;
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * Hook for "other" hospitals (not IHS, not Critical Access/rural)
+ * Returns acute care, VA, psychiatric, children's hospitals, etc.
+ */
+export function useOtherHospitals(params?: {
+  state?: string;
+  has_emergency?: boolean;
+}): UseDataResult<{ total: number; hospitals: OtherHospital[] }> {
+  const [data, setData] = useState<{
+    total: number;
+    hospitals: OtherHospital[];
+  } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const result = await apiClient.getOtherHospitals(params);
+      setData(result);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error("Unknown error"));
+    } finally {
+      setIsLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params?.state, params?.has_emergency]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return { data, isLoading, error, refetch: fetchData };
+}
+
 /**
  * Hook for coverage gaps analysis
  */

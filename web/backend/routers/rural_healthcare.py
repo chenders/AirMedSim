@@ -173,6 +173,77 @@ async def get_ihs_facilities() -> JSONResponse:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/other-hospitals")
+async def get_other_hospitals(
+    state: Optional[str] = Query(None, description="Filter by state code"),
+    has_emergency: Optional[bool] = Query(
+        None, description="Filter by emergency services"
+    ),
+) -> JSONResponse:
+    """
+    Get hospitals that are NOT IHS and NOT Critical Access (rural).
+
+    Returns general/acute care hospitals, VA hospitals, psychiatric, children's, etc.
+    These are typically larger, urban hospitals.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        # Query for non-IHS, non-Critical Access hospitals
+        query = """
+            SELECT cms_id, name, address, city, state, zip_code, county, phone,
+                   type, ownership, has_emergency, rating, total_beds, trauma_level,
+                   latitude, longitude
+            FROM hospitals
+            WHERE type NOT ILIKE '%IHS%'
+              AND type NOT ILIKE '%Critical Access%'
+        """
+        params: dict[str, Any] = {}
+
+        if state:
+            query += " AND state = :state"
+            params["state"] = state.upper()
+
+        if has_emergency is not None:
+            query += " AND has_emergency = :has_emergency"
+            params["has_emergency"] = has_emergency
+
+        query += " ORDER BY state, name"
+
+        rows = await db.hospitals.execute_query(query, params)
+
+        hospitals = []
+        for row in rows:
+            hospitals.append(
+                {
+                    "cms_id": row[0],
+                    "name": row[1],
+                    "address": row[2],
+                    "city": row[3],
+                    "state": row[4],
+                    "zip_code": row[5],
+                    "county": row[6],
+                    "phone": row[7],
+                    "type": row[8],
+                    "ownership": row[9],
+                    "has_emergency": row[10],
+                    "rating": row[11],
+                    "total_beds": row[12],
+                    "trauma_level": row[13],
+                    "latitude": row[14],
+                    "longitude": row[15],
+                }
+            )
+
+        return JSONResponse(content={"total": len(hospitals), "hospitals": hospitals})
+
+    except Exception as e:
+        logger.error(f"Error getting other hospitals: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/coverage-gaps")
 async def get_coverage_gaps(
     state: Optional[str] = Query(None, description="State code to analyze (required)"),

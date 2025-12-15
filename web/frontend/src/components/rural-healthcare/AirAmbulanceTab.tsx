@@ -10,10 +10,12 @@ import {
   useAirAmbulanceActualCoverage,
   useIHSFacilities,
   useRuralHospitals,
+  useOtherHospitals,
   type AirAmbulanceBase,
   type AirAmbulanceAircraft,
   type IHSFacility,
   type RuralHospital,
+  type OtherHospital,
 } from "../../hooks/useRuralHealthcare";
 import {
   BarChart,
@@ -139,9 +141,9 @@ function StatCard({
   );
 }
 
-// Overlay facility type filter options (IHS and Rural hospitals shown on top of air ambulance data)
-type OverlayFacilityType = "ihs" | "rural";
-const ALL_OVERLAY_TYPES: OverlayFacilityType[] = ["ihs", "rural"];
+// Overlay facility type filter options (IHS, Rural, and Other hospitals shown on top of air ambulance data)
+type OverlayFacilityType = "ihs" | "rural" | "hospitals";
+const ALL_OVERLAY_TYPES: OverlayFacilityType[] = ["ihs", "rural", "hospitals"];
 
 // Coverage visualization mode
 type CoverageMode = "theoretical" | "actual";
@@ -158,6 +160,7 @@ export function AirAmbulanceTab() {
   );
   const [selectedIHSFacility, setSelectedIHSFacility] = useState<IHSFacility | null>(null);
   const [selectedRuralHospital, setSelectedRuralHospital] = useState<RuralHospital | null>(null);
+  const [selectedOtherHospital, setSelectedOtherHospital] = useState<OtherHospital | null>(null);
   const [mapBounds, setMapBounds] = useState<google.maps.LatLngBounds | null>(null);
   const [isZoomedIn, setIsZoomedIn] = useState(false);
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -187,6 +190,9 @@ export function AirAmbulanceTab() {
 
   // Fetch rural hospitals (Critical Access and small rural) when toggle is enabled
   const { data: ruralData } = useRuralHospitals({ has_emergency: true });
+
+  // Fetch other hospitals (acute care, VA, psychiatric, etc.) when toggle is enabled
+  const { data: otherHospitalsData } = useOtherHospitals({ has_emergency: true });
 
   // Fetch actual coverage data (polygons, locations, routes) when in actual mode
   const { data: actualCoverage, isLoading: loadingActualCoverage } = useAirAmbulanceActualCoverage(
@@ -229,6 +235,7 @@ export function AirAmbulanceTab() {
     setSelectedBase(null);
     setSelectedIHSFacility(null);
     setSelectedRuralHospital(null);
+    setSelectedOtherHospital(null);
     // Reset toggles to defaults
     setShowCoverageCircles(true);
     setCoverageMode("theoretical");
@@ -605,6 +612,21 @@ export function AirAmbulanceTab() {
           </span>
         </label>
 
+        {/* Other Hospitals checkbox */}
+        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={visibleFacilityTypes.has("hospitals")}
+            onChange={() => toggleFacilityType("hospitals")}
+            className="rounded border-gray-600 bg-gray-700 text-blue-500 focus:ring-blue-500"
+            data-testid="filter-hospitals"
+          />
+          <span className="flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-blue-400"></span>
+            Other Hospitals
+          </span>
+        </label>
+
         {/* Coverage Mode Toggle */}
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-400">Coverage:</span>
@@ -973,6 +995,65 @@ export function AirAmbulanceTab() {
                     <span className="font-medium">{selectedRuralHospital.total_beds}</span> beds
                   </p>
                   {selectedRuralHospital.has_emergency && (
+                    <span className="mt-1 inline-block px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs">
+                      Emergency Services
+                    </span>
+                  )}
+                </div>
+              </InfoWindow>
+            )}
+
+            {/* Other Hospital markers (blue) */}
+            {visibleFacilityTypes.has("hospitals") &&
+              otherHospitalsData?.hospitals.map((hospital) => (
+                <MarkerF
+                  key={`other-${hospital.cms_id}`}
+                  position={{ lat: hospital.latitude, lng: hospital.longitude }}
+                  onClick={() => {
+                    setSelectedOtherHospital(hospital);
+                    setSelectedRuralHospital(null);
+                    setSelectedIHSFacility(null);
+                    setSelectedBase(null);
+                  }}
+                  icon={{
+                    path: google.maps.SymbolPath.CIRCLE,
+                    fillColor: "#3b82f6", // blue
+                    fillOpacity: 1,
+                    strokeColor: "#ffffff",
+                    strokeWeight: 1,
+                    scale: 6,
+                  }}
+                />
+              ))}
+
+            {/* Other Hospital info window */}
+            {selectedOtherHospital && (
+              <InfoWindow
+                position={{
+                  lat: selectedOtherHospital.latitude,
+                  lng: selectedOtherHospital.longitude,
+                }}
+                onCloseClick={() => setSelectedOtherHospital(null)}
+              >
+                <div className="p-2 max-w-xs">
+                  <h4 className="font-semibold text-blue-700 mb-1">
+                    {selectedOtherHospital.name}
+                  </h4>
+                  <p className="text-xs text-gray-600 mb-1">
+                    {selectedOtherHospital.city}, {selectedOtherHospital.state}
+                  </p>
+                  <p className="text-xs text-blue-600 font-medium">
+                    {selectedOtherHospital.type}
+                  </p>
+                  <p className="text-xs text-gray-600 mt-1">
+                    <span className="font-medium">{selectedOtherHospital.total_beds}</span> beds
+                  </p>
+                  {selectedOtherHospital.trauma_level && (
+                    <p className="text-xs text-orange-600 mt-1">
+                      Trauma Level: {selectedOtherHospital.trauma_level}
+                    </p>
+                  )}
+                  {selectedOtherHospital.has_emergency && (
                     <span className="mt-1 inline-block px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs">
                       Emergency Services
                     </span>

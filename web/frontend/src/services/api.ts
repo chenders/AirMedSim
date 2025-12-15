@@ -615,6 +615,40 @@ export const apiClient = {
   },
 
   /**
+   * Get hospitals that are NOT IHS and NOT Critical Access (rural)
+   * Returns general/acute care hospitals, VA, psychiatric, children's, etc.
+   */
+  async getOtherHospitals(params?: {
+    state?: string;
+    has_emergency?: boolean;
+  }): Promise<{
+    total: number;
+    hospitals: Array<{
+      cms_id: string;
+      name: string;
+      address: string | null;
+      city: string;
+      state: string;
+      zip_code: string | null;
+      county: string | null;
+      phone: string | null;
+      type: string;
+      ownership: string | null;
+      has_emergency: boolean;
+      rating: number | null;
+      total_beds: number;
+      trauma_level: string | null;
+      latitude: number;
+      longitude: number;
+    }>;
+  }> {
+    const response = await api.get("/api/rural-healthcare/other-hospitals", {
+      params,
+    });
+    return response.data;
+  },
+
+  /**
    * Get coverage gaps - areas far from any hospital
    */
   async getCoverageGaps(params: {
