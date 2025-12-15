@@ -949,3 +949,432 @@ class FR24Repository(BaseRepository):
 
         rows = await self.execute_query(query, {})
         return {row[0]: row[1] for row in rows}
+
+    # ========== Analytics Methods for Visualization ==========
+
+    async def get_fleet_summary(self) -> dict[str, Any]:
+        """Get fleet summary statistics."""
+        total_aircraft = await self.execute_scalar(
+            "SELECT COUNT(*) FROM air_ambulance_fleet WHERE is_active = true"
+        )
+        with_fr24_data = await self.execute_scalar(
+            "SELECT COUNT(*) FROM air_ambulance_fleet WHERE fr24_verified = true"
+        )
+        total_flights = await self.execute_scalar(
+            "SELECT COUNT(*) FROM fr24_flight_logs"
+        )
+        total_discoveries = await self.execute_scalar(
+            "SELECT COUNT(*) FROM fr24_flight_discoveries"
+        )
+        total_positions = await self.execute_scalar(
+            "SELECT COUNT(*) FROM fr24_flight_positions"
+        )
+        pending_downloads = await self.execute_scalar(
+            "SELECT COUNT(*) FROM fr24_flight_discoveries WHERE track_downloaded = false"
+        )
+
+        total = int(total_aircraft) if total_aircraft else 0
+        with_data = int(with_fr24_data) if with_fr24_data else 0
+        coverage_pct = round((with_data / total * 100), 1) if total > 0 else 0
+
+        return {
+            "total_aircraft": total,
+            "with_fr24_data": with_data,
+            "coverage_pct": coverage_pct,
+            "total_flights": int(total_flights) if total_flights else 0,
+            "total_discoveries": int(total_discoveries) if total_discoveries else 0,
+            "total_positions": int(total_positions) if total_positions else 0,
+            "pending_downloads": int(pending_downloads) if pending_downloads else 0,
+        }
+
+    async def get_coverage_by_operator(self) -> list[dict[str, Any]]:
+        """Get FR24 coverage statistics grouped by operator."""
+        query = """
+            SELECT
+                COALESCE(f.operator, 'Unknown') as operator,
+                COUNT(DISTINCT f.n_number) as aircraft_count,
+                SUM(CASE WHEN f.fr24_verified = TRUE THEN 1 ELSE 0 END) as with_data,
+                ROUND(SUM(CASE WHEN f.fr24_verified = TRUE THEN 1 ELSE 0 END) * 100.0
+                    / COUNT(*), 1) as coverage_pct,
+                COALESCE(
+                    (SELECT COUNT(*) FROM fr24_flight_logs l
+                     WHERE l.n_number IN (
+                        SELECT n_number FROM air_ambulance_fleet
+                        WHERE operator = f.operator
+                     )), 0
+                ) as flights
+            FROM air_ambulance_fleet f
+            WHERE f.is_active = true
+            GROUP BY f.operator
+            ORDER BY COUNT(*) DESC
+        """
+        rows = await self.execute_query(query, {})
+        return [
+            {
+                "operator": row[0],
+                "aircraft_count": row[1],
+                "with_data": row[2],
+                "coverage_pct": float(row[3]) if row[3] else 0,
+                "flights": row[4],
+            }
+            for row in rows
+        ]
+
+    async def get_coverage_by_state(self) -> list[dict[str, Any]]:
+        """Get FR24 coverage statistics grouped by state."""
+        query = """
+            SELECT
+                COALESCE(f.state, 'Unknown') as state,
+                COUNT(DISTINCT f.n_number) as aircraft_count,
+                SUM(CASE WHEN f.fr24_verified = TRUE THEN 1 ELSE 0 END) as with_data,
+                ROUND(SUM(CASE WHEN f.fr24_verified = TRUE THEN 1 ELSE 0 END) * 100.0
+                    / COUNT(*), 1) as coverage_pct,
+                COALESCE(
+                    (SELECT COUNT(*) FROM fr24_flight_logs l
+                     WHERE l.n_number IN (
+                        SELECT n_number FROM air_ambulance_fleet
+                        WHERE state = f.state
+                     )), 0
+                ) as flights
+            FROM air_ambulance_fleet f
+            WHERE f.is_active = true AND f.state IS NOT NULL AND f.state != ''
+            GROUP BY f.state
+            ORDER BY COUNT(*) DESC
+        """
+        rows = await self.execute_query(query, {})
+        return [
+            {
+                "state": row[0],
+                "aircraft_count": row[1],
+                "with_data": row[2],
+                "coverage_pct": float(row[3]) if row[3] else 0,
+                "flights": row[4],
+            }
+            for row in rows
+        ]
+
+    async def get_duration_stats(self) -> dict[str, Any]:
+        """Get flight duration statistics."""
+        stats_query = """
+            SELECT
+                ROUND(AVG(flight_duration_minutes)::numeric, 1) as mean,
+                ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP
+                    (ORDER BY flight_duration_minutes)::numeric, 1) as median,
+                ROUND(STDDEV(flight_duration_minutes)::numeric, 1) as std_dev,
+                ROUND(PERCENTILE_CONT(0.1) WITHIN GROUP
+                    (ORDER BY flight_duration_minutes)::numeric, 1) as p10,
+                ROUND(PERCENTILE_CONT(0.25) WITHIN GROUP
+                    (ORDER BY flight_duration_minutes)::numeric, 1) as p25,
+                ROUND(PERCENTILE_CONT(0.75) WITHIN GROUP
+                    (ORDER BY flight_duration_minutes)::numeric, 1) as p75,
+                ROUND(PERCENTILE_CONT(0.9) WITHIN GROUP
+                    (ORDER BY flight_duration_minutes)::numeric, 1) as p90,
+                MIN(flight_duration_minutes) as min_val,
+                MAX(flight_duration_minutes) as max_val,
+                COUNT(*) as count
+            FROM fr24_flight_logs
+            WHERE flight_duration_minutes IS NOT NULL
+              AND flight_duration_minutes > 0
+              AND flight_duration_minutes < 300
+        """
+        rows = await self.execute_query(stats_query, {})
+        row = rows[0] if rows else None
+
+        dist_query = """
+            SELECT
+                CASE
+                    WHEN flight_duration_minutes < 10 THEN '0-10'
+                    WHEN flight_duration_minutes < 20 THEN '10-20'
+                    WHEN flight_duration_minutes < 30 THEN '20-30'
+                    WHEN flight_duration_minutes < 45 THEN '30-45'
+                    WHEN flight_duration_minutes < 60 THEN '45-60'
+                    WHEN flight_duration_minutes < 90 THEN '60-90'
+                    WHEN flight_duration_minutes < 120 THEN '90-120'
+                    ELSE '120+'
+                END as bucket,
+                COUNT(*) as count
+            FROM fr24_flight_logs
+            WHERE flight_duration_minutes IS NOT NULL AND flight_duration_minutes > 0
+            GROUP BY 1
+            ORDER BY MIN(flight_duration_minutes)
+        """
+        dist_rows = await self.execute_query(dist_query, {})
+
+        return {
+            "mean": float(row[0]) if row and row[0] else 0,
+            "median": float(row[1]) if row and row[1] else 0,
+            "std_dev": float(row[2]) if row and row[2] else 0,
+            "p10": float(row[3]) if row and row[3] else 0,
+            "p25": float(row[4]) if row and row[4] else 0,
+            "p75": float(row[5]) if row and row[5] else 0,
+            "p90": float(row[6]) if row and row[6] else 0,
+            "min": float(row[7]) if row and row[7] else 0,
+            "max": float(row[8]) if row and row[8] else 0,
+            "count": int(row[9]) if row and row[9] else 0,
+            "distribution": [{"bucket": r[0], "count": r[1]} for r in dist_rows],
+        }
+
+    async def get_speed_stats(self) -> dict[str, Any]:
+        """Get ground speed statistics from flight positions."""
+        stats_query = """
+            SELECT
+                ROUND(AVG(ground_speed_kts)::numeric, 1) as mean,
+                ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP
+                    (ORDER BY ground_speed_kts)::numeric, 1) as median,
+                ROUND(PERCENTILE_CONT(0.1) WITHIN GROUP
+                    (ORDER BY ground_speed_kts)::numeric, 1) as p10,
+                ROUND(PERCENTILE_CONT(0.9) WITHIN GROUP
+                    (ORDER BY ground_speed_kts)::numeric, 1) as p90,
+                MAX(ground_speed_kts) as max_val,
+                COUNT(*) as count
+            FROM fr24_flight_positions
+            WHERE ground_speed_kts IS NOT NULL
+              AND ground_speed_kts > 0
+              AND ground_speed_kts < 250
+        """
+        rows = await self.execute_query(stats_query, {})
+        row = rows[0] if rows else None
+
+        dist_query = """
+            SELECT
+                CASE
+                    WHEN ground_speed_kts < 50 THEN '<50'
+                    WHEN ground_speed_kts < 80 THEN '50-80'
+                    WHEN ground_speed_kts < 100 THEN '80-100'
+                    WHEN ground_speed_kts < 120 THEN '100-120'
+                    WHEN ground_speed_kts < 140 THEN '120-140'
+                    ELSE '140+'
+                END as bucket,
+                COUNT(*) as count
+            FROM fr24_flight_positions
+            WHERE ground_speed_kts IS NOT NULL AND ground_speed_kts > 0
+            GROUP BY 1
+            ORDER BY MIN(ground_speed_kts)
+        """
+        dist_rows = await self.execute_query(dist_query, {})
+
+        return {
+            "mean": float(row[0]) if row and row[0] else 0,
+            "median": float(row[1]) if row and row[1] else 0,
+            "p10": float(row[2]) if row and row[2] else 0,
+            "p90": float(row[3]) if row and row[3] else 0,
+            "max": float(row[4]) if row and row[4] else 0,
+            "count": int(row[5]) if row and row[5] else 0,
+            "distribution": [{"bucket": r[0], "count": r[1]} for r in dist_rows],
+        }
+
+    async def get_altitude_stats(self) -> dict[str, Any]:
+        """Get altitude statistics from flight positions."""
+        stats_query = """
+            SELECT
+                ROUND(AVG(altitude_ft)::numeric, 0) as mean,
+                ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP
+                    (ORDER BY altitude_ft)::numeric, 0) as median,
+                ROUND(PERCENTILE_CONT(0.1) WITHIN GROUP
+                    (ORDER BY altitude_ft)::numeric, 0) as p10,
+                ROUND(PERCENTILE_CONT(0.9) WITHIN GROUP
+                    (ORDER BY altitude_ft)::numeric, 0) as p90,
+                MAX(altitude_ft) as max_val,
+                COUNT(*) as count
+            FROM fr24_flight_positions
+            WHERE altitude_ft IS NOT NULL
+              AND altitude_ft > 0
+              AND altitude_ft < 20000
+        """
+        rows = await self.execute_query(stats_query, {})
+        row = rows[0] if rows else None
+
+        dist_query = """
+            SELECT
+                CASE
+                    WHEN altitude_ft < 500 THEN '<500'
+                    WHEN altitude_ft < 1000 THEN '500-1000'
+                    WHEN altitude_ft < 2000 THEN '1000-2000'
+                    WHEN altitude_ft < 3000 THEN '2000-3000'
+                    WHEN altitude_ft < 5000 THEN '3000-5000'
+                    ELSE '5000+'
+                END as bucket,
+                COUNT(*) as count
+            FROM fr24_flight_positions
+            WHERE altitude_ft IS NOT NULL AND altitude_ft > 0
+            GROUP BY 1
+            ORDER BY MIN(altitude_ft)
+        """
+        dist_rows = await self.execute_query(dist_query, {})
+
+        return {
+            "mean": int(row[0]) if row and row[0] else 0,
+            "median": int(row[1]) if row and row[1] else 0,
+            "p10": int(row[2]) if row and row[2] else 0,
+            "p90": int(row[3]) if row and row[3] else 0,
+            "max": int(row[4]) if row and row[4] else 0,
+            "count": int(row[5]) if row and row[5] else 0,
+            "distribution": [{"bucket": r[0], "count": r[1]} for r in dist_rows],
+        }
+
+    async def get_hourly_distribution(self) -> list[dict[str, Any]]:
+        """Get flight distribution by hour of day (UTC)."""
+        query = """
+            SELECT
+                EXTRACT(HOUR FROM departure_time) as hour,
+                COUNT(*) as flights
+            FROM fr24_flight_logs
+            WHERE departure_time IS NOT NULL
+            GROUP BY 1
+            ORDER BY 1
+        """
+        rows = await self.execute_query(query, {})
+        total = sum(r[1] for r in rows) if rows else 1
+        return [
+            {
+                "hour": int(row[0]),
+                "flights": row[1],
+                "percentage": round(row[1] / total * 100, 1),
+            }
+            for row in rows
+        ]
+
+    async def get_daily_distribution(self) -> list[dict[str, Any]]:
+        """Get flight distribution by day of week."""
+        query = """
+            SELECT
+                EXTRACT(DOW FROM departure_time) as day,
+                COUNT(*) as flights
+            FROM fr24_flight_logs
+            WHERE departure_time IS NOT NULL
+            GROUP BY 1
+            ORDER BY 1
+        """
+        rows = await self.execute_query(query, {})
+        total = sum(r[1] for r in rows) if rows else 1
+        day_names = [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+        ]
+        return [
+            {
+                "day": int(row[0]),
+                "day_name": day_names[int(row[0])],
+                "flights": row[1],
+                "percentage": round(row[1] / total * 100, 1),
+            }
+            for row in rows
+        ]
+
+    async def get_monthly_volume(self) -> list[dict[str, Any]]:
+        """Get flight volume by month."""
+        query = """
+            SELECT
+                TO_CHAR(departure_time, 'YYYY-MM') as month,
+                COUNT(*) as flights,
+                SUM(CASE WHEN id IN (
+                    SELECT DISTINCT flight_log_id FROM fr24_flight_positions
+                ) THEN 1 ELSE 0 END) as tracks
+            FROM fr24_flight_logs
+            WHERE departure_time IS NOT NULL
+            GROUP BY 1
+            ORDER BY 1
+        """
+        rows = await self.execute_query(query, {})
+        return [{"month": row[0], "flights": row[1], "tracks": row[2]} for row in rows]
+
+    async def get_top_active_aircraft(self, limit: int = 10) -> list[dict[str, Any]]:
+        """Get most active aircraft by flight count."""
+        query = """
+            SELECT
+                l.n_number,
+                COALESCE(f.operator, 'Unknown') as operator,
+                COUNT(DISTINCT l.id) as flights,
+                COALESCE(
+                    (SELECT COUNT(*) FROM fr24_flight_positions p
+                     WHERE p.flight_log_id IN (
+                        SELECT id FROM fr24_flight_logs WHERE n_number = l.n_number
+                     )), 0
+                ) as positions
+            FROM fr24_flight_logs l
+            LEFT JOIN air_ambulance_fleet f ON l.n_number = f.n_number
+            GROUP BY l.n_number, f.operator
+            ORDER BY COUNT(DISTINCT l.id) DESC
+            LIMIT :limit
+        """
+        rows = await self.execute_query(query, {"limit": limit})
+        return [
+            {
+                "n_number": row[0],
+                "operator": row[1],
+                "flights": row[2],
+                "positions": row[3],
+            }
+            for row in rows
+        ]
+
+    async def get_calibration_params(self) -> dict[str, Any]:
+        """Get simulation calibration parameters derived from real flight data."""
+        duration = await self.get_duration_stats()
+        speed = await self.get_speed_stats()
+        altitude = await self.get_altitude_stats()
+        hourly = await self.get_hourly_distribution()
+
+        peak_hours = [h["hour"] for h in hourly if h["percentage"] > 5]
+        fleet_summary = await self.get_fleet_summary()
+        total_flights = fleet_summary["total_flights"]
+        aircraft_with_data = fleet_summary["with_fr24_data"]
+
+        date_range = await self.execute_query(
+            """
+            SELECT
+                MIN(departure_time)::date as oldest,
+                MAX(departure_time)::date as newest,
+                (MAX(departure_time)::date - MIN(departure_time)::date) as days
+            FROM fr24_flight_logs
+            WHERE departure_time IS NOT NULL
+            """,
+            {},
+        )
+        days_covered = date_range[0][2] if date_range and date_range[0][2] else 1
+        avg_flights_per_day = (
+            round(total_flights / days_covered / aircraft_with_data, 2)
+            if aircraft_with_data > 0
+            else 0
+        )
+
+        return {
+            "flight_duration": {
+                "distribution": "lognormal",
+                "mean_minutes": duration["mean"],
+                "median_minutes": duration["median"],
+                "std_dev_minutes": duration["std_dev"],
+                "min_minutes": max(5, duration["p10"]),
+                "max_minutes": min(180, duration["p90"]),
+            },
+            "flight_speed": {
+                "cruise_speed_kts": speed["median"],
+                "min_speed_kts": speed["p10"],
+                "max_speed_kts": speed["p90"],
+                "takeoff_landing_speed_kts": 40,
+            },
+            "altitude": {
+                "cruise_altitude_ft": altitude["median"],
+                "min_altitude_ft": altitude["p10"],
+                "max_altitude_ft": altitude["p90"],
+                "climb_rate_fpm": 1000,
+                "descent_rate_fpm": 800,
+            },
+            "operations": {
+                "peak_hours_utc": sorted(peak_hours),
+                "off_peak_multiplier": 0.5,
+                "weekend_multiplier": 0.95,
+            },
+            "utilization": {
+                "avg_flights_per_day": avg_flights_per_day,
+                "max_flights_per_day": 8,
+                "sample_size": total_flights,
+                "aircraft_count": aircraft_with_data,
+                "date_range_days": days_covered,
+            },
+        }

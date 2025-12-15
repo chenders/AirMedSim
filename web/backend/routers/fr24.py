@@ -256,3 +256,154 @@ async def get_operators() -> JSONResponse:
     except Exception as e:
         logger.error(f"Error getting operators: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ========== Analytics Endpoints for Visualization ==========
+
+
+@router.get("/analytics/fleet-summary")
+async def get_fleet_summary() -> JSONResponse:
+    """
+    Get fleet summary statistics.
+
+    Returns total aircraft, FR24 coverage, flight counts.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        summary = await db.fr24.get_fleet_summary()
+        return JSONResponse(content=summary)
+    except Exception as e:
+        logger.error(f"Error getting fleet summary: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/analytics/coverage-by-operator")
+async def get_coverage_by_operator() -> JSONResponse:
+    """
+    Get FR24 coverage statistics grouped by operator.
+
+    Returns list with aircraft counts and coverage percentages.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        coverage = await db.fr24.get_coverage_by_operator()
+        return JSONResponse(content={"operators": coverage})
+    except Exception as e:
+        logger.error(f"Error getting coverage by operator: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/analytics/coverage-by-state")
+async def get_coverage_by_state() -> JSONResponse:
+    """
+    Get FR24 coverage statistics grouped by state.
+
+    Returns list with aircraft counts and coverage percentages.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        coverage = await db.fr24.get_coverage_by_state()
+        return JSONResponse(content={"states": coverage})
+    except Exception as e:
+        logger.error(f"Error getting coverage by state: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/analytics/flight-patterns")
+async def get_flight_patterns() -> JSONResponse:
+    """
+    Get flight pattern statistics for simulation calibration.
+
+    Returns duration, speed, altitude stats and time distributions.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        duration = await db.fr24.get_duration_stats()
+        speed = await db.fr24.get_speed_stats()
+        altitude = await db.fr24.get_altitude_stats()
+        hourly = await db.fr24.get_hourly_distribution()
+        daily = await db.fr24.get_daily_distribution()
+
+        return JSONResponse(
+            content={
+                "duration": duration,
+                "speed": speed,
+                "altitude": altitude,
+                "hourly_distribution": hourly,
+                "daily_distribution": daily,
+            }
+        )
+    except Exception as e:
+        logger.error(f"Error getting flight patterns: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/analytics/calibration-params")
+async def get_calibration_params() -> JSONResponse:
+    """
+    Get simulation calibration parameters derived from real flight data.
+
+    Returns YAML-ready configuration values.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        params = await db.fr24.get_calibration_params()
+        return JSONResponse(content=params)
+    except Exception as e:
+        logger.error(f"Error getting calibration params: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/analytics/monthly-volume")
+async def get_monthly_volume() -> JSONResponse:
+    """
+    Get flight volume by month.
+
+    Returns monthly flight and track counts.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        volume = await db.fr24.get_monthly_volume()
+        return JSONResponse(content={"months": volume})
+    except Exception as e:
+        logger.error(f"Error getting monthly volume: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/analytics/active-aircraft")
+async def get_active_aircraft(
+    limit: int = Query(10, ge=1, le=100, description="Number of aircraft to return"),
+) -> JSONResponse:
+    """
+    Get most active aircraft by flight count.
+
+    Returns top N aircraft with flight and position counts.
+    """
+    db = get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not initialized")
+
+    try:
+        aircraft = await db.fr24.get_top_active_aircraft(limit=limit)
+        return JSONResponse(content={"aircraft": aircraft})
+    except Exception as e:
+        logger.error(f"Error getting active aircraft: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

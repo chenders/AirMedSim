@@ -5,6 +5,7 @@ import { LoadScript } from "@react-google-maps/api";
 import "./index.css";
 import App from "./App.tsx";
 import { SimulationPage } from "./components/SimulationPage.tsx";
+import { FlightDataPage } from "./components/flight-data/FlightDataPage.tsx";
 
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -33,6 +34,8 @@ function AppWithMaps() {
           <Route path="/analytics" element={<App />} />
           <Route path="/analytics/:runId" element={<App />} />
           <Route path="/scenarios" element={<App />} />
+          <Route path="/flight-data" element={<FlightDataPage />} />
+          <Route path="/flight-data/:tab" element={<FlightDataPage />} />
           <Route path="/simulation/:id" element={<SimulationPage />} />
         </Routes>
       </BrowserRouter>

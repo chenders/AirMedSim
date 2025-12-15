@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-type TabView = "map" | "analytics" | "scenarios";
+type TabView = "map" | "analytics" | "scenarios" | "flight-data";
 
 interface MobileNavProps {
   activeTab: TabView;
@@ -47,6 +47,8 @@ export function MobileNav({ activeTab, onNavigate }: MobileNavProps) {
         return "Analytics";
       case "scenarios":
         return "What-If";
+      case "flight-data":
+        return "Flight Data";
     }
   };
 
@@ -54,6 +56,7 @@ export function MobileNav({ activeTab, onNavigate }: MobileNavProps) {
     { tab: "map", icon: "🗺️", label: "Map" },
     { tab: "analytics", icon: "📊", label: "Analytics" },
     { tab: "scenarios", icon: "🔬", label: "What-If Scenarios" },
+    { tab: "flight-data", icon: "✈️", label: "Flight Data" },
   ];
 
   return (

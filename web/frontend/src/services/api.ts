@@ -364,6 +364,184 @@ export const apiClient = {
     }
     return results;
   },
+
+  // ==========================================================================
+  // FR24 Analytics APIs
+  // ==========================================================================
+
+  /**
+   * Get fleet summary statistics
+   */
+  async getFR24FleetSummary(): Promise<{
+    total_aircraft: number;
+    with_fr24_data: number;
+    coverage_pct: number;
+    total_flights: number;
+    total_discoveries: number;
+    total_positions: number;
+    pending_downloads: number;
+  }> {
+    const response = await api.get("/api/fr24/analytics/fleet-summary");
+    return response.data;
+  },
+
+  /**
+   * Get coverage statistics by operator
+   */
+  async getFR24CoverageByOperator(): Promise<
+    Array<{
+      operator: string;
+      aircraft_count: number;
+      with_data: number;
+      coverage_pct: number;
+      flights: number;
+    }>
+  > {
+    const response = await api.get("/api/fr24/analytics/coverage-by-operator");
+    return response.data.operators;
+  },
+
+  /**
+   * Get coverage statistics by state
+   */
+  async getFR24CoverageByState(): Promise<
+    Array<{
+      state: string;
+      aircraft_count: number;
+      with_data: number;
+      coverage_pct: number;
+      flights: number;
+    }>
+  > {
+    const response = await api.get("/api/fr24/analytics/coverage-by-state");
+    return response.data.states;
+  },
+
+  /**
+   * Get flight pattern statistics
+   */
+  async getFR24FlightPatterns(): Promise<{
+    duration: {
+      mean: number;
+      median: number;
+      std_dev: number;
+      p10: number;
+      p25: number;
+      p75: number;
+      p90: number;
+      min: number;
+      max: number;
+      count: number;
+      distribution: Array<{ bucket: string; count: number }>;
+    };
+    speed: {
+      mean: number;
+      median: number;
+      p10: number;
+      p90: number;
+      max: number;
+      count: number;
+      distribution: Array<{ bucket: string; count: number }>;
+    };
+    altitude: {
+      mean: number;
+      median: number;
+      p10: number;
+      p90: number;
+      max: number;
+      count: number;
+      distribution: Array<{ bucket: string; count: number }>;
+    };
+    hourly_distribution: Array<{
+      hour: number;
+      flights: number;
+      percentage: number;
+    }>;
+    daily_distribution: Array<{
+      day: number;
+      day_name: string;
+      flights: number;
+      percentage: number;
+    }>;
+  }> {
+    const response = await api.get("/api/fr24/analytics/flight-patterns");
+    return response.data;
+  },
+
+  /**
+   * Get simulation calibration parameters
+   */
+  async getFR24CalibrationParams(): Promise<{
+    flight_duration: {
+      distribution: string;
+      mean_minutes: number;
+      median_minutes: number;
+      std_dev_minutes: number;
+      min_minutes: number;
+      max_minutes: number;
+    };
+    flight_speed: {
+      cruise_speed_kts: number;
+      min_speed_kts: number;
+      max_speed_kts: number;
+      takeoff_landing_speed_kts: number;
+    };
+    altitude: {
+      cruise_altitude_ft: number;
+      min_altitude_ft: number;
+      max_altitude_ft: number;
+      climb_rate_fpm: number;
+      descent_rate_fpm: number;
+    };
+    operations: {
+      peak_hours_utc: number[];
+      off_peak_multiplier: number;
+      weekend_multiplier: number;
+    };
+    utilization: {
+      avg_flights_per_day: number;
+      max_flights_per_day: number;
+      sample_size: number;
+      aircraft_count: number;
+      date_range_days: number;
+    };
+  }> {
+    const response = await api.get("/api/fr24/analytics/calibration-params");
+    return response.data;
+  },
+
+  /**
+   * Get monthly flight volume
+   */
+  async getFR24MonthlyVolume(): Promise<
+    Array<{
+      month: string;
+      flights: number;
+      tracks: number;
+    }>
+  > {
+    const response = await api.get("/api/fr24/analytics/monthly-volume");
+    return response.data.months;
+  },
+
+  /**
+   * Get most active aircraft
+   */
+  async getFR24ActiveAircraft(
+    limit: number = 10,
+  ): Promise<
+    Array<{
+      n_number: string;
+      operator: string;
+      flights: number;
+      positions: number;
+    }>
+  > {
+    const response = await api.get("/api/fr24/analytics/active-aircraft", {
+      params: { limit },
+    });
+    return response.data.aircraft;
+  },
 };
 
 /**
