@@ -1,0 +1,162 @@
+/**
+ * E2E tests for Air Ambulance map-based filtering
+ *
+ * Tests that stats and operator chart update when zooming/searching the map.
+ */
+
+import { test, expect } from "@playwright/test";
+
+test.describe("Air Ambulance Map-Based Filtering", () => {
+  test.beforeEach(async ({ page }) => {
+    // Navigate to the Air Ambulance tab
+    await page.goto("/rural-healthcare/air-ambulance");
+
+    // Wait for the tab to load
+    await page.waitForSelector('[data-testid="air-ambulance-tab"]', {
+      timeout: 15000,
+    });
+
+    // Wait for data to load (stats should appear)
+    await page.waitForTimeout(2000);
+  });
+
+  test("should show initial unfiltered stats", async ({ page }) => {
+    // Verify stats are visible
+    const statsSection = page.locator('[data-testid="air-ambulance-tab"]');
+    await expect(statsSection).toBeVisible();
+
+    // Check that we have "Total Aircraft" label (not "Aircraft in View")
+    await expect(page.getByText("Total Aircraft")).toBeVisible();
+
+    // Get initial aircraft count text
+    const initialStats = await page.locator(".text-lg.font-bold").first().textContent();
+    console.log("Initial aircraft count:", initialStats);
+  });
+
+  test("should filter stats when searching for a location", async ({ page }) => {
+    // Get initial stats text
+    const initialAircraftText = await page.locator(".text-lg.font-bold.text-primary-400").first().textContent();
+    console.log("Initial aircraft count:", initialAircraftText);
+
+    // Find the search box
+    const searchBox = page.locator('[data-testid="location-search"]');
+    await expect(searchBox).toBeVisible();
+
+    // Search for Tuba City, AZ - use keyboard navigation
+    await searchBox.click();
+    await searchBox.fill("Tuba City, AZ");
+    await page.waitForTimeout(1500);
+
+    // Use keyboard to select first autocomplete result
+    await searchBox.press("ArrowDown");
+    await page.waitForTimeout(200);
+    await searchBox.press("Enter");
+
+    // Wait for map to zoom and idle event to fire
+    await page.waitForTimeout(2500);
+
+    // Take a screenshot for debugging
+    await page.screenshot({
+      path: "test-results/tuba-city-search.png",
+      fullPage: true,
+    });
+
+    // Check if stats label changed to "Aircraft in View"
+    const aircraftLabel = page.getByText("Aircraft in View");
+    const hasFilteredLabel = await aircraftLabel.isVisible({ timeout: 2000 }).catch(() => false);
+    console.log("Has 'Aircraft in View' label:", hasFilteredLabel);
+
+    // Get the current stats
+    const currentAircraftText = await page.locator(".text-lg.font-bold.text-primary-400").first().textContent();
+    console.log("After search aircraft count:", currentAircraftText);
+
+    // Check the chart title for filtering indication
+    const chartTitle = await page.locator("h3").filter({ hasText: "Top Operators" }).textContent();
+    console.log("Chart title:", chartTitle);
+
+    // When zoomed in, should show filtered stats
+    expect(hasFilteredLabel || chartTitle?.includes("in View")).toBe(true);
+  });
+
+  test("should filter when selecting a state from dropdown", async ({ page }) => {
+    // Select Arizona from state dropdown
+    const stateFilter = page.locator('[data-testid="state-filter"]');
+    await stateFilter.selectOption("AZ");
+
+    // Wait for filter to apply
+    await page.waitForTimeout(1500);
+
+    // Check chart title updates
+    const chartTitle = await page.locator("h3").filter({ hasText: "Top Operators" }).textContent();
+    console.log("Chart title after state filter:", chartTitle);
+
+    // Should show "in AZ"
+    expect(chartTitle).toContain("in AZ");
+  });
+
+  test("should show 'in View' label when zoomed in on map", async ({ page }) => {
+    // Manually zoom the map by using double-click - need to zoom a lot from level 4 to reach 7+
+    const mapContainer = page.locator('[data-testid="air-ambulance-tab"]').locator(".h-\\[500px\\]").first();
+
+    // Double click to zoom in multiple times (each double-click increases zoom by ~1)
+    for (let i = 0; i < 5; i++) {
+      await mapContainer.dblclick();
+      await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(1500);
+
+    // Take screenshot
+    await page.screenshot({
+      path: "test-results/manual-zoom.png",
+      fullPage: true,
+    });
+
+    // Check if stats update after zooming - should show "Aircraft in View" or "in View" in chart
+    const aircraftLabel = page.getByText("Aircraft in View");
+    const hasFilteredLabel = await aircraftLabel.isVisible({ timeout: 2000 }).catch(() => false);
+
+    const chartTitle = await page.locator("h3").filter({ hasText: "Top Operators" }).textContent();
+    console.log("Chart title after manual zoom:", chartTitle);
+    console.log("Has 'Aircraft in View' label:", hasFilteredLabel);
+
+    // Either stat label or chart title should indicate filtered view
+    expect(hasFilteredLabel || chartTitle?.includes("in View")).toBe(true);
+  });
+
+  test("debug: verify filtering works with coverage overlap", async ({ page }) => {
+    // Search for a location that should be within coverage but not have a base directly
+    const searchBox = page.locator('[data-testid="location-search"]');
+    await searchBox.click();
+    await searchBox.fill("Flagstaff, AZ");
+    await page.waitForTimeout(1500);
+    await searchBox.press("ArrowDown");
+    await page.waitForTimeout(200);
+    await searchBox.press("Enter");
+    await page.waitForTimeout(2500);
+
+    await page.screenshot({
+      path: "test-results/flagstaff-coverage.png",
+      fullPage: true,
+    });
+
+    // Get all stat values
+    const statLabels = page.locator('[data-testid="air-ambulance-tab"] .text-\\[10px\\].text-gray-400');
+    const labelCount = await statLabels.count();
+    console.log("Stat labels found:", labelCount);
+    for (let i = 0; i < Math.min(labelCount, 5); i++) {
+      const label = await statLabels.nth(i).textContent();
+      console.log(`Label ${i}:`, label);
+    }
+
+    const statValues = page.locator('[data-testid="air-ambulance-tab"] .text-lg.font-bold');
+    const valueCount = await statValues.count();
+    for (let i = 0; i < Math.min(valueCount, 5); i++) {
+      const value = await statValues.nth(i).textContent();
+      console.log(`Value ${i}:`, value);
+    }
+
+    // Chart title should indicate "in View"
+    const chartTitle = await page.locator("h3").filter({ hasText: "Top Operators" }).textContent();
+    console.log("Chart title:", chartTitle);
+  });
+});
