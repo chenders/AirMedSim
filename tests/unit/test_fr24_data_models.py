@@ -206,7 +206,8 @@ class TestFlightPosition:
         )
 
         result = pos.to_dict()
-        assert result["timestamp"] == ts.isoformat()
+        # timestamp is kept as datetime for database insertion
+        assert result["timestamp"] == ts
         assert result["latitude"] == 33.4484
         assert result["longitude"] == -112.0740
         assert result["altitude_ft"] == 5500
@@ -285,7 +286,7 @@ class TestFlightLog:
         assert log.flight_duration_minutes == 45.0
 
     def test_to_geojson_linestring_empty(self) -> None:
-        """Test GeoJSON conversion with no positions."""
+        """Test GeoJSON conversion with no positions returns None."""
         log = FlightLog(
             fr24_id="34a1b2c3",
             n_number="N135AM",
@@ -293,8 +294,8 @@ class TestFlightLog:
         )
 
         geojson = log.to_geojson_linestring()
-        assert geojson["type"] == "LineString"
-        assert geojson["coordinates"] == []
+        # Returns None when no positions (need at least 2 for valid LineString)
+        assert geojson is None
 
     def test_to_geojson_linestring_with_positions(self) -> None:
         """Test GeoJSON conversion with positions."""

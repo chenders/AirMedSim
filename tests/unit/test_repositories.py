@@ -359,6 +359,7 @@ class TestRepositoryImports:
             "RoutingRepository",
             "AmbulanceRepository",
             "SpatialRepository",
+            "FR24Repository",
         }
 
         assert set(repositories.__all__) == expected

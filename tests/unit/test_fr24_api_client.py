@@ -1,7 +1,7 @@
 """Unit tests for FR24 API client."""
 
 import pytest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, patch
 import aiohttp
 
@@ -98,7 +98,6 @@ class TestFR24APIClient:
         """Test client close."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.close = AsyncMock()
             client.credit_manager.close = AsyncMock()
 
             # Create a session
@@ -109,7 +108,6 @@ class TestFR24APIClient:
             await client.close()
 
             assert client._session.closed
-            client.rate_limiter.close.assert_called_once()
             client.credit_manager.close.assert_called_once()
 
     @pytest.mark.asyncio
@@ -126,11 +124,16 @@ class TestFR24APIClient:
 
     @pytest.mark.asyncio
     async def test_get_flight_summary_rate_limited(self) -> None:
-        """Test rate limit handling for flight summary."""
+        """Test rate limit handling for flight summary (HTTP 429)."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.can_make_request = AsyncMock(
-                return_value=(False, "Rate limited")
+            client.credit_manager.can_make_request = AsyncMock(
+                return_value=(True, "OK")
+            )
+
+            # Mock _make_request to raise rate limit error
+            client._make_request = AsyncMock(
+                side_effect=FR24RateLimitError("Rate limit exceeded")
             )
 
             from_date = datetime(2024, 1, 1, tzinfo=timezone.utc)
@@ -144,7 +147,6 @@ class TestFR24APIClient:
         """Test credits exhausted handling for flight summary."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.can_make_request = AsyncMock(return_value=(True, "OK"))
             client.credit_manager.can_make_request = AsyncMock(
                 return_value=(False, "No credits")
             )
@@ -160,23 +162,22 @@ class TestFR24APIClient:
         """Test successful flight summary retrieval."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.can_make_request = AsyncMock(return_value=(True, "OK"))
-            client.rate_limiter.acquire = AsyncMock(return_value=(True, "OK"))
             client.credit_manager.can_make_request = AsyncMock(
                 return_value=(True, "OK")
             )
             client.credit_manager.record_usage = AsyncMock()
 
-            # Mock the API response
+            # Mock the API response with correct FR24 API field names
             mock_response = {
                 "data": [
                     {
-                        "id": "abc123",
+                        "fr24_id": "abc123",
+                        "reg": "N135AM",
                         "callsign": "EVAC1",
-                        "departure_time": "2024-01-15T10:00:00Z",
-                        "arrival_time": "2024-01-15T10:45:00Z",
-                        "origin": "KPHX",
-                        "destination": "KTUS",
+                        "datetime_takeoff": "2024-01-15T10:00:00Z",
+                        "datetime_landed": "2024-01-15T10:45:00Z",
+                        "orig_icao": "KPHX",
+                        "dest_icao": "KTUS",
                     }
                 ]
             }
@@ -199,11 +200,16 @@ class TestFR24APIClient:
 
     @pytest.mark.asyncio
     async def test_get_flight_track_rate_limited(self) -> None:
-        """Test rate limit handling for flight track."""
+        """Test rate limit handling for flight track (HTTP 429)."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.can_make_request = AsyncMock(
-                return_value=(False, "Rate limited")
+            client.credit_manager.can_make_request = AsyncMock(
+                return_value=(True, "OK")
+            )
+
+            # Mock _make_request to raise rate limit error
+            client._make_request = AsyncMock(
+                side_effect=FR24RateLimitError("Rate limit exceeded")
             )
 
             with pytest.raises(FR24RateLimitError):
@@ -214,7 +220,6 @@ class TestFR24APIClient:
         """Test credits exhausted handling for flight track."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.can_make_request = AsyncMock(return_value=(True, "OK"))
             client.credit_manager.can_make_request = AsyncMock(
                 return_value=(False, "No credits")
             )
@@ -227,52 +232,50 @@ class TestFR24APIClient:
         """Test successful flight track retrieval."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.can_make_request = AsyncMock(return_value=(True, "OK"))
-            client.rate_limiter.acquire = AsyncMock(return_value=(True, "OK"))
             client.credit_manager.can_make_request = AsyncMock(
                 return_value=(True, "OK")
             )
             client.credit_manager.record_usage = AsyncMock()
 
-            # Mock the API response with track data
-            base_time = datetime(2024, 1, 15, 10, 0, tzinfo=timezone.utc)
-            mock_response = {
-                "data": {
-                    "registration": "N135AM",
-                    "callsign": "EVAC1",
-                    "origin": "KPHX",
-                    "destination": "KTUS",
-                    "trail": [
+            # Mock the API response - FR24 returns a LIST with tracks array
+            # Track points use: timestamp (ISO), lat, lon (not lng), alt,
+            # gspeed (not spd), track (not hd), vspeed, callsign
+            mock_response = [
+                {
+                    "tracks": [
                         {
-                            "ts": int(base_time.timestamp()),
+                            "timestamp": "2024-01-15T10:00:00Z",
                             "lat": 33.4484,
-                            "lng": -112.0740,
+                            "lon": -112.0740,
                             "alt": 2000,
-                            "spd": 120,
-                            "hd": 90,
-                            "gnd": False,
+                            "gspeed": 120,
+                            "track": 90,
+                            "vspeed": 500,
+                            "callsign": "N135AM",
                         },
                         {
-                            "ts": int((base_time + timedelta(minutes=15)).timestamp()),
+                            "timestamp": "2024-01-15T10:15:00Z",
                             "lat": 33.2,
-                            "lng": -111.5,
+                            "lon": -111.5,
                             "alt": 5000,
-                            "spd": 135,
-                            "hd": 95,
-                            "gnd": False,
+                            "gspeed": 135,
+                            "track": 95,
+                            "vspeed": 0,
+                            "callsign": "N135AM",
                         },
                         {
-                            "ts": int((base_time + timedelta(minutes=45)).timestamp()),
+                            "timestamp": "2024-01-15T10:45:00Z",
                             "lat": 32.2217,
-                            "lng": -110.9265,
+                            "lon": -110.9265,
                             "alt": 2000,
-                            "spd": 100,
-                            "hd": 100,
-                            "gnd": True,
+                            "gspeed": 100,
+                            "track": 100,
+                            "vspeed": -500,
+                            "callsign": "N135AM",
                         },
                     ],
                 }
-            }
+            ]
 
             client._make_request = AsyncMock(return_value=mock_response)
 
@@ -281,7 +284,7 @@ class TestFR24APIClient:
             assert flight_log is not None
             assert flight_log.fr24_id == "abc123"
             assert flight_log.n_number == "N135AM"
-            assert flight_log.callsign == "EVAC1"
+            assert flight_log.callsign == "N135AM"
             assert len(flight_log.positions) == 3
             assert flight_log.max_altitude_ft == 5000
             assert flight_log.min_altitude_ft == 2000
@@ -295,8 +298,6 @@ class TestFR24APIClient:
         """Test flight track with no data."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
-            client.rate_limiter.can_make_request = AsyncMock(return_value=(True, "OK"))
-            client.rate_limiter.acquire = AsyncMock(return_value=(True, "OK"))
             client.credit_manager.can_make_request = AsyncMock(
                 return_value=(True, "OK")
             )
@@ -316,9 +317,6 @@ class TestFR24APIClient:
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
 
-            client.rate_limiter.get_usage_stats = AsyncMock(
-                return_value={"minute": {"used": 5}}
-            )
             client.credit_manager.get_detailed_stats = AsyncMock(
                 return_value={"monthly_used": 10000}
             )
@@ -327,7 +325,7 @@ class TestFR24APIClient:
 
             assert "rate_limits" in stats
             assert "credits" in stats
-            assert stats["rate_limits"]["minute"]["used"] == 5
+            assert stats["rate_limits"]["type"] == "aiolimiter"
             assert stats["credits"]["monthly_used"] == 10000
 
     def test_parse_flight_summary_valid(self) -> None:
@@ -336,14 +334,15 @@ class TestFR24APIClient:
             client = FR24APIClient()
 
             data = {
-                "id": "abc123",
+                "fr24_id": "abc123",
                 "callsign": "EVAC1",
-                "aircraft_type": "EC35",
+                "type": "EC35",
                 "hex": "A12345",
-                "departure_time": "2024-01-15T10:00:00Z",
-                "arrival_time": "2024-01-15T10:45:00Z",
-                "origin": "KPHX",
-                "destination": "KTUS",
+                "reg": "N135AM",
+                "datetime_takeoff": "2024-01-15T10:00:00Z",
+                "datetime_landed": "2024-01-15T10:45:00Z",
+                "orig_icao": "KPHX",
+                "dest_icao": "KTUS",
             }
 
             result = client._parse_flight_summary(data, "N135AM")
@@ -367,13 +366,13 @@ class TestFR24APIClient:
 
             assert result is None
 
-    def test_parse_flight_summary_flight_id_field(self) -> None:
-        """Test parsing flight summary with flight_id field."""
+    def test_parse_flight_summary_fr24_id_field(self) -> None:
+        """Test parsing flight summary with fr24_id field."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
 
             data = {
-                "flight_id": "xyz789",  # Alternative ID field
+                "fr24_id": "xyz789",
                 "callsign": "EVAC1",
             }
 
@@ -387,37 +386,33 @@ class TestFR24APIClient:
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
 
-            base_time = datetime(2024, 1, 15, 10, 0, tzinfo=timezone.utc)
-            data = {
-                "data": {
-                    "registration": "N135AM",
-                    "callsign": "EVAC1",
-                    "origin": "KPHX",
-                    "destination": "KTUS",
-                    "trail": [
+            # New API uses ISO timestamps and different field names
+            data = [
+                {
+                    "tracks": [
                         {
-                            "ts": int(base_time.timestamp()),
+                            "timestamp": "2024-01-15T10:00:00Z",
                             "lat": 33.4484,
-                            "lng": -112.0740,
+                            "lon": -112.0740,
                             "alt": 2000,
-                            "spd": 120,
-                            "hd": 90,
-                            "vs": 500,
-                            "gnd": False,
+                            "gspeed": 120,
+                            "track": 90,
+                            "vspeed": 500,
+                            "callsign": "N135AM",
                         },
                         {
-                            "ts": int((base_time + timedelta(minutes=30)).timestamp()),
+                            "timestamp": "2024-01-15T10:30:00Z",
                             "lat": 32.2217,
-                            "lng": -110.9265,
+                            "lon": -110.9265,
                             "alt": 3000,
-                            "spd": 100,
-                            "hd": 100,
-                            "vs": -500,
-                            "gnd": False,
+                            "gspeed": 100,
+                            "track": 100,
+                            "vspeed": -500,
+                            "callsign": "N135AM",
                         },
                     ],
                 }
-            }
+            ]
 
             result = client._parse_flight_track(data, "abc123")
 
@@ -429,17 +424,16 @@ class TestFR24APIClient:
             assert result.positions[0].vertical_speed_fpm == 500
             assert result.flight_duration_minutes == 30.0
 
-    def test_parse_flight_track_empty_trail(self) -> None:
-        """Test parsing flight track with empty trail."""
+    def test_parse_flight_track_empty_tracks(self) -> None:
+        """Test parsing flight track with empty tracks."""
         with patch.dict("os.environ", {}, clear=True):
             client = FR24APIClient()
 
-            data = {
-                "data": {
-                    "registration": "N135AM",
-                    "trail": [],
+            data = [
+                {
+                    "tracks": [],
                 }
-            }
+            ]
 
             result = client._parse_flight_track(data, "abc123")
 

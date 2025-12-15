@@ -14,11 +14,12 @@ class TestFR24RateLimiter:
         """Test initialization with default config."""
         with patch.dict("os.environ", {}, clear=True):
             limiter = FR24RateLimiter()
-            assert limiter.limits["per_minute"] == 30
-            assert limiter.limits["per_hour"] == 1000
+            # Conservative limits to stay well below FR24's hard limits
+            assert limiter.limits["per_minute"] == 15  # 50% below 30/min hard limit
+            assert limiter.limits["per_hour"] == 800
             assert limiter.limits["per_day"] == 10000
             assert limiter.limits["monthly_credits"] == 666000
-            assert limiter.min_delay == 3.0
+            assert limiter.min_delay == 4.5  # ~13 req/min, well under 15/min soft limit
 
     def test_init_custom_config(self) -> None:
         """Test initialization with custom config."""
@@ -292,12 +293,12 @@ class TestFR24RateLimiter:
             stats = await limiter.get_usage_stats()
 
             assert stats["minute"]["used"] == 10
-            assert stats["minute"]["limit"] == 30
-            assert stats["minute"]["remaining"] == 20
+            assert stats["minute"]["limit"] == 15  # Conservative limit
+            assert stats["minute"]["remaining"] == 5
             assert stats["hour"]["used"] == 100
             assert stats["day"]["used"] == 1000
             assert stats["month"]["used"] == 10000
-            assert stats["min_delay_seconds"] == 3.0
+            assert stats["min_delay_seconds"] == 4.5
 
 
 class TestRateLimitedDecorator:
