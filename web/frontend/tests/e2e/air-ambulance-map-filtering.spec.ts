@@ -138,9 +138,9 @@ test.describe("Air Ambulance Map-Based Filtering", () => {
     await coverageCheckbox.click();
     await expect(coverageCheckbox).not.toBeChecked();
 
-    // Toggle off Air Ambulance filter
-    const airAmbulanceFilter = page.locator('[data-testid="filter-air-ambulance"]');
-    await airAmbulanceFilter.click();
+    // Toggle off IHS filter
+    const ihsFilter = page.locator('[data-testid="filter-ihs"]');
+    await ihsFilter.click();
     await page.waitForTimeout(500);
 
     // Click reset button
@@ -155,6 +155,9 @@ test.describe("Air Ambulance Map-Based Filtering", () => {
     // Verify coverage circles checkbox is checked again
     await expect(coverageCheckbox).toBeChecked();
 
+    // Verify IHS filter is checked again
+    await expect(ihsFilter).toBeChecked();
+
     // Verify chart title no longer shows state filter
     chartTitle = await page.locator("h3").filter({ hasText: "Top Operators" }).textContent();
     expect(chartTitle).not.toContain("in AZ");
@@ -164,19 +167,16 @@ test.describe("Air Ambulance Map-Based Filtering", () => {
     await expect(page.getByText("Total Aircraft")).toBeVisible();
   });
 
-  test("should have all facility filter checkboxes checked by default", async ({ page }) => {
-    // All three filter checkboxes should be checked by default
-    const airAmbulanceFilter = page.locator('[data-testid="filter-air-ambulance"]');
+  test("should have overlay facility filter checkboxes checked by default", async ({ page }) => {
+    // IHS and Rural filter checkboxes should be checked by default (Air Ambulance is always shown on this tab)
     const ihsFilter = page.locator('[data-testid="filter-ihs"]');
     const ruralFilter = page.locator('[data-testid="filter-rural"]');
 
     // Check checkboxes are visible
-    await expect(airAmbulanceFilter).toBeVisible();
     await expect(ihsFilter).toBeVisible();
     await expect(ruralFilter).toBeVisible();
 
     // Check they are all checked by default
-    await expect(airAmbulanceFilter).toBeChecked();
     await expect(ihsFilter).toBeChecked();
     await expect(ruralFilter).toBeChecked();
   });

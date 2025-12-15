@@ -138,18 +138,18 @@ function StatCard({
   );
 }
 
-// Facility type filter options
-type FacilityType = "airAmbulance" | "ihs" | "rural";
-const ALL_FACILITY_TYPES: FacilityType[] = ["airAmbulance", "ihs", "rural"];
+// Overlay facility type filter options (IHS and Rural hospitals shown on top of air ambulance data)
+type OverlayFacilityType = "ihs" | "rural";
+const ALL_OVERLAY_TYPES: OverlayFacilityType[] = ["ihs", "rural"];
 
 export function AirAmbulanceTab() {
   const [selectedState, setSelectedState] = useState<string>("");
   const [selectedOperator, setSelectedOperator] = useState<string>("");
   const [selectedBase, setSelectedBase] = useState<AirAmbulanceBase | null>(null);
   const [showCoverageCircles, setShowCoverageCircles] = useState(true);
-  // Facility type filters - all shown by default
-  const [visibleFacilityTypes, setVisibleFacilityTypes] = useState<Set<FacilityType>>(
-    new Set(ALL_FACILITY_TYPES)
+  // Overlay facility type filters (IHS and Rural hospitals) - all shown by default
+  const [visibleFacilityTypes, setVisibleFacilityTypes] = useState<Set<OverlayFacilityType>>(
+    new Set(ALL_OVERLAY_TYPES)
   );
   const [selectedIHSFacility, setSelectedIHSFacility] = useState<IHSFacility | null>(null);
   const [selectedRuralHospital, setSelectedRuralHospital] = useState<RuralHospital | null>(null);
@@ -158,15 +158,12 @@ export function AirAmbulanceTab() {
   const mapRef = useRef<google.maps.Map | null>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
-  // Toggle a facility type filter
-  const toggleFacilityType = useCallback((type: FacilityType) => {
+  // Toggle an overlay facility type filter
+  const toggleFacilityType = useCallback((type: OverlayFacilityType) => {
     setVisibleFacilityTypes((prev) => {
       const next = new Set(prev);
       if (next.has(type)) {
-        // Don't allow deselecting all - keep at least one
-        if (next.size > 1) {
-          next.delete(type);
-        }
+        next.delete(type);
       } else {
         next.add(type);
       }
@@ -222,7 +219,7 @@ export function AirAmbulanceTab() {
     setSelectedRuralHospital(null);
     // Reset toggles to defaults
     setShowCoverageCircles(true);
-    setVisibleFacilityTypes(new Set(ALL_FACILITY_TYPES));
+    setVisibleFacilityTypes(new Set(ALL_OVERLAY_TYPES));
     // Reset zoom tracking
     setMapBounds(null);
     setIsZoomedIn(false);
@@ -567,20 +564,7 @@ export function AirAmbulanceTab() {
             ))}
           </select>
         </div>
-        {/* Facility Type Filter Checkboxes */}
-        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={visibleFacilityTypes.has("airAmbulance")}
-            onChange={() => toggleFacilityType("airAmbulance")}
-            className="rounded border-gray-600 bg-gray-700 text-cyan-500 focus:ring-cyan-500"
-            data-testid="filter-air-ambulance"
-          />
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-            Air Ambulance
-          </span>
-        </label>
+        {/* Healthcare Facility Overlay Checkboxes */}
         <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
           <input
             type="checkbox"
@@ -664,7 +648,6 @@ export function AirAmbulanceTab() {
           >
             {/* Coverage circles - using CircleF (functional component) for reliable rendering */}
             {showCoverageCircles &&
-              visibleFacilityTypes.has("airAmbulance") &&
               basesData?.bases.map((base, index) => {
                 const primaryOperator = base.operators[0] || "";
                 const color = getOperatorColor(primaryOperator, operatorColorIndex);
@@ -686,8 +669,7 @@ export function AirAmbulanceTab() {
               })}
 
             {/* Air Ambulance Base markers - using MarkerF (functional component) for reliable rendering */}
-            {visibleFacilityTypes.has("airAmbulance") &&
-              basesData?.bases.map((base, index) => {
+            {basesData?.bases.map((base, index) => {
                 const primaryOperator = base.operators[0] || "";
                 const color = getOperatorColor(primaryOperator, operatorColorIndex);
                 return (
