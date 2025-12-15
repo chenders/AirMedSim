@@ -164,42 +164,42 @@ test.describe("Air Ambulance Map-Based Filtering", () => {
     await expect(page.getByText("Total Aircraft")).toBeVisible();
   });
 
-  test("should have all facility filter buttons active by default", async ({ page }) => {
-    // All three filter buttons should be active (highlighted) by default
+  test("should have all facility filter checkboxes checked by default", async ({ page }) => {
+    // All three filter checkboxes should be checked by default
     const airAmbulanceFilter = page.locator('[data-testid="filter-air-ambulance"]');
     const ihsFilter = page.locator('[data-testid="filter-ihs"]');
     const ruralFilter = page.locator('[data-testid="filter-rural"]');
 
-    // Check buttons are visible
+    // Check checkboxes are visible
     await expect(airAmbulanceFilter).toBeVisible();
     await expect(ihsFilter).toBeVisible();
     await expect(ruralFilter).toBeVisible();
 
-    // Check they have the active class (bg-cyan-600, bg-purple-600, bg-red-600)
-    await expect(airAmbulanceFilter).toHaveClass(/bg-cyan-600/);
-    await expect(ihsFilter).toHaveClass(/bg-purple-600/);
-    await expect(ruralFilter).toHaveClass(/bg-red-600/);
+    // Check they are all checked by default
+    await expect(airAmbulanceFilter).toBeChecked();
+    await expect(ihsFilter).toBeChecked();
+    await expect(ruralFilter).toBeChecked();
   });
 
-  test("should toggle facility types when clicking filter buttons", async ({ page }) => {
+  test("should toggle facility types when clicking filter checkboxes", async ({ page }) => {
     const ihsFilter = page.locator('[data-testid="filter-ihs"]');
 
-    // IHS should be active by default
-    await expect(ihsFilter).toHaveClass(/bg-purple-600/);
+    // IHS should be checked by default
+    await expect(ihsFilter).toBeChecked();
 
-    // Click to deactivate
+    // Click to uncheck
     await ihsFilter.click();
     await page.waitForTimeout(300);
 
-    // Should now be inactive (no bg-purple-600 class)
-    await expect(ihsFilter).not.toHaveClass(/bg-purple-600/);
+    // Should now be unchecked
+    await expect(ihsFilter).not.toBeChecked();
 
-    // Click to reactivate
+    // Click to check again
     await ihsFilter.click();
     await page.waitForTimeout(300);
 
-    // Should be active again
-    await expect(ihsFilter).toHaveClass(/bg-purple-600/);
+    // Should be checked again
+    await expect(ihsFilter).toBeChecked();
   });
 
   test("debug: verify filtering works with coverage overlap", async ({ page }) => {

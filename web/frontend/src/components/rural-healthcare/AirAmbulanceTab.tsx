@@ -567,48 +567,46 @@ export function AirAmbulanceTab() {
             ))}
           </select>
         </div>
-        {/* Facility Type Filter Buttons */}
-        <div className="flex items-center gap-1 bg-gray-800 rounded-lg p-1 border border-gray-700">
-          <button
-            onClick={() => toggleFacilityType("airAmbulance")}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
-              visibleFacilityTypes.has("airAmbulance")
-                ? "bg-cyan-600 text-white"
-                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
-            }`}
+        {/* Facility Type Filter Checkboxes */}
+        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={visibleFacilityTypes.has("airAmbulance")}
+            onChange={() => toggleFacilityType("airAmbulance")}
+            className="rounded border-gray-600 bg-gray-700 text-cyan-500 focus:ring-cyan-500"
             data-testid="filter-air-ambulance"
-            title="Toggle Air Ambulance bases"
-          >
+          />
+          <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
             Air Ambulance
-          </button>
-          <button
-            onClick={() => toggleFacilityType("ihs")}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
-              visibleFacilityTypes.has("ihs")
-                ? "bg-purple-600 text-white"
-                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
-            }`}
+          </span>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={visibleFacilityTypes.has("ihs")}
+            onChange={() => toggleFacilityType("ihs")}
+            className="rounded border-gray-600 bg-gray-700 text-purple-500 focus:ring-purple-500"
             data-testid="filter-ihs"
-            title="Toggle IHS Facilities"
-          >
+          />
+          <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-purple-400"></span>
-            IHS
-          </button>
-          <button
-            onClick={() => toggleFacilityType("rural")}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
-              visibleFacilityTypes.has("rural")
-                ? "bg-red-600 text-white"
-                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
-            }`}
+            IHS Facilities
+          </span>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={visibleFacilityTypes.has("rural")}
+            onChange={() => toggleFacilityType("rural")}
+            className="rounded border-gray-600 bg-gray-700 text-red-500 focus:ring-red-500"
             data-testid="filter-rural"
-            title="Toggle Rural Hospitals"
-          >
+          />
+          <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-red-400"></span>
-            Rural
-          </button>
-        </div>
+            Rural Hospitals
+          </span>
+        </label>
 
         {/* Coverage Circles Toggle */}
         <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
