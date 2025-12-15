@@ -177,9 +177,12 @@ export function AirAmbulanceTab() {
     return index;
   }, [fleetSummary?.by_operator]);
 
-  // Store map reference when loaded
+  // Store map reference when loaded and set initial view
   const onMapLoad = useCallback((map: google.maps.Map) => {
     mapRef.current = map;
+    // Set initial center and zoom only once on load
+    map.setCenter(defaultCenter);
+    map.setZoom(defaultZoom);
   }, []);
 
   // Track map bounds when user pans/zooms (debounced to prevent excessive updates)
@@ -578,8 +581,6 @@ export function AirAmbulanceTab() {
           </div>
           <GoogleMap
             mapContainerStyle={mapContainerStyle}
-            center={defaultCenter}
-            zoom={defaultZoom}
             options={mapOptions}
             onLoad={onMapLoad}
             onIdle={onMapIdle}
