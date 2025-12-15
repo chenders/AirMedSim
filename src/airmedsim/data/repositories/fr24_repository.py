@@ -371,6 +371,10 @@ class FR24Repository(BaseRepository):
             new_priority = max(0, current_priority - 10)
             new_empty_count = empty_count + 1
 
+        # Determine fr24_verified status
+        # True if we found flights (now or previously), False if checked but no data
+        fr24_verified = total_flights > 0
+
         # Update the record
         update_query = text(
             """
@@ -381,6 +385,7 @@ class FR24Repository(BaseRepository):
                 sync_attempts = sync_attempts + 1,
                 empty_sync_count = :empty_count,
                 last_flight_date = COALESCE(:most_recent, last_flight_date),
+                fr24_verified = :fr24_verified,
                 updated_at = CURRENT_TIMESTAMP
             WHERE n_number = :n_number
             """
@@ -395,6 +400,7 @@ class FR24Repository(BaseRepository):
                     "total_flights": total_flights,
                     "empty_count": new_empty_count,
                     "most_recent": most_recent_flight,
+                    "fr24_verified": fr24_verified,
                 },
             )
 
@@ -759,20 +765,17 @@ class FR24Repository(BaseRepository):
         Returns:
             List of flight dictionaries
         """
-        query = (
-            """
+        query = """
             SELECT id, fr24_id, n_number, callsign, departure_time, arrival_time,
                    flight_duration_minutes, departure_airport, arrival_airport,
                    max_altitude_ft, total_distance_nm
             FROM fr24_flight_logs
             WHERE n_number = :n_number
-              AND departure_time > NOW() - INTERVAL '%s days'
+              AND departure_time > NOW() - make_interval(days => :days)
             ORDER BY departure_time DESC
         """
-            % days
-        )
 
-        rows = await self.execute_query(query, {"n_number": n_number})
+        rows = await self.execute_query(query, {"n_number": n_number, "days": days})
 
         return [
             {
