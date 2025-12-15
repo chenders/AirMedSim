@@ -185,6 +185,33 @@ export function AirAmbulanceTab() {
     map.setZoom(defaultZoom);
   }, []);
 
+  // Reset map and all filters to default state
+  const handleReset = useCallback(() => {
+    // Reset map view
+    if (mapRef.current) {
+      mapRef.current.setCenter(defaultCenter);
+      mapRef.current.setZoom(defaultZoom);
+    }
+    // Reset all filters and selections
+    setSelectedState("");
+    setSelectedOperator("");
+    setSelectedBase(null);
+    setSelectedIHSFacility(null);
+    setSelectedRuralHospital(null);
+    // Reset toggles to defaults
+    setShowCoverageCircles(true);
+    setShowIHSFacilities(false);
+    setShowRuralHospitals(false);
+    // Reset zoom tracking
+    setMapBounds(null);
+    setIsZoomedIn(false);
+    // Clear search input
+    const searchInput = document.querySelector('[data-testid="location-search"]') as HTMLInputElement;
+    if (searchInput) {
+      searchInput.value = "";
+    }
+  }, []);
+
   // Track map bounds when user pans/zooms (debounced to prevent excessive updates)
   const boundsUpdateTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onMapIdle = useCallback(() => {
@@ -555,6 +582,19 @@ export function AirAmbulanceTab() {
             Rural Hospitals
           </span>
         </label>
+
+        {/* Reset Button */}
+        <button
+          onClick={handleReset}
+          className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg border border-gray-600 text-sm transition-colors flex items-center gap-1.5"
+          data-testid="reset-map-button"
+          title="Reset map to US view and clear all filters"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset
+        </button>
       </div>
 
       {/* Map and Stats */}

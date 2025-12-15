@@ -123,6 +123,42 @@ test.describe("Air Ambulance Map-Based Filtering", () => {
     expect(hasFilteredLabel || chartTitle?.includes("in View")).toBe(true);
   });
 
+  test("should reset map and filters when clicking reset button", async ({ page }) => {
+    // First, apply some filters
+    const stateFilter = page.locator('[data-testid="state-filter"]');
+    await stateFilter.selectOption("AZ");
+    await page.waitForTimeout(1000);
+
+    // Verify filter is applied
+    let chartTitle = await page.locator("h3").filter({ hasText: "Top Operators" }).textContent();
+    expect(chartTitle).toContain("in AZ");
+
+    // Uncheck coverage circles
+    const coverageCheckbox = page.locator('[data-testid="coverage-circles-checkbox"]');
+    await coverageCheckbox.click();
+    await expect(coverageCheckbox).not.toBeChecked();
+
+    // Click reset button
+    const resetButton = page.locator('[data-testid="reset-map-button"]');
+    await expect(resetButton).toBeVisible();
+    await resetButton.click();
+    await page.waitForTimeout(1000);
+
+    // Verify state filter is cleared
+    await expect(stateFilter).toHaveValue("");
+
+    // Verify coverage circles checkbox is checked again
+    await expect(coverageCheckbox).toBeChecked();
+
+    // Verify chart title no longer shows state filter
+    chartTitle = await page.locator("h3").filter({ hasText: "Top Operators" }).textContent();
+    expect(chartTitle).not.toContain("in AZ");
+    expect(chartTitle).not.toContain("in View");
+
+    // Verify stats show "Total Aircraft" (not filtered)
+    await expect(page.getByText("Total Aircraft")).toBeVisible();
+  });
+
   test("debug: verify filtering works with coverage overlap", async ({ page }) => {
     // Search for a location that should be within coverage but not have a base directly
     const searchBox = page.locator('[data-testid="location-search"]');
