@@ -3,10 +3,11 @@
  */
 
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import { GoogleMap, MarkerF, CircleF, InfoWindow, Autocomplete } from "@react-google-maps/api";
+import { GoogleMap, MarkerF, CircleF, InfoWindow, Autocomplete, PolygonF, PolylineF } from "@react-google-maps/api";
 import {
   useAirAmbulanceBases,
   useAirAmbulanceFleetSummary,
+  useAirAmbulanceActualCoverage,
   useIHSFacilities,
   useRuralHospitals,
   type AirAmbulanceBase,
@@ -142,11 +143,15 @@ function StatCard({
 type OverlayFacilityType = "ihs" | "rural";
 const ALL_OVERLAY_TYPES: OverlayFacilityType[] = ["ihs", "rural"];
 
+// Coverage visualization mode
+type CoverageMode = "theoretical" | "actual";
+
 export function AirAmbulanceTab() {
   const [selectedState, setSelectedState] = useState<string>("");
   const [selectedOperator, setSelectedOperator] = useState<string>("");
   const [selectedBase, setSelectedBase] = useState<AirAmbulanceBase | null>(null);
   const [showCoverageCircles, setShowCoverageCircles] = useState(true);
+  const [coverageMode, setCoverageMode] = useState<CoverageMode>("theoretical");
   // Overlay facility type filters (IHS and Rural hospitals) - all shown by default
   const [visibleFacilityTypes, setVisibleFacilityTypes] = useState<Set<OverlayFacilityType>>(
     new Set(ALL_OVERLAY_TYPES)
@@ -183,7 +188,14 @@ export function AirAmbulanceTab() {
   // Fetch rural hospitals (Critical Access and small rural) when toggle is enabled
   const { data: ruralData } = useRuralHospitals({ has_emergency: true });
 
-  const isLoading = loadingBases || loadingSummary;
+  // Fetch actual coverage data (polygons, locations, routes) when in actual mode
+  const { data: actualCoverage, isLoading: loadingActualCoverage } = useAirAmbulanceActualCoverage(
+    coverageMode === "actual"
+      ? { operator: selectedOperator || undefined, state: selectedState || undefined }
+      : undefined
+  );
+
+  const isLoading = loadingBases || loadingSummary || (coverageMode === "actual" && loadingActualCoverage);
 
   // Build a consistent color index for operators based on fleet size (largest first)
   const operatorColorIndex = useMemo(() => {
@@ -219,6 +231,7 @@ export function AirAmbulanceTab() {
     setSelectedRuralHospital(null);
     // Reset toggles to defaults
     setShowCoverageCircles(true);
+    setCoverageMode("theoretical");
     setVisibleFacilityTypes(new Set(ALL_OVERLAY_TYPES));
     // Reset zoom tracking
     setMapBounds(null);
@@ -592,17 +605,50 @@ export function AirAmbulanceTab() {
           </span>
         </label>
 
-        {/* Coverage Circles Toggle */}
-        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showCoverageCircles}
-            onChange={(e) => setShowCoverageCircles(e.target.checked)}
-            className="rounded border-gray-600 bg-gray-700 text-primary-500 focus:ring-primary-500"
-            data-testid="coverage-circles-checkbox"
-          />
-          Coverage Circles
-        </label>
+        {/* Coverage Mode Toggle */}
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-400">Coverage:</span>
+          <div className="flex rounded-lg overflow-hidden border border-gray-600">
+            <button
+              onClick={() => setCoverageMode("theoretical")}
+              className={`px-3 py-1 text-xs font-medium transition-colors ${
+                coverageMode === "theoretical"
+                  ? "bg-primary-600 text-white"
+                  : "bg-gray-700 text-gray-400 hover:text-white"
+              }`}
+              data-testid="coverage-mode-theoretical"
+              title="Show theoretical range based on aircraft specifications"
+            >
+              Theoretical
+            </button>
+            <button
+              onClick={() => setCoverageMode("actual")}
+              className={`px-3 py-1 text-xs font-medium transition-colors ${
+                coverageMode === "actual"
+                  ? "bg-green-600 text-white"
+                  : "bg-gray-700 text-gray-400 hover:text-white"
+              }`}
+              data-testid="coverage-mode-actual"
+              title="Show actual coverage based on FR24 flight data"
+            >
+              Actual
+            </button>
+          </div>
+        </div>
+
+        {/* Coverage Circles Toggle (only in theoretical mode) */}
+        {coverageMode === "theoretical" && (
+          <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showCoverageCircles}
+              onChange={(e) => setShowCoverageCircles(e.target.checked)}
+              className="rounded border-gray-600 bg-gray-700 text-primary-500 focus:ring-primary-500"
+              data-testid="coverage-circles-checkbox"
+            />
+            Coverage Circles
+          </label>
+        )}
 
         {/* Reset Button */}
         <button
@@ -646,8 +692,8 @@ export function AirAmbulanceTab() {
             onLoad={onMapLoad}
             onIdle={onMapIdle}
           >
-            {/* Coverage circles - using CircleF (functional component) for reliable rendering */}
-            {showCoverageCircles &&
+            {/* THEORETICAL MODE: Coverage circles based on aircraft range specs */}
+            {coverageMode === "theoretical" && showCoverageCircles &&
               basesData?.bases.map((base, index) => {
                 const primaryOperator = base.operators[0] || "";
                 const color = getOperatorColor(primaryOperator, operatorColorIndex);
@@ -667,6 +713,81 @@ export function AirAmbulanceTab() {
                   />
                 );
               })}
+
+            {/* ACTUAL MODE: Coverage polygons based on real flight data */}
+            {coverageMode === "actual" &&
+              actualCoverage?.coverage_polygons.map((coverage, index) => {
+                const color = getOperatorColor(coverage.operator, operatorColorIndex);
+                // Convert GeoJSON polygon coordinates to Google Maps path
+                const coordinates = coverage.polygon?.coordinates?.[0];
+                if (!coordinates) return null;
+                const path = coordinates.map((coord: number[]) => ({
+                  lat: coord[1],
+                  lng: coord[0],
+                }));
+                return (
+                  <PolygonF
+                    key={`polygon-${coverage.operator}-${index}`}
+                    paths={path}
+                    options={{
+                      fillColor: color,
+                      fillOpacity: 0.15,
+                      strokeColor: color,
+                      strokeOpacity: 0.6,
+                      strokeWeight: 2,
+                      clickable: false,
+                    }}
+                  />
+                );
+              })}
+
+            {/* ACTUAL MODE: Flight routes (only when filtering by operator) */}
+            {coverageMode === "actual" && selectedOperator &&
+              actualCoverage?.flight_routes.slice(0, 100).map((flight, index) => {
+                const color = getOperatorColor(selectedOperator, operatorColorIndex);
+                // Convert GeoJSON LineString coordinates to Google Maps path
+                const coordinates = flight.route?.coordinates;
+                if (!coordinates) return null;
+                const path = coordinates.map((coord: number[]) => ({
+                  lat: coord[1],
+                  lng: coord[0],
+                }));
+                return (
+                  <PolylineF
+                    key={`route-${flight.flight_id}-${index}`}
+                    path={path}
+                    options={{
+                      strokeColor: color,
+                      strokeOpacity: 0.4,
+                      strokeWeight: 1.5,
+                      clickable: false,
+                    }}
+                  />
+                );
+              })}
+
+            {/* ACTUAL MODE: Origin/Destination points */}
+            {coverageMode === "actual" &&
+              Object.entries(actualCoverage?.locations_by_operator || {}).flatMap(
+                ([operator, locations]) => {
+                  const color = getOperatorColor(operator, operatorColorIndex);
+                  return locations.slice(0, 50).map((loc, index) => (
+                    <MarkerF
+                      key={`loc-${operator}-${index}`}
+                      position={{ lat: loc.latitude, lng: loc.longitude }}
+                      icon={{
+                        path: google.maps.SymbolPath.CIRCLE,
+                        fillColor: loc.location_type === "both" ? "#22c55e" : color,
+                        fillOpacity: Math.min(0.4 + (loc.flight_count / 20), 0.9),
+                        strokeColor: "#ffffff",
+                        strokeWeight: 1,
+                        scale: Math.min(4 + Math.log2(loc.flight_count + 1) * 2, 10),
+                      }}
+                      title={`${operator}: ${loc.flight_count} flights (${loc.location_type})`}
+                    />
+                  ));
+                }
+              )}
 
             {/* Air Ambulance Base markers - using MarkerF (functional component) for reliable rendering */}
             {basesData?.bases.map((base, index) => {
