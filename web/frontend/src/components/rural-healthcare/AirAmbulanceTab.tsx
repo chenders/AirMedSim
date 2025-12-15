@@ -138,19 +138,41 @@ function StatCard({
   );
 }
 
+// Facility type filter options
+type FacilityType = "airAmbulance" | "ihs" | "rural";
+const ALL_FACILITY_TYPES: FacilityType[] = ["airAmbulance", "ihs", "rural"];
+
 export function AirAmbulanceTab() {
   const [selectedState, setSelectedState] = useState<string>("");
   const [selectedOperator, setSelectedOperator] = useState<string>("");
   const [selectedBase, setSelectedBase] = useState<AirAmbulanceBase | null>(null);
   const [showCoverageCircles, setShowCoverageCircles] = useState(true);
-  const [showIHSFacilities, setShowIHSFacilities] = useState(false);
-  const [showRuralHospitals, setShowRuralHospitals] = useState(false);
+  // Facility type filters - all shown by default
+  const [visibleFacilityTypes, setVisibleFacilityTypes] = useState<Set<FacilityType>>(
+    new Set(ALL_FACILITY_TYPES)
+  );
   const [selectedIHSFacility, setSelectedIHSFacility] = useState<IHSFacility | null>(null);
   const [selectedRuralHospital, setSelectedRuralHospital] = useState<RuralHospital | null>(null);
   const [mapBounds, setMapBounds] = useState<google.maps.LatLngBounds | null>(null);
   const [isZoomedIn, setIsZoomedIn] = useState(false);
   const mapRef = useRef<google.maps.Map | null>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+
+  // Toggle a facility type filter
+  const toggleFacilityType = useCallback((type: FacilityType) => {
+    setVisibleFacilityTypes((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) {
+        // Don't allow deselecting all - keep at least one
+        if (next.size > 1) {
+          next.delete(type);
+        }
+      } else {
+        next.add(type);
+      }
+      return next;
+    });
+  }, []);
 
   const { data: basesData, isLoading: loadingBases, error: basesError } = useAirAmbulanceBases({
     state: selectedState || undefined,
@@ -200,8 +222,7 @@ export function AirAmbulanceTab() {
     setSelectedRuralHospital(null);
     // Reset toggles to defaults
     setShowCoverageCircles(true);
-    setShowIHSFacilities(false);
-    setShowRuralHospitals(false);
+    setVisibleFacilityTypes(new Set(ALL_FACILITY_TYPES));
     // Reset zoom tracking
     setMapBounds(null);
     setIsZoomedIn(false);
@@ -546,6 +567,50 @@ export function AirAmbulanceTab() {
             ))}
           </select>
         </div>
+        {/* Facility Type Filter Buttons */}
+        <div className="flex items-center gap-1 bg-gray-800 rounded-lg p-1 border border-gray-700">
+          <button
+            onClick={() => toggleFacilityType("airAmbulance")}
+            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              visibleFacilityTypes.has("airAmbulance")
+                ? "bg-cyan-600 text-white"
+                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
+            }`}
+            data-testid="filter-air-ambulance"
+            title="Toggle Air Ambulance bases"
+          >
+            <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
+            Air Ambulance
+          </button>
+          <button
+            onClick={() => toggleFacilityType("ihs")}
+            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              visibleFacilityTypes.has("ihs")
+                ? "bg-purple-600 text-white"
+                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
+            }`}
+            data-testid="filter-ihs"
+            title="Toggle IHS Facilities"
+          >
+            <span className="w-2 h-2 rounded-full bg-purple-400"></span>
+            IHS
+          </button>
+          <button
+            onClick={() => toggleFacilityType("rural")}
+            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              visibleFacilityTypes.has("rural")
+                ? "bg-red-600 text-white"
+                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
+            }`}
+            data-testid="filter-rural"
+            title="Toggle Rural Hospitals"
+          >
+            <span className="w-2 h-2 rounded-full bg-red-400"></span>
+            Rural
+          </button>
+        </div>
+
+        {/* Coverage Circles Toggle */}
         <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
           <input
             type="checkbox"
@@ -554,33 +619,7 @@ export function AirAmbulanceTab() {
             className="rounded border-gray-600 bg-gray-700 text-primary-500 focus:ring-primary-500"
             data-testid="coverage-circles-checkbox"
           />
-          Show Coverage Circles
-        </label>
-        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showIHSFacilities}
-            onChange={(e) => setShowIHSFacilities(e.target.checked)}
-            className="rounded border-gray-600 bg-gray-700 text-purple-500 focus:ring-purple-500"
-            data-testid="ihs-facilities-checkbox"
-          />
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-purple-500"></span>
-            IHS Facilities
-          </span>
-        </label>
-        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showRuralHospitals}
-            onChange={(e) => setShowRuralHospitals(e.target.checked)}
-            className="rounded border-gray-600 bg-gray-700 text-red-500 focus:ring-red-500"
-            data-testid="rural-hospitals-checkbox"
-          />
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-red-500"></span>
-            Rural Hospitals
-          </span>
+          Coverage Circles
         </label>
 
         {/* Reset Button */}
@@ -627,6 +666,7 @@ export function AirAmbulanceTab() {
           >
             {/* Coverage circles - using CircleF (functional component) for reliable rendering */}
             {showCoverageCircles &&
+              visibleFacilityTypes.has("airAmbulance") &&
               basesData?.bases.map((base, index) => {
                 const primaryOperator = base.operators[0] || "";
                 const color = getOperatorColor(primaryOperator, operatorColorIndex);
@@ -647,27 +687,28 @@ export function AirAmbulanceTab() {
                 );
               })}
 
-            {/* Base markers - using MarkerF (functional component) for reliable rendering */}
-            {basesData?.bases.map((base, index) => {
-              const primaryOperator = base.operators[0] || "";
-              const color = getOperatorColor(primaryOperator, operatorColorIndex);
-              return (
-                <MarkerF
-                  key={`base-${index}`}
-                  position={{ lat: base.latitude, lng: base.longitude }}
-                  onClick={() => setSelectedBase(base)}
-                  icon={{
-                    path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
-                    fillColor: color,
-                    fillOpacity: 1,
-                    strokeColor: "#ffffff",
-                    strokeWeight: 1,
-                    scale: 1.5,
-                    anchor: new google.maps.Point(12, 22),
-                  }}
-                />
-              );
-            })}
+            {/* Air Ambulance Base markers - using MarkerF (functional component) for reliable rendering */}
+            {visibleFacilityTypes.has("airAmbulance") &&
+              basesData?.bases.map((base, index) => {
+                const primaryOperator = base.operators[0] || "";
+                const color = getOperatorColor(primaryOperator, operatorColorIndex);
+                return (
+                  <MarkerF
+                    key={`base-${index}`}
+                    position={{ lat: base.latitude, lng: base.longitude }}
+                    onClick={() => setSelectedBase(base)}
+                    icon={{
+                      path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
+                      fillColor: color,
+                      fillOpacity: 1,
+                      strokeColor: "#ffffff",
+                      strokeWeight: 1,
+                      scale: 1.5,
+                      anchor: new google.maps.Point(12, 22),
+                    }}
+                  />
+                );
+              })}
 
 
             {/* Info window for selected base */}
@@ -706,7 +747,7 @@ export function AirAmbulanceTab() {
             )}
 
             {/* IHS Hospital markers (purple) */}
-            {showIHSFacilities &&
+            {visibleFacilityTypes.has("ihs") &&
               ihsData?.hospitals.map((facility) => (
                 <MarkerF
                   key={`ihs-hosp-${facility.cms_id}`}
@@ -728,7 +769,7 @@ export function AirAmbulanceTab() {
               ))}
 
             {/* IHS Health Center markers (purple, smaller) */}
-            {showIHSFacilities &&
+            {visibleFacilityTypes.has("ihs") &&
               ihsData?.health_centers.map((facility) => (
                 <MarkerF
                   key={`ihs-hc-${facility.cms_id}`}
@@ -783,7 +824,7 @@ export function AirAmbulanceTab() {
             )}
 
             {/* Rural Hospital markers (red/orange) */}
-            {showRuralHospitals &&
+            {visibleFacilityTypes.has("rural") &&
               ruralData?.hospitals
                 .filter((h) => !h.type.toLowerCase().includes("ihs")) // Exclude IHS to avoid duplicates
                 .map((hospital) => (
