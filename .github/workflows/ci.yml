@@ -438,7 +438,7 @@ jobs:
 
     - name: Upload backend logs
       if: failure()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: backend-logs-shard-${{ matrix.shardIndex }}
         path: web/backend/backend.log
@@ -448,14 +448,14 @@ jobs:
     # Only upload frontend build from shard 1 to avoid duplication
     - name: Upload frontend build
       if: matrix.shardIndex == 1
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: frontend-build
         path: web/frontend/dist/
         retention-days: 1
 
     - name: Upload Playwright Report (Shard ${{ matrix.shardIndex }})
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       if: failure()
       with:
         name: playwright-report-shard-${{ matrix.shardIndex }}
@@ -581,7 +581,7 @@ jobs:
         python -c "import json; data=json.load(open('results/ci_test.json')); assert 'summary' in data"
 
     - name: Upload simulation results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: simulation-results
         path: results/ci_test.json
