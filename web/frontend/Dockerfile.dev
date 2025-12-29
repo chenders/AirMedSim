@@ -2,7 +2,7 @@
 # Development Dockerfile for frontend
 # Optimized for layer caching and fast rebuilds
 
-FROM node:20-slim
+FROM node:25-slim
 
 WORKDIR /app
 

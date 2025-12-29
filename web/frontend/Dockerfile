@@ -3,7 +3,7 @@
 # Optimized for layer caching and build performance
 
 # Stage 1: Builder
-FROM node:20-slim as builder
+FROM node:25-slim as builder
 
 WORKDIR /app
 
