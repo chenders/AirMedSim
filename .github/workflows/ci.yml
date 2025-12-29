@@ -26,7 +26,7 @@ jobs:
       frontend-deps: ${{ steps.filter.outputs.frontend-deps }}
       workflows: ${{ steps.filter.outputs.workflows }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dorny/paths-filter@v3
         id: filter
         with:
@@ -71,7 +71,7 @@ jobs:
     if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -108,7 +108,7 @@ jobs:
       fail-fast: false
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
@@ -190,7 +190,7 @@ jobs:
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -248,7 +248,7 @@ jobs:
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -325,7 +325,7 @@ jobs:
           - 5432:5432
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
@@ -471,7 +471,7 @@ jobs:
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true'
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -534,7 +534,7 @@ jobs:
       !cancelled()
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -597,7 +597,7 @@ jobs:
     - name: Configure git line endings
       run: git config --global core.autocrlf false
 
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -657,7 +657,7 @@ jobs:
       run: git config --global core.autocrlf false
       working-directory: .
 
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
