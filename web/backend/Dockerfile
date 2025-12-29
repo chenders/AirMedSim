@@ -3,7 +3,7 @@
 # Optimized for layer caching and build performance
 
 # Stage 1: Builder
-FROM python:3.11-slim as builder
+FROM python:3.14-slim as builder
 
 WORKDIR /app
 
@@ -26,7 +26,7 @@ COPY pyproject.toml poetry.lock ./
 RUN poetry export -f requirements.txt --output requirements.txt --without-hashes --only main
 
 # Stage 2: Production
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
