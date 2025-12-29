@@ -34,7 +34,7 @@ pydantic = "^2.12"
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.2"
-pytest-cov = "^4.1.0"
+pytest-cov = "^7.0.0"
 pytest-xdist = "^3.6.1"
 hypothesis = "^6.148"
 black = "^25.11"
