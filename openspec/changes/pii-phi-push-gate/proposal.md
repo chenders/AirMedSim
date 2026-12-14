@@ -15,8 +15,11 @@ personal or health identifiers from being committed and pushed.
 - Suppression: inline `pii-scan: allow`, or a reasoned glob in `.pii-scan-allow`.
 
 ## Non-goals
-Not a DLP product. Free-text names without a label are not detected; synthetic
-simulator IDs (`patient-123`) are intentionally ignored.
+Not a DLP product. Known undetected forms: compact phone numbers without
+separators (`+14064422480`), compact SSNs without dashes, names or dates of
+birth without a label, identifiers inside binary files. Synthetic simulator IDs
+(`patient-123`) are intentionally ignored. Adding patterns is follow-up work,
+not part of this change.
 
 ## Approval
 Owner request 2026-12-14: "add a PII/PHI-filter and rejecting pre-push and CI
