@@ -234,6 +234,23 @@ class TestAllowlist(GitRepo):
         self.assertEqual(r.returncode, 2)
         self.assertIn("matches everything", r.stderr)
 
+    def test_history_uses_allowlist_of_pushed_tip(self):
+        base = self.git("rev-parse", "HEAD")
+        (self.dir / "pub").mkdir()
+        self.commit("leak", {"pub/h.csv": f"{SSN}\n"})
+        tip = self.git("rev-parse", "HEAD")
+        # An uncommitted exemption in the working tree must not suppress it.
+        (self.dir / ".pii-scan-allow").write_text("pub/*.csv  # local only\n")
+        r = self.scan("--range", f"{base}..{tip}")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        # An exemption committed with the pushed code is honoured even if the
+        # working tree (another branch) has none.
+        self.commit("allow", {".pii-scan-allow": "pub/*.csv  # public directory\n"})
+        tip2 = self.git("rev-parse", "HEAD")
+        (self.dir / ".pii-scan-allow").unlink()
+        r = self.scan("--range", f"{base}..{tip2}")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_reasoned_entry_suppresses(self):
         (self.dir / ".pii-scan-allow").write_text("pub/*.csv  # public directory\n")
         (self.dir / "pub").mkdir()
@@ -241,6 +258,11 @@ class TestAllowlist(GitRepo):
         self.assertEqual(self.scan("--all").returncode, 0)
 
 
+# On Windows runners `bash` is usually the WSL launcher (no distro), not the
+# Git-for-Windows bash that actually runs hooks; the scanner tests still run.
+@unittest.skipIf(
+    os.name == "nt", "hook runs under Git-for-Windows bash, not modelled here"
+)
 @unittest.skipUnless(shutil.which("bash"), "needs bash")
 class TestHook(GitRepo):
     """hooks/pre-push must exclude only commits already on the DESTINATION remote."""

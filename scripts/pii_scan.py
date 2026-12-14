@@ -166,13 +166,25 @@ class AllowlistError(ValueError):
     pass
 
 
-def load_allow_globs(root: Path) -> list[str]:
-    """Parse ``.pii-scan-allow``: each entry is ``<glob>  # <reason>``."""
-    p = root / ALLOW_FILE
-    if not p.exists():
-        return []
+def load_allow_globs(root: Path, rev: str | None = None) -> list[str]:
+    """Parse ``.pii-scan-allow``: each entry is ``<glob>  # <reason>``.
+
+    With ``rev``, the allowlist is read from that commit (absent = empty), so a
+    history scan honours the exemptions committed with the pushed code, not
+    whatever happens to be in the working tree.
+    """
+    if rev is None:
+        p = root / ALLOW_FILE
+        if not p.exists():
+            return []
+        text = p.read_text(encoding="utf-8")
+    else:
+        try:
+            text = git_bytes(root, "show", f"{rev}:{ALLOW_FILE}").decode("utf-8")
+        except subprocess.CalledProcessError:
+            return []  # no allowlist committed at that revision
     globs = []
-    for n, raw in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+    for n, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
@@ -358,12 +370,15 @@ def main() -> int:
         root = Path(
             git_bytes(Path.cwd(), "rev-parse", "--show-toplevel").decode().strip()
         )
-        globs = load_allow_globs(root)
         if a.range:
-            findings, commits = scan_history(root, a.range.split(), globs)
+            revs = a.range.split()
+            tip = revs[0].split("..")[-1] or "HEAD"
+            globs = load_allow_globs(root, tip)
+            findings, commits = scan_history(root, revs, globs)
             if not report(findings):
                 print(f"pii-scan: clean ({commits} commit(s) checked)")
             return 1 if findings else 0
+        globs = load_allow_globs(root)
         if a.all:
             files = [
                 f.decode("utf-8", "surrogateescape")
