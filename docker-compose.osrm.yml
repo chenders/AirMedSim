@@ -8,8 +8,11 @@ services:
       - ./data/osrm:/data
     command: osrm-routed --algorithm mld /data/montana-latest.osrm
     restart: unless-stopped
+    # OSRM's image ships no HTTP client (no wget/curl), and there is no /health
+    # route (it 400s as a malformed route request). Probe the port with bash's
+    # /dev/tcp, the only check available in this image.
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5000/health"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -26,8 +29,9 @@ services:
       - ./data/osrm:/data
     command: osrm-routed --algorithm mld /data/arizona-latest.osrm
     restart: unless-stopped
+    # See osrm-montana above for why this is a TCP probe.
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5000/health"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000"]
       interval: 10s
       timeout: 5s
       retries: 3

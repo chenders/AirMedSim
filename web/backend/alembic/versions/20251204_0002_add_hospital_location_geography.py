@@ -12,8 +12,6 @@ via triggers. The original lat/lon columns are retained for backward compatibili
 from typing import Sequence, Union
 
 from alembic import op  # type: ignore[attr-defined]
-import sqlalchemy as sa
-from geoalchemy2 import Geography
 
 
 # revision identifiers, used by Alembic.
@@ -28,12 +26,11 @@ def upgrade() -> None:
     # GEOGRAPHY type uses WGS84 (SRID 4326) for accurate distance calculations
     # Note: spatial_index=False prevents geoalchemy2 from auto-creating an index
     # We create our own GIST index below with an explicit name
-    op.add_column(
-        "hospitals",
-        sa.Column(
-            "location",
-            Geography(geometry_type="POINT", srid=4326, spatial_index=False),
-        ),
+    # Idempotent: sql/init.sql (docker-entrypoint-initdb.d) already creates this
+    # column and index on fresh Docker volumes, which are then stamped at the
+    # baseline and upgraded through this migration.
+    op.execute(
+        "ALTER TABLE hospitals ADD COLUMN IF NOT EXISTS location geography(POINT, 4326)"
     )
 
     # Populate location column from existing lat/lon values
@@ -49,7 +46,7 @@ def upgrade() -> None:
     # Create GIST index for efficient spatial queries
     op.execute(
         """
-        CREATE INDEX idx_hospitals_location_gist
+        CREATE INDEX IF NOT EXISTS idx_hospitals_location_gist
         ON hospitals USING GIST (location)
         """
     )
@@ -72,6 +69,7 @@ def upgrade() -> None:
     )
 
     # Create trigger on INSERT and UPDATE
+    op.execute("DROP TRIGGER IF EXISTS hospital_location_sync ON hospitals")
     op.execute(
         """
         CREATE TRIGGER hospital_location_sync

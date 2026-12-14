@@ -29,10 +29,13 @@ services:
       - "9001:5000"
     volumes:
       - ./data/osrm:/data
-    command: osrm-routed --algorithm ch /data/montana-latest.osrm
+    command: osrm-routed --algorithm mld /data/montana-latest.osrm
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5000/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721"]
+      # OSRM's image ships no HTTP client (no wget/curl), and there is no
+      # /health route (it 400s as a malformed route request). Probe the port
+      # with bash's /dev/tcp, the only check available in this image.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000"]
       interval: 10s
       timeout: 5s
       retries: 3
