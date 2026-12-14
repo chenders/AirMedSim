@@ -1,0 +1,6 @@
+# Paths exempt from scripts/pii_scan.py. Each entry needs a reason.
+# Public CMS Hospital General Information: facility switchboard numbers, not personal data.
+data/raw/cms_hospitals_*.csv
+# Lockfiles: integrity hashes only.
+*.lock
+*package-lock.json

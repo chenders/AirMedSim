@@ -8,6 +8,32 @@ set -e
 echo "Running pre-push checks..."
 echo ""
 
+# PII/PHI gate runs first and needs only python3 (stdlib), so it cannot be
+# skipped by a missing toolchain. It scans the lines added by every commit
+# being pushed (not the working tree), because data removed in a later commit
+# would still be published in history.
+echo "🔍 Scanning pushed commits for PII/PHI..."
+ZERO=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+PII_FAIL=0
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+    [ "$local_sha" = "$ZERO" ] && continue  # branch deletion
+    if [ "$remote_sha" = "$ZERO" ]; then
+        range="$local_sha --not --remotes"   # new branch: commits not on any remote
+    else
+        range="$remote_sha..$local_sha"
+    fi
+    # shellcheck disable=SC2086  # range is intentionally word-split
+    python3 scripts/pii_scan.py --range "$range" || PII_FAIL=1
+done
+if [ "$PII_FAIL" -ne 0 ]; then
+    echo ""
+    echo "❌ Push rejected: possible PII/PHI in commits being pushed."
+    echo "   Rewrite those commits to remove the data (removing it in a new"
+    echo "   commit is not enough - history would still contain it)."
+    exit 1
+fi
+echo "✅ No PII/PHI found"
+
 # Check if poetry is available
 if ! command -v poetry &> /dev/null; then
     echo "❌ Poetry not found. Please install Poetry to run pre-push checks."
