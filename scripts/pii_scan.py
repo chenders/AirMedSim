@@ -49,7 +49,9 @@ SAFE_EMAIL_LOCALS = {"noreply", "no-reply", "donotreply", "admin", "support", "i
 SSN = re.compile(r"(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])")
 # Not adjacent to word chars or a decimal point: floats like 497.2045333405606
 # have long fractional digit runs that can pass Luhn by chance.
-CARD = re.compile(r"(?<![0-9A-Za-z.])(?:\d[ -]?){12,18}\d(?![0-9A-Za-z]|\.\d)")
+# The whole run of digit groups is matched; card_in() then tries every
+# contiguous group window, so dates or expiries on either side cannot hide a card.
+CARD = re.compile(r"(?<![0-9A-Za-z.])\d+(?:[ -]\d+)*(?![0-9A-Za-z]|\.\d)")
 # Bounded and anchored to a token start so a long run without "@" stays linear.
 EMAIL = re.compile(
     r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}"
@@ -101,18 +103,22 @@ def _is_card(digits: str) -> bool:
 
 
 def card_in(run: str) -> str:
-    """Return a card number inside a digit run, or "".
+    """Return a card number inside a run of digit groups, or "".
 
-    The run may carry adjacent digits (``4111 1111 1111 1111 12`` before an  (pii-scan: allow, test number)
-    expiry ``/30``), so contiguous separator-delimited groups are tried too.
-    An unseparated run is only tested whole, to keep false positives rare.
+    Every contiguous window of separator-delimited groups totalling 13-19
+    digits is tried (linear: windows stop growing past 19 digits), so adjacent
+    numbers such as an expiry before or after the card do not hide it. An
+    unseparated run is only tested whole, to keep false positives rare.
     """
     groups = re.split(r"[ -]", run)
     for i in range(len(groups)):
-        for j in range(len(groups), i, -1):
-            digits = "".join(groups[i:j])
-            if _is_card(digits):
-                return " ".join(groups[i:j])
+        total = 0
+        for j in range(i, len(groups)):
+            total += len(groups[j])
+            if total > 19:
+                break
+            if total >= 13 and _is_card("".join(groups[i : j + 1])):
+                return " ".join(groups[i : j + 1])
     return ""
 
 
@@ -311,7 +317,8 @@ def scan_history(root: Path, revs: list[str], globs: list[str]) -> tuple[int, in
                             findings += 1
                             print(f"{commit} {bpath}:{n}: {kind}: {mask(val, kind)}")
         elif raw.startswith("+++ "):
-            target = unquote_git_path(raw[4:])
+            # git appends a tab to paths that contain spaces
+            target = unquote_git_path(raw[4:].rstrip("\t"))
             path = target[2:] if target.startswith("b/") else ""
             if path and any(fnmatch.fnmatch(path, g) for g in globs):
                 path = ""
@@ -334,6 +341,11 @@ def report(findings: int) -> int:
 
 
 def main() -> int:
+    # Paths and values are UTF-8 regardless of the console code page (Windows).
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

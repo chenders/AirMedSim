@@ -38,6 +38,16 @@ class TestDetects(unittest.TestCase):
     def test_card_followed_by_expiry(self):
         self.assertIn("payment-card", kinds("card 4111 1111 1111 1111 12/30"))
 
+    def test_card_preceded_by_date(self):
+        self.assertIn("payment-card", kinds("exp 12/2030 4111 1111 1111 1111"))
+
+    def test_many_number_groups_are_fast(self):
+        import time
+
+        start = time.monotonic()
+        pii.scan_line(" ".join(["1234"] * 50_000))
+        self.assertLess(time.monotonic() - start, 2.0)
+
     def test_mastercard_2_series(self):
         self.assertIn("payment-card", kinds("card 2223003122003222"))
 
@@ -132,7 +142,7 @@ class GitRepo(unittest.TestCase):
 
     def scan(self, *args):
         return subprocess.run(
-            [sys.executable, "scripts/pii_scan.py", *args],
+            [sys.executable, "-X", "utf8", "scripts/pii_scan.py", *args],
             cwd=self.dir,
             capture_output=True,
             text=True,
@@ -195,7 +205,7 @@ class TestHistory(GitRepo):
 
     def test_non_ascii_filenames(self):
         base = self.git("rev-parse", "HEAD")
-        names = ["données.csv"]
+        names = ["données.csv", "patient données.csv", "patient records.txt"]
         self.commit("leak", dict.fromkeys(names, f"ssn {SSN}\n"))
         r = self.scan("--range", f"{base}..HEAD")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -240,10 +250,12 @@ class TestHook(GitRepo):
         hooks.mkdir(exist_ok=True)
         shutil.copy(HOOK, hooks / "pre-push")
         # Only the PII section: the rest of the hook needs the Poetry toolchain.
-        text = (hooks / "pre-push").read_text()
+        text = (hooks / "pre-push").read_text(encoding="utf-8")
         start = text.index("PII_SCANNER=")
         end = text.index('echo "✅ No PII/PHI found"')
-        (hooks / "pii-only.sh").write_text(text[start:end])
+        (hooks / "pii-only.sh").write_text(
+            text[start:end], encoding="utf-8", newline="\n"
+        )
         zero = "0" * 40
         return subprocess.run(
             ["bash", str(hooks / "pii-only.sh"), remote, url],
@@ -253,7 +265,12 @@ class TestHook(GitRepo):
             text=True,
             encoding="utf-8",
             errors="replace",
-            env={**os.environ, "LC_ALL": "C"},
+            env={
+                **os.environ,
+                "LC_ALL": "C",
+                "PYTHONUTF8": "1",
+                "PYTHONIOENCODING": "utf-8",
+            },
         )
 
     def test_commit_on_other_remote_is_still_scanned(self):
