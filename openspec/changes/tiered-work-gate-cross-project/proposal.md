@@ -84,7 +84,7 @@ portable.
 
 - [x] Global AGENTS contains tiered gate, not universal-literal-only rule
 - [x] AirMedSim AGENTS matches
-- [x] Portable pack documented (`openspec/PORTABLE_WORK_GATE.md`)
+- [x] Portable pack documented (`openspec/PORTABLE_WORK_GATE.md`) — later moved to [pi-infra](https://github.com/chenders/pi-infra/blob/main/docs/portable-work-gate.md)
 - [x] Ordered priority queue added (`openspec/NOW.md`)
 - [x] Owner can run a T1 fix without a full change folder when criteria match
 - [x] T2–T3 still require OpenSpec + approval + apply ask

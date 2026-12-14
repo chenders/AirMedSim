@@ -14,7 +14,7 @@ Tracks capability work for AirMedSim under the tiered OpenSpec work gate.
 - [`completed/`](completed/) — shipped/closed history (including git backfill)
 - [`changes/archive/`](changes/archive/) — tooling compatibility; prefer `completed/`
 - [`specs/`](specs/) — living capability specs after archive/merge
-- [`PORTABLE_WORK_GATE.md`](PORTABLE_WORK_GATE.md) — copy-paste gate for other repos
+- Portable gate pack for other repos: moved to [`pi-infra/docs/portable-work-gate.md`](https://github.com/chenders/pi-infra/blob/main/docs/portable-work-gate.md)
 
 ## Gate
 
