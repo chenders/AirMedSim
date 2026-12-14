@@ -43,9 +43,19 @@ inspected branch lineage) and `docs/PROJECT_PLAN.md` phase markers.
 | [fr24-air-ambulance-tracking](fr24-air-ambulance-tracking/proposal.md) | `fr24-tracking` | fb04e9c |
 | [newrelic-observability](newrelic-observability/proposal.md) | `apm-observability` | 91eb69a, 09d1c82 |
 
+## Gated changes completed under OpenSpec (2026-12-14)
+
+Unlike the retrospective epochs above, these were proposed, approved and
+reviewed before merge.
+
+| Change | Capability focus | PRs / merge commits |
+| --- | --- | --- |
+| [pii-phi-push-gate](pii-phi-push-gate/proposal.md) | `pii-phi-push-gate` | #69 `0fe9453` |
+| [docker-one-command-dev](docker-one-command-dev/proposal.md) | `local-docker-stack` | #70 `fd8fe39`, #71 `6195c0b` |
+
 ## Active (non-historical) changes
 
-See `openspec/changes/` for session work (gate, audit, docker-one-command-dev).
+See `openspec/changes/` and the queue in `openspec/NOW.md`.
 
 ## Gaps / uncertainty
 

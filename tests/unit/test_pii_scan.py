@@ -306,7 +306,9 @@ class TestHook(GitRepo):
         if with_python:
             os.symlink(sys.executable, shim / "python")
         for tool in ("git", "awk", "sort", "tr"):
-            os.symlink(shutil.which(tool), shim / tool)
+            found = shutil.which(tool)
+            assert found, f"{tool} not on PATH"
+            os.symlink(found, shim / tool)
         return str(shim)
 
     def test_python_only_path(self):
