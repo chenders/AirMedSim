@@ -47,26 +47,13 @@ COPY newrelic.ini .
 # Expose port
 EXPOSE 8000
 
-# Entrypoint: adopt an existing schema if needed, apply migrations, then start API.
-#
-# `sql/init.sql` creates tables directly on a fresh Postgres volume, leaving no
-# `alembic_version` row. In that state `alembic upgrade head` would try to
-# CREATE TABLE hospitals again and crash the container. So: if the schema was
-# created outside Alembic (tables exist but no alembic_version), stamp the
-# baseline revision that corresponds to init.sql, then upgrade normally.
-# `upgrade head` is additive and idempotent once the version table exists.
+# Entrypoint: bring the schema to Alembic head, then start the API.
+# db_bootstrap.py inspects the real schema (fresh, versioned, or the legacy
+# sql/init.sql table set) and refuses to start on an unknown partial schema.
 RUN printf '%s\n' \
     '#!/bin/sh' \
     'set -e' \
-    'echo "[entrypoint] reconciling database schema state"' \
-    'if ! alembic current 2>/dev/null | grep -q .; then' \
-    '  if alembic history 2>/dev/null | grep -q daa1bdfee09a; then' \
-    '    echo "[entrypoint] no alembic_version found; stamping baseline daa1bdfee09a"' \
-    '    alembic stamp daa1bdfee09a' \
-    '  fi' \
-    'fi' \
-    'echo "[entrypoint] applying database migrations (alembic upgrade head)"' \
-    'alembic upgrade head' \
+    'python db_bootstrap.py' \
     'UVICORN_CMD="uvicorn api:app --host 0.0.0.0 --port 8000 --reload"' \
     'if [ -n "$NEW_RELIC_LICENSE_KEY" ]; then exec newrelic-admin run-program sh -c "$UVICORN_CMD"; else exec sh -c "$UVICORN_CMD"; fi' \
     > /usr/local/bin/airmedsim-entrypoint.sh \

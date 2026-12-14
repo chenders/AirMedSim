@@ -57,28 +57,33 @@ OSM_FILE="${STATE_NAME}-latest.osm.pbf"
 OSRM_FILE="${STATE_NAME}-latest.osrm"
 
 # Check if state OSM data already exists
-if [ -f "$OSM_FILE" ]; then
-    echo "✓ ${STATE_NAME^} OSM data already downloaded"
+# OSRM_FILE is only a filename PREFIX (no bare file exists); .edges is written
+# by osrm-extract and marks a completed extraction. The PBF is deleted after a
+# successful build, so it is only (re)downloaded when extraction is needed.
+if [ -f "${OSRM_FILE}.edges" ]; then
+    echo "✓ ${STATE_NAME^} road network already extracted"
 else
-    echo "→ Downloading ${STATE_NAME^} OSM data from Geofabrik..."
-    curl -L "https://download.geofabrik.de/north-america/us/${STATE_NAME}-latest.osm.pbf" \
-         -o "$OSM_FILE"
-    echo "✓ Downloaded ${STATE_NAME^} OSM data ($(du -h "$OSM_FILE" | cut -f1))"
-fi
+    if [ -f "$OSM_FILE" ]; then
+        echo "✓ ${STATE_NAME^} OSM data already downloaded"
+    else
+        echo "→ Downloading ${STATE_NAME^} OSM data from Geofabrik..."
+        curl -fL "https://download.geofabrik.de/north-america/us/${STATE_NAME}-latest.osm.pbf" \
+             -o "$OSM_FILE"
+        echo "✓ Downloaded ${STATE_NAME^} OSM data ($(du -h "$OSM_FILE" | cut -f1))"
+    fi
 
-echo ""
-echo "→ Processing OSM data for OSRM..."
-echo "  This may take several minutes depending on state size..."
-echo ""
+    echo ""
+    echo "→ Processing OSM data for OSRM..."
+    echo "  This may take several minutes depending on state size..."
+    echo ""
 
-# Extract road network
-if [ ! -f "$OSRM_FILE" ]; then
+    # A fresh extract invalidates every downstream artifact, so a partition or
+    # customized graph from an older map generation can never be mixed in.
+    rm -f "${OSRM_FILE}.partition" "${OSRM_FILE}.cells" "${OSRM_FILE}.mldgr"
     echo "  [1/3] Extracting road network..."
     docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
         osrm-extract -p /opt/car.lua "/data/$OSM_FILE"
     echo "  ✓ Extraction complete"
-else
-    echo "  ✓ Road network already extracted"
 fi
 
 # Partition the graph (MLD - Multi-Level Dijkstra)
