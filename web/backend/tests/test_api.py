@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 import sys
 from pathlib import Path
 import json
+import uuid
 
 # Add parent directories to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "src"))
@@ -114,7 +115,10 @@ def temp_config_file():
     config_dir = Path(__file__).parent.parent.parent.parent / "config"
     config_dir.mkdir(exist_ok=True)
 
-    temp_file = config_dir / "test_config.yaml"
+    # Unique per use: tests run in parallel (pytest-xdist), and a shared name let
+    # one worker's teardown delete the file while another worker was reading it.
+    name = f"test_config_{uuid.uuid4().hex[:12]}"
+    temp_file = config_dir / f"{name}.yaml"
     test_config = """
 simulation:
   duration_hours: 168
@@ -168,7 +172,7 @@ routing:
     with open(temp_file, "w") as f:
         f.write(test_config)
 
-    yield "test_config"
+    yield name
 
     # Cleanup
     if temp_file.exists():
