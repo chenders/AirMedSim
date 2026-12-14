@@ -1,4 +1,4 @@
-.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev up down status
+.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev up down status logs
 
 # Default target
 .DEFAULT_GOAL := help
@@ -136,7 +136,7 @@ version:  ## Show current version
 
 # One-command Docker stack (primary operator UX)
 #
-#   make up      start the whole stack (postgres, redis, osrm, backend, frontend, nginx)
+#   make up      start the whole stack (postgres, osrm, backend, frontend, nginx)
 #   make down    stop it
 #   make status  show what is running
 #
@@ -152,7 +152,6 @@ up:  ## Start the whole stack in Docker (one command)
 	@echo "  Backend API:  http://localhost:9002  (docs at /docs)"
 	@echo "  OSRM:         http://localhost:9001"
 	@echo "  Postgres:     localhost:9004"
-	@echo "  Redis:        localhost:6380"
 	@echo ""
 	@echo "Follow logs: make logs    Stop: make down"
 
@@ -196,6 +195,9 @@ dev-backend:  ## Start backend development server
 dev-frontend:  ## Start frontend development server
 	cd web/frontend && npm run dev
 
+# Host backend talks to the Dockerised postgres on its published port.
+DEV_DATABASE_URL ?= postgresql://airmedsim:airmedsim_dev@localhost:9004/airmedsim
+
 dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poetry/Node)
 	@echo "==================================================================="
 	@echo "Starting AirMedSim Dev Environment (hybrid: Docker infra + host servers)"
@@ -205,7 +207,7 @@ dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poet
 	@echo ""
 	@echo "Checking OSRM data..."
 	@if [ ! -f data/osrm/montana-latest.osrm.mldgr ]; then \
-		echo "ERROR: OSRM data not found. Please run 'make setup-osrm' first."; \
+		echo "ERROR: OSRM MLD data not found. Please run 'make setup-osrm' first."; \
 		exit 1; \
 	fi
 	@echo "✓ OSRM data ready"
@@ -214,15 +216,17 @@ dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poet
 	@cd web/backend && poetry install --no-interaction > /dev/null 2>&1 || { echo "Failed to install backend dependencies. Run 'cd web/backend && poetry install'"; exit 1; }
 	@echo "✓ Backend dependencies ready"
 	@echo ""
-	@echo "Starting Docker services (OSRM)..."
-	@$(MAKE) docker-up
+	@echo "Starting Docker infrastructure only (postgres, osrm-montana)..."
+	@docker compose up -d postgres osrm-montana
 	@echo ""
-	@echo "Waiting for OSRM to be ready..."
-	@bash -c 'until curl -sf "http://localhost:9001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1; do sleep 1; done'
+	@echo "Waiting for OSRM to be ready (timeout: 120s)..."
+	@bash -c 'for _ in $$(seq 120); do curl -sf "http://localhost:9001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1 && exit 0; sleep 1; done; echo "ERROR: OSRM not ready on :9001 after 120s (docker compose logs osrm-montana)"; exit 1'
 	@echo "✓ OSRM routing service ready at http://localhost:9001"
 	@echo ""
+	@echo "Applying database migrations..."
+	@cd web/backend && DATABASE_URL=$(DEV_DATABASE_URL) poetry run python db_bootstrap.py
 	@echo "Starting backend server in background..."
-	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid
+	@cd web/backend && DATABASE_URL=$(DEV_DATABASE_URL) OSRM_URL=http://localhost:9001 poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid
 	@echo "Waiting for backend to be ready (timeout: 30s)..."
 	@bash -c 'count=0; while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; count=$$((count+1)); if [ $$count -gt 60 ]; then echo "ERROR: Backend failed to start after 30s. Check web/backend/backend.log"; cat web/backend/backend.log 2>/dev/null; exit 1; fi; done'
 	@echo "✓ Backend API ready at http://localhost:8000"

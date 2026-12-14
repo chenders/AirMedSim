@@ -32,18 +32,36 @@ if ! docker info >/dev/null 2>&1; then
         "Start Docker Desktop (or the daemon) and retry."
 fi
 
-# 2. OSRM map data (MLD artifacts: partition + cells are files, not dirs).
-# There is no bare "montana-latest.osrm" file; the base name is a prefix only.
+# 2. OSRM map data. The base name is a filename prefix only (no bare file).
+# A usable MLD dataset needs the extract (.edges), the partition (.partition,
+# .cells) AND the customization (.mldgr); partition alone is not servable.
 OSRM_DIR="data/osrm"
 OSRM_PREFIX="${OSRM_DIR}/montana-latest.osrm"
-if [ ! -f "${OSRM_PREFIX}.partition" ] || [ ! -f "${OSRM_PREFIX}.cells" ]; then
-    if [ -f "${OSRM_PREFIX}.hsgr" ]; then
-        fail "OSRM data exists but looks like a CH build (found .hsgr, no .partition/.cells)." \
-            "This stack runs osrm-routed --algorithm mld." \
-            "Rebuild the MLD artifacts with 'make setup-osrm'."
+missing=""
+for ext in edges partition cells mldgr; do
+    [ -f "${OSRM_PREFIX}.${ext}" ] || missing="${missing} .${ext}"
+done
+if [ -n "$missing" ]; then
+    if [ -f "${OSRM_PREFIX}.edges" ]; then
+        fail "OSRM data in ${OSRM_DIR}/ is incomplete (missing:${missing})." \
+            "Run 'make setup-osrm' to finish or rebuild it."
     fi
     fail "OSRM map data missing in ${OSRM_DIR}/." \
         "Run 'make setup-osrm' once (~5 min, downloads Montana OSM data)."
+fi
+
+# Complete-looking data can still be from an incompatible OSRM build (the
+# fingerprint check fails at load). Probe it the way the container will load it.
+set +e
+docker run --rm -v "${PWD}/${OSRM_DIR}:/data" ghcr.io/project-osrm/osrm-backend:latest \
+    osrm-routed --algorithm mld --trial=1 /data/montana-latest.osrm >/dev/null 2>&1
+rc=$?
+set -e
+if [ "$rc" -ge 125 ] && [ "$rc" -le 127 ]; then
+    fail "Could not run the OSRM image to validate map data (docker exit $rc)."
+elif [ "$rc" -ne 0 ]; then
+    fail "OSRM map data in ${OSRM_DIR}/ is incompatible with the current OSRM image." \
+        "Run 'make setup-osrm' (it detects this and rebuilds from the cached map)."
 fi
 
 # 3. .env
@@ -56,4 +74,12 @@ if [ ! -f .env ]; then
     fi
 fi
 
-echo "Preflight OK: Docker reachable, OSRM data present, .env ready."
+# 4. Google Maps key: the frontend map cannot load without one. Warn, do not
+# fail - the API and simulation still work.
+key=$(sed -n 's/^GOOGLE_MAPS_API_KEY=//p' .env 2>/dev/null | tail -n 1)
+if [ -z "$key" ] || [ "$key" = "your_api_key_here" ]; then
+    echo "Warning: GOOGLE_MAPS_API_KEY is not set in .env - the map UI will show an"
+    echo "         error until you add a valid key and re-run 'make up'."
+fi
+
+echo "Preflight OK: Docker reachable, OSRM data complete, .env ready."

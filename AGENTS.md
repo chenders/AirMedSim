@@ -6,7 +6,9 @@ Classify work as **T0–T3** before acting; when unsure, treat it as **T2**.
 
 - **T0** read-only: answering questions, inspecting files, reporting. No change needed.
 - **T1** small safe reversible fix (≤3 files, one logical hunk, no contract or
-  dependency change). Just do it; no OpenSpec change required.
+  dependency change) that the owner asked for, or that is a reversible error
+  blocking owner-requested in-scope work. No OpenSpec change required. Small
+  size alone never authorizes a drive-by change.
 - **T2** behavior/API/schema/config/Docker-contract/process change: OpenSpec
   change under `openspec/changes/` + owner approval + owner apply ask.
 - **T3** deploy, secrets, irreversible data loss, unauthorized paid spend,

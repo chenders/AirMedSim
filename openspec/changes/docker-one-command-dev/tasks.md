@@ -15,10 +15,22 @@ done to get this work were talking about done".
   `alembic upgrade head` (idempotent) before uvicorn
 - [x] 4. **README + dev docs Docker-first** — `README.md`, `docs/DEVELOPMENT.md`,
   `web/README.md` lead with `make up`; host toolchain moved under local dev
-- [x] 5. **Smoke** — **done 2026-12-14** against a live stack. All 6 containers
-  healthy; `:9000`, `:9003`, `:9002/docs`, `/api/hospitals`, `/health` all 200;
-  OSRM routes Helena→Missoula at 182.3 km / 119 min; DB has 63 hospitals at
-  alembic head `c84ec57ccc90`.
+- [x] 5. **Smoke** — **re-done 2026-12-14 at the PR #71 head** after independent
+  review found the first record wrong. (The first smoke ran on the
+  `feature/fr24-integration` checkout, which has Redis and a different migration
+  head, against an already-migrated volume; it did not cover a fresh volume.)
+  From a clean worktree: `make up` refused the committed stale OSRM data with the
+  fix command; `make setup-osrm` detected it and rebuilt; `docker compose down -v`
+  then `make up` → 5 services up (postgres, osrm healthy; backend, frontend,
+  nginx); `:9000`, `:9003`, `:9002/docs`, `/health`, `/api/hospitals` all 200;
+  OSRM Helena→Missoula 182.3 km / 119 min; fresh volume stamped baseline
+  `daa1bdfee09a` and upgraded to head `a1b2c3d4e5f6`; 63 hospitals. `make down`
+  left 0 containers. `make dev` started infra only, waited on :9001, migrated,
+  host API `/api/hospitals` 200.
+- [x] 6. **Review fixes** (PRs #70/#71 independent review): db bootstrap from
+  real schema state, idempotent geography migration, OSRM data protection,
+  complete-MLD + `--trial=1` preflight, Maps-key docs/warning, accurate
+  prerequisites, working `make dev`, reconciled gate wording.
 
 ## Verification performed
 

@@ -36,8 +36,10 @@ requested read-only investigation, provided the agent performs no mutations.
 
 ### Requirement: T2 OpenSpec for behavior and durable process
 
-Agents SHALL require an OpenSpec change, owner approval of that change, and a
-separate owner apply/implement request before T2 work (product behavior, API,
+Agents SHALL require an OpenSpec change, owner approval of that change, and an
+owner apply/implement request before T2 work. A single clear owner go-ahead
+that approves the change and expresses intent to proceed satisfies both; agents
+SHALL NOT demand a second confirmation for the same work (product behavior, API,
 schema, public config contracts, Docker/runtime contracts, or durable process
 rules that other sessions must follow).
 

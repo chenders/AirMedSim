@@ -45,4 +45,4 @@ built from git history after the owner requested a full backfill.
 | [docker-one-command-dev](changes/docker-one-command-dev/proposal.md) | Applied 2026-12-14 — `make up` / `make down` |
 
 Completion is recorded here and in git; `AGENTS.md` deliberately does not keep a
-chang
+changelog or task list.

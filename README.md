@@ -91,28 +91,33 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 - **Anomaly detection** for unusual demand patterns
 - **Dynamic reallocation** recommendations based on predicted demand
 
-## Quick Start
-
 ## Quick Start (Docker — recommended)
 
-Run the entire stack with one command. Only **Docker** is required; you do not
-need Python, Node, or Poetry on the host.
+Run the entire stack with one command. You do not need Python, Node or Poetry
+on the host.
+
+**Prerequisites:** Docker (Desktop or engine, running), `make`, `bash` and
+`curl` (preinstalled on macOS and most Linux distributions), and a
+[Google Maps JavaScript API key](https://developers.google.com/maps/documentation/javascript/get-api-key)
+for the map UI.
 
 ```bash
 # First time only: download + build Montana road data for OSRM (~5 min, ~92MB)
 make setup-osrm
 
-# Optional: copy env template and fill in API keys
-cp .env.example .env
-
-# Start everything (postgres, redis, osrm, backend, frontend, nginx)
+# Start everything (postgres, osrm, backend, frontend, nginx)
 make up
-
-# Stop everything
-make down
 ```
 
 Then open **http://localhost:9000**.
+
+On first run `make up` creates `.env` from `.env.example` (an existing `.env`
+is never overwritten). Put your key in it and run `make up` again — without a
+valid key the API and simulation work, but the map shows a configuration error:
+
+```bash
+GOOGLE_MAPS_API_KEY=your_real_key
+```
 
 | Service | URL |
 | --- | --- |
@@ -121,16 +126,17 @@ Then open **http://localhost:9000**.
 | Backend API | http://localhost:9002 (docs at `/docs`) |
 | OSRM routing | http://localhost:9001 |
 | PostgreSQL | localhost:9004 |
-| Redis | localhost:6380 |
 
 Useful: `make status` (what is running), `make logs` (follow logs),
-`make down` (stop). Database migrations run automatically when the backend
-container starts.
+`make down` (stop the stack). Database migrations run automatically when the
+backend container starts, on fresh and existing databases alike.
 
 ### Troubleshooting the Docker stack
 
 - **"Docker is not running"** — start Docker Desktop / the daemon, then retry.
-- **"OSRM map data missing"** — run `make setup-osrm` once.
+- **"OSRM map data missing / incomplete / incompatible"** — run
+  `make setup-osrm`. It detects data built by an older OSRM image and rebuilds
+  it from the cached map, restoring the previous data if the rebuild fails.
 - **Rebuild after dependency changes** — `docker compose up -d --build`
   (`make up` already builds).
 
@@ -141,16 +147,16 @@ hot reload on the host. It requires the host prerequisites below.
 
 ### Prerequisites
 
-- Python 3.12 (3.11+ works for the web backend)
+- Python 3.12+ (both Poetry projects require `^3.12`)
 - Node.js 20+ and npm
 - Poetry (Python package manager)
-- Docker (for OSRM and infrastructure)
+- Docker (for OSRM and PostgreSQL), `make`, `bash`, `curl`
 
 ### Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/AirMedSim.git
+git clone https://github.com/chenders/AirMedSim.git
 cd AirMedSim
 
 # Install Python dependencies
@@ -168,13 +174,17 @@ See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the full host workflow
 
 Create `.env` files with required API keys:
 
-**Root `.env`:**
+**Root `.env`** (read by the Docker stack, which passes the key to the
+frontend container as `VITE_GOOGLE_MAPS_API_KEY`):
 ```bash
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
 
-The Docker stack reads the root `.env` automatically; `make up` copies
-`.env.example` if no `.env` exists yet.
+**`web/frontend/.env.local`** (host Vite dev server, `make dev-frontend`;
+Vite only reads `VITE_`-prefixed variables):
+```bash
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+```
 
 ### OSRM Routing Setup (Optional but Recommended)
 
@@ -344,7 +354,7 @@ poetry run pytest tests/integration/ -v
 ## Technology Stack
 
 **Backend:**
-- Python 3.11+ with Poetry
+- Python 3.12+ with Poetry
 - FastAPI for REST API
 - SimPy for discrete-event simulation
 - Pandas for data processing

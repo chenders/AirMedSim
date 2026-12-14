@@ -6,8 +6,11 @@ context: |
   CLAUDE.md and README; do not duplicate them here.
 
   Hard agent constraints:
-  - OpenSpec gate is mandatory: no mutation without an openspec change, owner
-    approval, and an explicit implement/apply request.
+  - Tiered OpenSpec gate (authority: ~/AGENTS.md and repo AGENTS.md): T0
+    read-only needs nothing; T1 small reversible fixes need owner intent but no
+    change; T2 needs an openspec change plus owner approval and apply, which
+    one clear go-ahead satisfies; T3 additionally needs explicit authorization
+    for the specific action.
   - Prefer non-Anthropic providers unless the owner selected Anthropic for the
     current work (see ~/.pi/agent/AGENTS.md).
   - Google Maps and optional FR24/New Relic keys stay in gitignored .env files.
@@ -35,7 +38,8 @@ rules:
 operations:
   apply:
     guidance:
-      - Apply only after owner approval and an explicit implement/apply ask
+      - Apply T2 work only after owner approval and an apply ask (one clear
+        go-ahead satisfies both; never ask twice for the same work)
       - Do not start sibling refactors outside the approved tasks list
   archive:
     guidance:

@@ -4,8 +4,9 @@ This guide covers development setup, testing, and contribution workflow for AirM
 
 ## Prerequisites
 
-**For the Docker stack (recommended):** Docker only. See the README quick start
-— `make up` runs everything, and no host Python/Node/Poetry is needed.
+**For the Docker stack (recommended):** Docker, `make`, `bash`, `curl`, and a
+Google Maps API key (`GOOGLE_MAPS_API_KEY` in the root `.env`). See the README
+quick start — `make up` runs everything; no host Python/Node/Poetry is needed.
 
 **For local host development:**
 
