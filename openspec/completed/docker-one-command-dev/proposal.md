@@ -1,6 +1,19 @@
 # Change: docker-one-command-dev
 
-## Status: APPLIED 2026-12-14
+## Status: COMPLETE 2026-12-14
+
+Merged as PR #70 (stack boot fixes, merge commit `fd8fe39`, final PASS at head
+`f3bd85f`) and PR #71 (one-command stack and docs, merge commit `6195c0b`, final
+PASS at head `1527a58`); independent reviews by `openai-codex/gpt-6.3-astra`
+(high). Owner approved completion and archiving on 2026-12-14.
+
+Deferred (non-blocking review P3s, follow-up candidates): partial PBF download
+reuse in `setup_osrm_region.sh`; stale port 5000 in `setup_osrm.sh` completion
+text; `VITE_API_URL` default for the frontend test targets; Maps-key check for
+inline comments; host-mode simulations use the Docker-only OSRM host from the
+scenario config (documented limitation).
+
+Previously: APPLIED 2026-12-14.
 
 Owner approved 2026-12-14 ("approved obviously"), reaffirmed with "i approve
 both", and authorized the work ("i approve of whatever needs to be done to get

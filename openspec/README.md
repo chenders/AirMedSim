@@ -42,7 +42,8 @@ built from git history after the owner requested a full backfill.
 | [openspec-gate-and-tracking](changes/openspec-gate-and-tracking/proposal.md) | Applied process setup (`skip_specs`) |
 | [docker-stack-readiness-audit](changes/docker-stack-readiness-audit/proposal.md) | Complete investigation (`skip_specs`) |
 | [tiered-work-gate-cross-project](changes/tiered-work-gate-cross-project/proposal.md) | Applied 2026-12-14 — tiered gate + `NOW.md` |
-| [docker-one-command-dev](changes/docker-one-command-dev/proposal.md) | Applied 2026-12-14 — `make up` / `make down` |
+| [docker-one-command-dev](completed/docker-one-command-dev/proposal.md) | Complete 2026-12-14 — `make up` / `make down` (PRs #70, #71); archived |
+| [pii-phi-push-gate](completed/pii-phi-push-gate/proposal.md) | Complete 2026-12-14 — pre-push + required CI PII/PHI gate (PR #69); archived |
 
 Completion is recorded here and in git; `AGENTS.md` deliberately does not keep a
 changelog or task list.

@@ -21,6 +21,18 @@ birth without a label, identifiers inside binary files. Synthetic simulator IDs
 (`patient-123`) are intentionally ignored. Adding patterns is follow-up work,
 not part of this change.
 
+## Status: COMPLETE 2026-12-14
+
+Merged as PR #69 (merge commit `0fe9453`) after 10 independent review rounds
+(`openai-codex/gpt-6.3-astra`, high); final PASS at head `908be17`. The required
+status check "PII/PHI scan" is enforced on `main` by ruleset 29457411. Owner
+approved completion and archiving on 2026-12-14 ("approve and complete
+pii-phi-push-gate and docker-one-command-dev").
+
+Deferred (non-blocking review P3s, follow-up candidates): separate the hook's
+message for scanner errors (exit 2) from findings; run `ls-remote` lazily only
+when a new branch needs it; extend detectors for the documented known limits.
+
 ## Approval
 Owner request 2026-12-14: "add a PII/PHI-filter and rejecting pre-push and CI
 test before pushing anything" (approval + apply).
