@@ -71,7 +71,9 @@ MRN = re.compile(
     + r"((?:[A-Za-z]{1,3}-?)?\d{5,}(?![\w-]))"
 )
 PATIENT_NAME = re.compile(
-    r"(?i)\b(?:patient[_ ]?name|pt[_ ]?name)"
+    # Case-insensitive label only: the name itself must be capitalized words,
+    # so code like `patient_name = name or fallback` is not a finding.
+    r"\b(?i:patient[_ ]?name|pt[_ ]?name)"
     + LABEL
     + r"([A-Z][a-z]+(?:[ ,]+[A-Z][a-z]+)+)"
 )

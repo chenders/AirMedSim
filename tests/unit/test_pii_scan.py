@@ -66,6 +66,7 @@ class TestDetects(unittest.TestCase):
 
     def test_patient_name(self):
         self.assertIn("patient-name", kinds("patient_name: John Smith"))
+        self.assertIn("patient-name", kinds("PATIENT_NAME: John Smith"))
 
 
 class TestIgnores(unittest.TestCase):
@@ -82,6 +83,9 @@ class TestIgnores(unittest.TestCase):
             "user@example.com",
             "phone (406) 555-0100",
             "version 1.2.3",
+            "patient_name: not available",
+            "patient_name = name or fallback",
+            "PATIENT_NAME: unknown person",
         ):
             with self.subTest(line=line):
                 self.assertEqual(kinds(line), set())
