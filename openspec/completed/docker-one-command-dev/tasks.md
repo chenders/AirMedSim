@@ -66,7 +66,8 @@ These were **pre-existing**, exposed (not caused) by this change:
 Local build artifacts: `data/osrm/` was re-extracted from a freshly downloaded
 Montana PBF (~102 MB). The directory is in `.gitignore`, but older artifacts
 were committed before that rule and stay tracked (and stale); the rebuilt files
-are deliberately not committed.
+are deliberately not committed. (Later 2026-12-14: the stale committed artifacts were untracked
+entirely.)
 
 ## Gate checklist
 
