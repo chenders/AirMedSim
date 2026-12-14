@@ -91,6 +91,31 @@ def luhn(digits: str) -> bool:
 _WORDY = {"patient-name", "email"}
 
 
+def _is_card(digits: str) -> bool:
+    return (
+        13 <= len(digits) <= 19
+        and digits[0] in "23456"
+        and len(set(digits)) > 1
+        and luhn(digits)
+    )
+
+
+def card_in(run: str) -> str:
+    """Return a card number inside a digit run, or "".
+
+    The run may carry adjacent digits (``4111 1111 1111 1111 12`` before an  (pii-scan: allow, test number)
+    expiry ``/30``), so contiguous separator-delimited groups are tried too.
+    An unseparated run is only tested whole, to keep false positives rare.
+    """
+    groups = re.split(r"[ -]", run)
+    for i in range(len(groups)):
+        for j in range(len(groups), i, -1):
+            digits = "".join(groups[i:j])
+            if _is_card(digits):
+                return " ".join(groups[i:j])
+    return ""
+
+
 def mask(value: str, kind: str = "") -> str:
     v = value.strip()
     if kind in _WORDY:
@@ -103,14 +128,9 @@ def scan_line(line: str) -> list[tuple[str, str]]:
     for m in SSN.finditer(line):
         found.append(("ssn", m.group(0)))
     for m in CARD.finditer(line):
-        digits = re.sub(r"\D", "", m.group(0))
-        if (
-            13 <= len(digits) <= 19
-            and digits[0] in "23456"
-            and luhn(digits)
-            and len(set(digits)) > 1
-        ):
-            found.append(("payment-card", m.group(0)))
+        card = card_in(m.group(0))
+        if card:
+            found.append(("payment-card", card))
     for m in EMAIL.finditer(line):
         local, _, domain = m.group(0).lower().partition("@")
         if domain in SAFE_EMAIL_DOMAINS or any(
@@ -222,7 +242,8 @@ def scan_file(path: Path) -> list[tuple[int, str, str]] | None:
 
 
 INDEX = re.compile(r"^index [0-9a-f]+\.\.([0-9a-f]+)")
-BINARY = re.compile(r'^Binary files .* and ("(?:[^"\\]|\\.)*"|\S+) differ$')
+# The new side is the final `and <path> differ`; git leaves spaces unquoted.
+BINARY = re.compile(r'^Binary files .* and ("b/(?:[^"\\]|\\.)*"|b/.*) differ$')
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
 
 
@@ -275,11 +296,10 @@ def scan_history(root: Path, revs: list[str], globs: list[str]) -> tuple[int, in
             # read the blob itself and scan it unless it really is binary.
             m = BINARY.match(raw)
             target = unquote_git_path(m.group(1)) if m else ""
-            bpath = target[2:] if target.startswith("b/") else ""
-            if (
-                bpath
-                and new_blob.strip("0")
-                and not any(fnmatch.fnmatch(bpath, g) for g in globs)
+            # Path unparsable: still scan the blob (conservative), label "?".
+            bpath = target[2:] if target.startswith("b/") else "?"
+            if new_blob.strip("0") and not any(
+                fnmatch.fnmatch(bpath, g) for g in globs
             ):
                 data = git_bytes(root, "cat-file", "blob", new_blob)
                 if b"\0" not in data[:BINARY_SNIFF]:

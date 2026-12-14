@@ -35,6 +35,9 @@ class TestDetects(unittest.TestCase):
     def test_card_luhn(self):
         self.assertIn("payment-card", kinds("card 4111 1111 1111 1111"))
 
+    def test_card_followed_by_expiry(self):
+        self.assertIn("payment-card", kinds("card 4111 1111 1111 1111 12/30"))
+
     def test_mastercard_2_series(self):
         self.assertIn("payment-card", kinds("card 2223003122003222"))
 
@@ -114,6 +117,8 @@ class GitRepo(unittest.TestCase):
             check=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         ).stdout.strip()
 
     def commit(self, msg, files=(), remove=()):
@@ -131,6 +136,8 @@ class GitRepo(unittest.TestCase):
             cwd=self.dir,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
 
 
@@ -162,11 +169,14 @@ class TestHistory(GitRepo):
     def test_diff_attribute_does_not_hide_text(self):
         self.commit("attrs", {".gitattributes": "*.csv -diff\n"})
         base = self.git("rev-parse", "HEAD")
-        self.commit("leak", {"p.csv": f"id,ssn\n1,{SSN}\n"})
-        self.commit("hide", remove=["p.csv"])
+        self.commit(
+            "leak", {"p.csv": f"id,ssn\n1,{SSN}\n", "patient records.csv": f"{SSN}\n"}
+        )
+        self.commit("hide", remove=["p.csv", "patient records.csv"])
         r = self.scan("--range", f"{base}..HEAD")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("p.csv:2: ssn", r.stdout)
+        self.assertIn("patient records.csv:1: ssn", r.stdout)
 
     def test_missing_explicit_file_fails_closed(self):
         self.assertEqual(self.scan("no-such-file.txt").returncode, 2)
@@ -241,6 +251,8 @@ class TestHook(GitRepo):
             input=f"refs/heads/x {local_sha} refs/heads/x {zero}\n",
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             env={**os.environ, "LC_ALL": "C"},
         )
 
@@ -262,9 +274,15 @@ class TestHook(GitRepo):
         self.git("push", "-q", "dest", "main")
         r = self.run_hook("dest", str(dest), leak)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        # Same remote name but a different push URL: tracking refs prove nothing.
-        r = self.run_hook("dest", str(other), leak)
+        # Remote re-pointed at an empty repo: the stale dest/* tracking refs
+        # must not exclude anything; only what the destination advertises does.
+        fresh = self.dir.parent / (self.dir.name + "-fresh.git")
+        self.addCleanup(shutil.rmtree, fresh, ignore_errors=True)
+        subprocess.run(["git", "init", "-q", "--bare", str(fresh)], check=True)
+        self.git("remote", "set-url", "dest", str(fresh))
+        r = self.run_hook("dest", str(fresh), leak)
         self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("c.txt:1: ssn", r.stdout)
 
 
 if __name__ == "__main__":

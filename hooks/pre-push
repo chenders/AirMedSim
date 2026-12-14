@@ -25,20 +25,19 @@ if [ ! -f "$PII_SCANNER" ]; then
     exit 1
 fi
 ZERO=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
-# $1 is the destination remote name (or a URL for an unnamed remote), $2 its
-# URL. Only commits already on THAT destination are excluded: a commit fetched
-# from some other remote has not been published there yet and must be scanned.
-# Remote-tracking refs only prove publication if they were fetched from the
-# very URL being pushed to ($2); with a separate pushurl they may mirror some
-# other (e.g. private) repository, so fall back to scanning full history.
-DEST_REMOTE="${1:-}"
-DEST_URL="${2:-}"
-EXCLUDE=""   # default: scan the full history being pushed
-if [ -n "$DEST_REMOTE" ] && git remote | grep -qxF "$DEST_REMOTE"; then
-    FETCH_URL=$(git remote get-url "$DEST_REMOTE" 2>/dev/null || true)
-    if [ -n "$FETCH_URL" ] && [ "$FETCH_URL" = "$DEST_URL" ]; then
-        EXCLUDE="--not --remotes=$DEST_REMOTE"
-    fi
+# $1 is the destination remote name (or a URL), $2 the URL being pushed to.
+# Exclude only commits the destination itself advertises right now. Local
+# remote-tracking refs are not proof: they can be stale, renamed, or fetched
+# from a different URL. If the destination cannot be queried, scan the full
+# history being pushed.
+DEST_URL="${2:-${1:-}}"
+EXCLUDE=""
+if ADVERTISED=$(git ls-remote "$DEST_URL" </dev/null 2>/dev/null); then
+    for sha in $(printf '%s\n' "$ADVERTISED" | awk '{print $1}' | sort -u); do
+        if git cat-file -e "$sha^{commit}" 2>/dev/null; then
+            EXCLUDE="$EXCLUDE ^$sha"
+        fi
+    done
 fi
 PII_FAIL=0
 while read -r _local_ref local_sha _remote_ref remote_sha; do
@@ -46,7 +45,7 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     if [ "$remote_sha" != "$ZERO" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
         range="$remote_sha..$local_sha"
     else
-        range="$local_sha $EXCLUDE"         # new branch, or remote tip unknown locally
+        range="$local_sha$EXCLUDE"          # new branch, or remote tip unknown locally
     fi
     python3 "$PII_SCANNER" --range "$range" || PII_FAIL=1
 done
