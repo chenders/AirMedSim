@@ -39,14 +39,14 @@ test-backend-coverage:  ## Run backend tests with coverage report
 # Test targets use their own PID file so they never clobber a `make dev`
 # backend's .backend.pid, and refuse to start if :8000 is already taken.
 test-frontend:  ## Run frontend E2E tests with Playwright (auto-starts backend)
-	@if curl -s -m 2 -o /dev/null http://localhost:8000/ 2>/dev/null; then \
+	@if ! python3 scripts/port_free.py 8000; then \
 		echo "ERROR: :8000 is already in use (make dev running? run 'make dev-stop' first)"; \
 		exit 1; \
 	fi
 	@echo "Starting backend server..."
 	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .test-backend.pid; }
-	@echo "Waiting for backend to be ready..."
-	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
+	@echo "Waiting for backend to be ready (timeout: 60s; needs DATABASE_URL)..."
+	@bash -c 'pid=$$(cat web/backend/.test-backend.pid); end=$$((SECONDS+60)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited (is DATABASE_URL set?)"; rm -f web/backend/.test-backend.pid; exit 1; }; curl -s -m 2 -o /dev/null http://localhost:8000/api/ && exit 0; sleep 0.5; done; echo "ERROR: backend not ready after 60s"; kill "$$pid" 2>/dev/null; rm -f web/backend/.test-backend.pid; exit 1'
 	@echo "Backend ready, running frontend tests..."
 	@(cd web/frontend && npm test); \
 	TEST_EXIT=$$?; \
@@ -56,14 +56,14 @@ test-frontend:  ## Run frontend E2E tests with Playwright (auto-starts backend)
 	exit $$TEST_EXIT
 
 test-frontend-ui:  ## Run frontend tests in UI mode (auto-starts backend)
-	@if curl -s -m 2 -o /dev/null http://localhost:8000/ 2>/dev/null; then \
+	@if ! python3 scripts/port_free.py 8000; then \
 		echo "ERROR: :8000 is already in use (make dev running? run 'make dev-stop' first)"; \
 		exit 1; \
 	fi
 	@echo "Starting backend server..."
 	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .test-backend.pid; }
-	@echo "Waiting for backend to be ready..."
-	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
+	@echo "Waiting for backend to be ready (timeout: 60s; needs DATABASE_URL)..."
+	@bash -c 'pid=$$(cat web/backend/.test-backend.pid); end=$$((SECONDS+60)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited (is DATABASE_URL set?)"; rm -f web/backend/.test-backend.pid; exit 1; }; curl -s -m 2 -o /dev/null http://localhost:8000/api/ && exit 0; sleep 0.5; done; echo "ERROR: backend not ready after 60s"; kill "$$pid" 2>/dev/null; rm -f web/backend/.test-backend.pid; exit 1'
 	@echo "Backend ready, opening Playwright UI..."
 	@echo "Note: You must manually stop the backend when done (kill \`cat web/backend/.test-backend.pid\`)"
 	@cd web/frontend && npm run test:ui
@@ -215,6 +215,11 @@ dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poet
 	@echo ""
 	@echo "For the full stack in Docker instead, use: make up"
 	@echo ""
+	@echo "Checking that :8000 is free..."
+	@if ! python3 scripts/port_free.py 8000; then \
+		echo "ERROR: something is already listening on :8000 (stale backend? run 'make dev-stop')"; \
+		exit 1; \
+	fi
 	@echo "Checking OSRM data..."
 	@if [ ! -f data/osrm/montana-latest.osrm.mldgr ]; then \
 		echo "ERROR: OSRM MLD data not found. Please run 'make setup-osrm' first."; \
@@ -236,13 +241,9 @@ dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poet
 	@echo "Applying database migrations..."
 	@cd web/backend && DATABASE_URL=$(DEV_DATABASE_URL) poetry run python db_bootstrap.py
 	@echo "Starting backend server in background..."
-	@if curl -s -m 2 -o /dev/null http://localhost:8000/ 2>/dev/null; then \
-		echo "ERROR: something is already listening on :8000 (stale backend? run 'make dev-stop')"; \
-		exit 1; \
-	fi
 	@cd web/backend && { DATABASE_URL=$(DEV_DATABASE_URL) OSRM_URL=http://localhost:9001 poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid; }
 	@echo "Waiting for backend to be ready (timeout: 30s)..."
-	@bash -c 'pid=$$(cat web/backend/.backend.pid); end=$$((SECONDS+30)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited. See web/backend/backend.log"; tail -20 web/backend/backend.log; exit 1; }; curl -sf -m 2 -o /dev/null http://localhost:8000/health && exit 0; sleep 0.5; done; echo "ERROR: backend not healthy after 30s. See web/backend/backend.log"; exit 1'
+	@bash -c 'pid=$$(cat web/backend/.backend.pid); end=$$((SECONDS+30)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited. See web/backend/backend.log"; tail -20 web/backend/backend.log; exit 1; }; curl -sf -m 2 -o /dev/null http://localhost:8000/health && exit 0; sleep 0.5; done; echo "ERROR: backend not healthy after 30s. See web/backend/backend.log"; tail -20 web/backend/backend.log; exit 1'
 	@echo "✓ Backend API ready at http://localhost:8000"
 	@echo ""
 	@echo "==================================================================="
