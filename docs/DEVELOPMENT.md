@@ -4,11 +4,17 @@ This guide covers development setup, testing, and contribution workflow for AirM
 
 ## Prerequisites
 
+**For the Docker stack (recommended):** Docker only. See the README quick start
+— `make up` runs everything, and no host Python/Node/Poetry is needed.
+
+**For local host development:**
+
 - **Python 3.12** - Core simulation engine and backend
 - **Node.js 20+** and npm - Frontend development
 - **Poetry** - Python dependency management
 - **Git** - Version control
 - **Google Maps API Key** - For mapping and geocoding
+- **Docker** - For OSRM routing and infrastructure services
 
 ## Initial Setup
 

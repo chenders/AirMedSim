@@ -14,12 +14,29 @@ Interactive web dashboard for visualizing Montana hospital transfer network and 
 
 ## Quick Start
 
-### Prerequisites
-- Python 3.11+ with Poetry
-- Node.js 18+
+### Full stack in Docker (recommended)
+
+No host Python or Node required:
+
+```bash
+make setup-osrm   # first time only: build Montana routing data
+make up           # start the whole stack
+```
+
+Open **http://localhost:9000** (nginx). Frontend is also on
+http://localhost:9003, backend API on http://localhost:9002. Stop with
+`make down`.
+
+### Local host development
+
+#### Prerequisites
+
+- Python 3.12 with Poetry
+- Node.js 20+
 - Google Maps API key (already configured in `.env.local`)
 
-### Start Everything (Easy Way)
+#### Start Everything (Easy Way)
+
 ```bash
 # From project root
 ./start-web.sh

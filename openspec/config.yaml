@@ -1,0 +1,43 @@
+schema: spec-driven
+
+context: |
+  AirMedSim — inter-hospital patient transfer simulation
+  (SimPy DES + FastAPI + React). Stack details live in
+  CLAUDE.md and README; do not duplicate them here.
+
+  Hard agent constraints:
+  - OpenSpec gate is mandatory: no mutation without an openspec change, owner
+    approval, and an explicit implement/apply request.
+  - Prefer non-Anthropic providers unless the owner selected Anthropic for the
+    current work (see ~/.pi/agent/AGENTS.md).
+  - Google Maps and optional FR24/New Relic keys stay in gitignored .env files.
+  - OSRM map data under data/osrm/ is large and gitignored; first-time setup is
+    a named setup step, not assumed present on every clone.
+  - Do not expose Postgres publicly; compose binds documented host ports only.
+
+rules:
+  proposal:
+    - Keep proposals concrete; name gates for blocked work
+    - Always include Non-goals and Completion criteria
+    - Prefer durable capability names (kebab-case), not task names
+  specs:
+    - Requirements are normative (SHALL / SHALL NOT)
+    - Every requirement needs at least one scenario
+    - Scenarios use GIVEN/WHEN/THEN and optional AND lines
+  design:
+    - Document decisions with alternatives considered
+    - Call out Docker vs host-dev seams and migration paths
+  tasks:
+    - Each task has Reads, Do, and a shell Verify when practical
+    - Mark BLOCKED tasks with named gates
+    - Prefer slices that leave the system runnable after each merge
+
+operations:
+  apply:
+    guidance:
+      - Apply only after owner approval and an explicit implement/apply ask
+      - Do not start sibling refactors outside the approved tasks list
+  archive:
+    guidance:
+      - Move to openspec/completed/ only after Verify passes
+      - Merge delta specs into openspec/specs/ only after implementation Verify

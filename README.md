@@ -93,12 +93,58 @@ AirMedSim provides a discrete-event simulation framework to test and optimize tr
 
 ## Quick Start
 
+## Quick Start (Docker — recommended)
+
+Run the entire stack with one command. Only **Docker** is required; you do not
+need Python, Node, or Poetry on the host.
+
+```bash
+# First time only: download + build Montana road data for OSRM (~5 min, ~92MB)
+make setup-osrm
+
+# Optional: copy env template and fill in API keys
+cp .env.example .env
+
+# Start everything (postgres, redis, osrm, backend, frontend, nginx)
+make up
+
+# Stop everything
+make down
+```
+
+Then open **http://localhost:9000**.
+
+| Service | URL |
+| --- | --- |
+| App (nginx) | http://localhost:9000 |
+| Frontend (Vite) | http://localhost:9003 |
+| Backend API | http://localhost:9002 (docs at `/docs`) |
+| OSRM routing | http://localhost:9001 |
+| PostgreSQL | localhost:9004 |
+| Redis | localhost:6380 |
+
+Useful: `make status` (what is running), `make logs` (follow logs),
+`make down` (stop). Database migrations run automatically when the backend
+container starts.
+
+### Troubleshooting the Docker stack
+
+- **"Docker is not running"** — start Docker Desktop / the daemon, then retry.
+- **"OSRM map data missing"** — run `make setup-osrm` once.
+- **Rebuild after dependency changes** — `docker compose up -d --build`
+  (`make up` already builds).
+
+## Local development (host toolchain)
+
+Use this path when developing the simulation engine or the frontend with fast
+hot reload on the host. It requires the host prerequisites below.
+
 ### Prerequisites
 
-- Python 3.11+
+- Python 3.12 (3.11+ works for the web backend)
 - Node.js 20+ and npm
 - Poetry (Python package manager)
-- Docker (optional, for OSRM routing)
+- Docker (for OSRM and infrastructure)
 
 ### Installation
 
@@ -115,6 +161,9 @@ cd web/frontend
 npm install
 ```
 
+See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the full host workflow
+(`make dev`, `make dev-backend`, `make dev-frontend`, testing and linting).
+
 ### Environment Setup
 
 Create `.env` files with required API keys:
@@ -124,10 +173,8 @@ Create `.env` files with required API keys:
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
 
-**`web/frontend/.env.local`:**
-```bash
-VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
-```
+The Docker stack reads the root `.env` automatically; `make up` copies
+`.env.example` if no `.env` exists yet.
 
 ### OSRM Routing Setup (Optional but Recommended)
 

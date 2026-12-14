@@ -1,4 +1,4 @@
-.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev
+.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev up down status
 
 # Default target
 .DEFAULT_GOAL := help
@@ -134,12 +134,42 @@ show-deps:  ## Show dependency tree
 version:  ## Show current version
 	@poetry version
 
-# Docker commands
-docker-up:  ## Start all Docker services (OSRM, backend, frontend, nginx)
+# One-command Docker stack (primary operator UX)
+#
+#   make up      start the whole stack (postgres, redis, osrm, backend, frontend, nginx)
+#   make down    stop it
+#   make status  show what is running
+#
+# Requires: Docker Desktop/engine running. OSRM map data is a volume-mounted
+# prerequisite - run `make setup-osrm` once if data/osrm is empty.
+up:  ## Start the whole stack in Docker (one command)
+	@bash scripts/docker_preflight.sh
 	docker compose up -d --build
+	@echo ""
+	@echo "AirMedSim stack starting."
+	@echo "  App (nginx):  http://localhost:9000"
+	@echo "  Frontend:     http://localhost:9003"
+	@echo "  Backend API:  http://localhost:9002  (docs at /docs)"
+	@echo "  OSRM:         http://localhost:9001"
+	@echo "  Postgres:     localhost:9004"
+	@echo "  Redis:        localhost:6380"
+	@echo ""
+	@echo "Follow logs: make logs    Stop: make down"
 
-docker-down:  ## Stop all Docker services
+down:  ## Stop the whole stack
 	docker compose down
+	@echo "AirMedSim stack stopped."
+
+status:  ## Show stack container status
+	docker compose ps
+
+logs:  ## Follow stack logs
+	docker compose logs -f
+
+# Docker commands
+docker-up: up  ## Alias for 'make up'
+
+docker-down: down  ## Alias for 'make down'
 
 docker-logs:  ## Show Docker service logs
 	docker compose logs -f
@@ -166,10 +196,12 @@ dev-backend:  ## Start backend development server
 dev-frontend:  ## Start frontend development server
 	cd web/frontend && npm run dev
 
-dev:  ## Start full development environment (starts Docker + Backend in background)
+dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poetry/Node)
 	@echo "==================================================================="
-	@echo "Starting AirMedSim Development Environment"
+	@echo "Starting AirMedSim Dev Environment (hybrid: Docker infra + host servers)"
 	@echo "==================================================================="
+	@echo ""
+	@echo "For the full stack in Docker instead, use: make up"
 	@echo ""
 	@echo "Checking OSRM data..."
 	@if [ ! -f data/osrm/montana-latest.osrm.mldgr ]; then \
