@@ -172,7 +172,7 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@echo "==================================================================="
 	@echo ""
 	@echo "Checking OSRM data..."
-	@if [ ! -f data/osrm/montana-latest.osrm.hsgr ]; then \
+	@if [ ! -f data/osrm/montana-latest.osrm.mldgr ]; then \
 		echo "ERROR: OSRM data not found. Please run 'make setup-osrm' first."; \
 		exit 1; \
 	fi
@@ -186,8 +186,8 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@$(MAKE) docker-up
 	@echo ""
 	@echo "Waiting for OSRM to be ready..."
-	@bash -c 'until curl -sf "http://localhost:5001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1; do sleep 1; done'
-	@echo "✓ OSRM routing service ready at http://localhost:5001"
+	@bash -c 'until curl -sf "http://localhost:9001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1; do sleep 1; done'
+	@echo "✓ OSRM routing service ready at http://localhost:9001"
 	@echo ""
 	@echo "Starting backend server in background..."
 	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid
@@ -198,7 +198,7 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@echo "==================================================================="
 	@echo "✓ Services Started:"
 	@echo ""
-	@echo "  OSRM:     http://localhost:5001"
+	@echo "  OSRM:     http://localhost:9001"
 	@echo "  Backend:  http://localhost:8000 (API docs: /docs)"
 	@echo ""
 	@echo "Next: Start frontend in this terminal:"

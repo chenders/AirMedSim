@@ -82,7 +82,10 @@ restore_backup() {
         rmdir "$BACKUP"
     fi
 }
-if [ "$FORCE_REBUILD" -eq 1 ] && compgen -G "${OSRM_PREFIX}.*" >/dev/null; then
+# Back up whenever a re-extract will run (forced, stale, or .edges missing),
+# so partial artifacts from an earlier run are never deleted unrecoverably.
+if { [ "$FORCE_REBUILD" -eq 1 ] || [ ! -f "${OSRM_PREFIX}.edges" ]; } \
+        && compgen -G "${OSRM_PREFIX}.*" >/dev/null; then
     BACKUP=".osrm-previous-$$"
     mkdir "$BACKUP"
     mv "${OSRM_PREFIX}".* "$BACKUP"/
@@ -102,7 +105,10 @@ else
 fi
 
 # Partition the graph (MLD - Multi-Level Dijkstra)
-if [ ! -f "montana-latest.osrm.partition" ]; then
+# .partition and .cells are both written by osrm-partition; re-partitioning
+# invalidates the customized graph.
+if [ ! -f "${OSRM_PREFIX}.partition" ] || [ ! -f "${OSRM_PREFIX}.cells" ]; then
+    rm -f "${OSRM_PREFIX}.mldgr"
     echo "  [2/3] Partitioning graph..."
     docker run --rm -v "${PWD}:/data" "$OSRM_IMAGE" \
         osrm-partition /data/montana-latest.osrm

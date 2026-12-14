@@ -87,7 +87,10 @@ else
 fi
 
 # Partition the graph (MLD - Multi-Level Dijkstra)
-if [ ! -f "${OSRM_FILE}.partition" ]; then
+# .partition and .cells are both written by osrm-partition; re-partitioning
+# invalidates the customized graph.
+if [ ! -f "${OSRM_FILE}.partition" ] || [ ! -f "${OSRM_FILE}.cells" ]; then
+    rm -f "${OSRM_FILE}.mldgr"
     echo "  [2/3] Partitioning graph..."
     docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
         osrm-partition "/data/$OSRM_FILE"
@@ -108,6 +111,16 @@ if [ ! -f "${OSRM_FILE}.mldgr" ]; then
 else
     echo "  ✓ Graph already customized"
 fi
+
+# Validate the finished dataset before deleting the source map: a dataset that
+# osrm-routed cannot load must never be reported as complete.
+if ! docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
+        osrm-routed --algorithm mld --trial=1 "/data/$OSRM_FILE" >/dev/null 2>&1; then
+    echo "✗ ${OSRM_FILE} failed validation (osrm-routed --trial=1)." >&2
+    echo "  Remove ${OSRM_FILE}.* and re-run this script to rebuild from scratch." >&2
+    exit 1
+fi
+echo "  ✓ Dataset validated"
 
 echo ""
 echo "→ Cleaning up to save disk space..."
