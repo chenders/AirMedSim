@@ -81,7 +81,8 @@ fi
 key="${GOOGLE_MAPS_API_KEY-$(sed -n 's/^GOOGLE_MAPS_API_KEY=//p' .env 2>/dev/null | tail -n 1)}"
 key="${key//\"/}"
 key="${key//\'/}"
-if [ -z "$key" ] || [ "$key" = "your_api_key_here" ]; then
+case "$key" in ""|your_api_key_here|your_google_maps_api_key_here|your_real_key) placeholder=1 ;; *) placeholder=0 ;; esac
+if [ "$placeholder" -eq 1 ]; then
     echo "Warning: GOOGLE_MAPS_API_KEY is not set in .env - the map UI will show an"
     echo "         error until you add a valid key and re-run 'make up'."
 fi
