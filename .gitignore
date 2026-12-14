@@ -53,6 +53,7 @@ htmlcov/
 .tox/
 .nox/
 .backend.pid
+.test-backend.pid
 .nginx.pid
 web/frontend/test-results
 

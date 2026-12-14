@@ -96,7 +96,7 @@ make test-frontend
 # UI Mode (recommended for development) - automatically starts backend
 make test-frontend-ui
 # Note: Backend stays running for UI mode. Stop manually when done:
-# kill `cat web/backend/.backend.pid` && rm web/backend/.backend.pid
+# kill `cat web/backend/.test-backend.pid` && rm web/backend/.test-backend.pid
 
 # Manual approach with backend running separately:
 # Terminal 1: cd web/backend && poetry run uvicorn api:app
@@ -303,7 +303,7 @@ npm run dev
 # 1. Check if backend dependencies installed: cd web/backend && poetry install
 # 2. Check if port 8000 already in use: lsof -ti:8000
 # 3. Kill any existing backend: kill $(lsof -ti:8000)
-# 4. Clean up PID file: rm -f web/backend/.backend.pid
+# 4. Clean up PID file: rm -f web/backend/.test-backend.pid
 # 5. Run backend manually: cd web/backend && poetry run uvicorn api:app
 ```
 

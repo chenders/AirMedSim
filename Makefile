@@ -36,26 +36,36 @@ test-backend:  ## Run backend API tests
 test-backend-coverage:  ## Run backend tests with coverage report
 	cd web/backend && poetry run pytest tests/ --cov=. --cov-report=term-missing --cov-report=html
 
+# Test targets use their own PID file so they never clobber a `make dev`
+# backend's .backend.pid, and refuse to start if :8000 is already taken.
 test-frontend:  ## Run frontend E2E tests with Playwright (auto-starts backend)
+	@if curl -s -m 2 -o /dev/null http://localhost:8000/ 2>/dev/null; then \
+		echo "ERROR: :8000 is already in use (make dev running? run 'make dev-stop' first)"; \
+		exit 1; \
+	fi
 	@echo "Starting backend server..."
-	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid; }
+	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .test-backend.pid; }
 	@echo "Waiting for backend to be ready..."
 	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
 	@echo "Backend ready, running frontend tests..."
-	@cd web/frontend && npm test; \
+	@(cd web/frontend && npm test); \
 	TEST_EXIT=$$?; \
 	echo "Stopping backend server..."; \
-	kill `cat web/backend/.backend.pid` 2>/dev/null || true; \
-	rm -f web/backend/.backend.pid; \
+	kill `cat web/backend/.test-backend.pid` 2>/dev/null || true; \
+	rm -f web/backend/.test-backend.pid; \
 	exit $$TEST_EXIT
 
 test-frontend-ui:  ## Run frontend tests in UI mode (auto-starts backend)
+	@if curl -s -m 2 -o /dev/null http://localhost:8000/ 2>/dev/null; then \
+		echo "ERROR: :8000 is already in use (make dev running? run 'make dev-stop' first)"; \
+		exit 1; \
+	fi
 	@echo "Starting backend server..."
-	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid; }
+	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .test-backend.pid; }
 	@echo "Waiting for backend to be ready..."
 	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
 	@echo "Backend ready, opening Playwright UI..."
-	@echo "Note: You must manually stop the backend when done (kill \`cat web/backend/.backend.pid\`)"
+	@echo "Note: You must manually stop the backend when done (kill \`cat web/backend/.test-backend.pid\`)"
 	@cd web/frontend && npm run test:ui
 
 test-e2e:  ## Alias for test-frontend
