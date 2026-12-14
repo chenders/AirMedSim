@@ -114,8 +114,17 @@ fi
 
 # Validate the finished dataset before deleting the source map: a dataset that
 # osrm-routed cannot load must never be reported as complete.
-if ! docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
-        osrm-routed --algorithm mld --trial=1 "/data/$OSRM_FILE" >/dev/null 2>&1; then
+set +e
+docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
+    osrm-routed --algorithm mld --trial=1 "/data/$OSRM_FILE" >/dev/null 2>&1
+rc=$?
+set -e
+# 125-127 are `docker run` failures (daemon, mount, exec), not a data verdict.
+if [ "$rc" -ge 125 ] && [ "$rc" -le 127 ]; then
+    echo "✗ Could not run the OSRM container to validate ${OSRM_FILE} (docker exit $rc)." >&2
+    echo "  The dataset was not judged; fix Docker and re-run this script." >&2
+    exit 1
+elif [ "$rc" -ne 0 ]; then
     echo "✗ ${OSRM_FILE} failed validation (osrm-routed --trial=1)." >&2
     echo "  Remove ${OSRM_FILE}.* and re-run this script to rebuild from scratch." >&2
     exit 1

@@ -34,7 +34,7 @@ OSRM_PREFIX="montana-latest.osrm"
 # Docker must work before anything is judged or touched: a daemon/pull failure
 # must never be mistaken for incompatible data.
 if ! docker info >/dev/null 2>&1; then
-    echo "✗ Docker is not running; nothing was changed." >&2
+    echo "✗ Docker is not running; existing OSRM artifacts were not changed." >&2
     exit 1
 fi
 docker image inspect "$OSRM_IMAGE" >/dev/null 2>&1 || docker pull -q "$OSRM_IMAGE" >/dev/null
@@ -62,7 +62,7 @@ if [ "$FORCE_REBUILD" -eq 0 ] && [ -f "${OSRM_PREFIX}.edges" ]; then
     set +e; trial; rc=$?; set -e
     # 125-127 are `docker run` failures (daemon, mount, exec), not data verdicts.
     if [ "$rc" -ge 125 ] && [ "$rc" -le 127 ]; then
-        echo "✗ Could not run the OSRM container (exit $rc); nothing was changed." >&2
+        echo "✗ Could not run the OSRM container (exit $rc); existing OSRM artifacts were not changed." >&2
         exit 1
     elif [ "$rc" -ne 0 ]; then
         echo "→ Existing OSRM artifacts are incompatible with the current image."
