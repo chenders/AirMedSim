@@ -38,6 +38,7 @@ as notes) until promoted into the table above.
 | pii-scan follow-ups | Hook: distinct message for scanner errors vs findings; lazy `ls-remote`; detectors for documented known limits (see `completed/pii-phi-push-gate`) |
 | docker/hybrid follow-ups | Atomic PBF download in `setup_osrm_region.sh`; port 5000 text in `setup_osrm.sh`; `VITE_API_URL` for test targets; Maps-key inline comments; host-mode simulation OSRM config (see `completed/docker-one-command-dev`) |
 | pre-existing Playwright map e2e failures | 2 tests (ambulance icons, journey-phase markers) fail on CI since the runner was repaired; no frontend change in the 2026-12-14 stack |
+| pi-infra `evaluate-openspec-as-universal-work-gate` | Deferred from `completed/tiered-work-gate-cross-project` task 8; owner has not asked |
 | portable gate rollout to other repos | Use the pack in [pi-infra](https://github.com/chenders/pi-infra/blob/main/docs/portable-work-gate.md) when the owner names a repo |
 
 ## How to use this file
