@@ -39,9 +39,9 @@ built from git history after the owner requested a full backfill.
 
 | Change | Status |
 | --- | --- |
-| [openspec-gate-and-tracking](changes/openspec-gate-and-tracking/proposal.md) | Applied process setup (`skip_specs`) |
-| [docker-stack-readiness-audit](changes/docker-stack-readiness-audit/proposal.md) | Complete investigation (`skip_specs`) |
-| [tiered-work-gate-cross-project](changes/tiered-work-gate-cross-project/proposal.md) | Applied 2026-12-14 — tiered gate + `NOW.md` |
+| [openspec-gate-and-tracking](completed/openspec-gate-and-tracking/proposal.md) | Applied process setup (`skip_specs`); archived |
+| [docker-stack-readiness-audit](completed/docker-stack-readiness-audit/proposal.md) | Complete investigation (`skip_specs`); archived |
+| [tiered-work-gate-cross-project](completed/tiered-work-gate-cross-project/proposal.md) | Applied 2026-12-14 — tiered gate + `NOW.md`; archived (2 deferrals in `NOW.md`) |
 | [docker-one-command-dev](completed/docker-one-command-dev/proposal.md) | Complete 2026-12-14 — `make up` / `make down` (PRs #70, #71); archived |
 | [pii-phi-push-gate](completed/pii-phi-push-gate/proposal.md) | Complete 2026-12-14 — pre-push + required CI PII/PHI gate (PR #69); archived |
 

@@ -37,7 +37,9 @@ needed a durable rule and a project `openspec/` tree.
 - [x] Global AGENTS.md OpenSpec gate present
 - [x] Repo AGENTS.md + openspec/ initialized
 - [x] Session changes recorded (audit + docker-one-command-dev)
-- [ ] Owner confirms gate wording is sufficient (optional sign-off)
+- [ ] Owner confirms gate wording is sufficient (optional sign-off) — not given;
+  superseded by [tiered-work-gate-cross-project](../tiered-work-gate-cross-project/proposal.md),
+  whose wording the owner approved. Archived 2026-12-14 at owner request.
 
 
 ## Specs

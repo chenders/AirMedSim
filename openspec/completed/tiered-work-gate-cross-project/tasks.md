@@ -24,7 +24,12 @@ done to get this work were talking about done".
   separate T2 product change; no compose/Makefile product edits in the policy
   portion of this apply
 - [ ] 7. **Cross-project adoption** — deferred; no repos named by the owner
+  (tracked in `openspec/NOW.md` → Not now; pack in pi-infra)
 - [ ] 8. **pi-infra evaluate change** — deferred; owner has not asked
+  (tracked in `openspec/NOW.md` → Not now)
+
+Archived to `openspec/completed/` 2026-12-14 at owner request; items 7-8 remain
+open deferrals, not completed work.
 
 ## Gate checklist
 

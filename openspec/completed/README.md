@@ -52,6 +52,17 @@ reviewed before merge.
 | --- | --- | --- |
 | [pii-phi-push-gate](pii-phi-push-gate/proposal.md) | `pii-phi-push-gate` | #69 `0fe9453` |
 | [docker-one-command-dev](docker-one-command-dev/proposal.md) | `local-docker-stack` | #70 `fd8fe39`, #71 `6195c0b` |
+| [tiered-work-gate-cross-project](tiered-work-gate-cross-project/proposal.md) | `agent-work-gate` | approved before apply; 2 deferrals tracked in `NOW.md` |
+
+## Process bootstrap and retrospective records (2026-12-14)
+
+These are **not** gated changes: one set up the gate itself, the other
+retroactively records an investigation that happened before the gate existed.
+
+| Change | Kind | Note |
+| --- | --- | --- |
+| [openspec-gate-and-tracking](openspec-gate-and-tracking/proposal.md) | process bootstrap (`skip_specs`) | optional sign-off never given; superseded by the tiered gate |
+| [docker-stack-readiness-audit](docker-stack-readiness-audit/proposal.md) | retrospective investigation (`skip_specs`) | preceded the gate; led to docker-one-command-dev |
 
 ## Active (non-historical) changes
 
