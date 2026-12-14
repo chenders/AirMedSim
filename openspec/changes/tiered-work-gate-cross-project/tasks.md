@@ -30,3 +30,7 @@ done to get this work were talking about done".
 
 - [x] G-APPROVE — owner approved this proposal (2026-12-14)
 - [x] G-APPLY — owner authorized the work (2026-12-14)
+
+> **Later (2026-12-14):** the portable pack was moved to
+> [`pi-infra/docs/portable-work-gate.md`](https://github.com/chenders/pi-infra/blob/main/docs/portable-work-gate.md) (cross-project material);
+> `openspec/PORTABLE_WORK_GATE.md` was removed here.

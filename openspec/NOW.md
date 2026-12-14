@@ -35,7 +35,7 @@ as notes) until promoted into the table above.
 | Change / idea | Note |
 | --- | --- |
 | merge `completed/` deltas into living `openspec/specs/` | Optional archaeology; run `openspec` archive/sync when it matters |
-| portable gate rollout to other repos | Copy `openspec/PORTABLE_WORK_GATE.md` when the owner names a repo |
+| portable gate rollout to other repos | Use the pack in [pi-infra](https://github.com/chenders/pi-infra/blob/main/docs/portable-work-gate.md) when the owner names a repo |
 
 ## How to use this file
 
