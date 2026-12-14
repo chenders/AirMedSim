@@ -1,4 +1,4 @@
-.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev
+.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev up down status logs
 
 # Default target
 .DEFAULT_GOAL := help
@@ -36,26 +36,36 @@ test-backend:  ## Run backend API tests
 test-backend-coverage:  ## Run backend tests with coverage report
 	cd web/backend && poetry run pytest tests/ --cov=. --cov-report=term-missing --cov-report=html
 
+# Test targets use their own PID file so they never clobber a `make dev`
+# backend's .backend.pid, and refuse to start if :8000 is already taken.
 test-frontend:  ## Run frontend E2E tests with Playwright (auto-starts backend)
+	@if ! python3 scripts/port_free.py 8000; then \
+		echo "ERROR: :8000 is already in use (make dev running? run 'make dev-stop' first)"; \
+		exit 1; \
+	fi
 	@echo "Starting backend server..."
-	@cd web/backend && poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
-	@echo "Waiting for backend to be ready..."
-	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
+	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .test-backend.pid; }
+	@echo "Waiting for backend to be ready (timeout: 60s; needs DATABASE_URL)..."
+	@bash -c 'pid=$$(cat web/backend/.test-backend.pid); end=$$((SECONDS+60)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited (is DATABASE_URL set?)"; rm -f web/backend/.test-backend.pid; exit 1; }; curl -s -m 2 -o /dev/null http://localhost:8000/api/ && exit 0; sleep 0.5; done; echo "ERROR: backend not ready after 60s"; kill "$$pid" 2>/dev/null; rm -f web/backend/.test-backend.pid; exit 1'
 	@echo "Backend ready, running frontend tests..."
-	@cd web/frontend && npm test; \
+	@(cd web/frontend && npm test); \
 	TEST_EXIT=$$?; \
 	echo "Stopping backend server..."; \
-	kill `cat web/backend/.backend.pid` 2>/dev/null || true; \
-	rm -f web/backend/.backend.pid; \
+	kill `cat web/backend/.test-backend.pid` 2>/dev/null || true; \
+	rm -f web/backend/.test-backend.pid; \
 	exit $$TEST_EXIT
 
 test-frontend-ui:  ## Run frontend tests in UI mode (auto-starts backend)
+	@if ! python3 scripts/port_free.py 8000; then \
+		echo "ERROR: :8000 is already in use (make dev running? run 'make dev-stop' first)"; \
+		exit 1; \
+	fi
 	@echo "Starting backend server..."
-	@cd web/backend && poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
-	@echo "Waiting for backend to be ready..."
-	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
+	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .test-backend.pid; }
+	@echo "Waiting for backend to be ready (timeout: 60s; needs DATABASE_URL)..."
+	@bash -c 'pid=$$(cat web/backend/.test-backend.pid); end=$$((SECONDS+60)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited (is DATABASE_URL set?)"; rm -f web/backend/.test-backend.pid; exit 1; }; curl -s -m 2 -o /dev/null http://localhost:8000/api/ && exit 0; sleep 0.5; done; echo "ERROR: backend not ready after 60s"; kill "$$pid" 2>/dev/null; rm -f web/backend/.test-backend.pid; exit 1'
 	@echo "Backend ready, opening Playwright UI..."
-	@echo "Note: You must manually stop the backend when done (kill \`cat web/backend/.backend.pid\`)"
+	@echo "Note: You must manually stop the backend when done (kill \`cat web/backend/.test-backend.pid\`)"
 	@cd web/frontend && npm run test:ui
 
 test-e2e:  ## Alias for test-frontend
@@ -134,12 +144,41 @@ show-deps:  ## Show dependency tree
 version:  ## Show current version
 	@poetry version
 
-# Docker commands
-docker-up:  ## Start all Docker services (OSRM, backend, frontend, nginx)
+# One-command Docker stack (primary operator UX)
+#
+#   make up      start the whole stack (postgres, osrm, backend, frontend, nginx)
+#   make down    stop it
+#   make status  show what is running
+#
+# Requires: Docker Desktop/engine running. OSRM map data is a volume-mounted
+# prerequisite - run `make setup-osrm` once if data/osrm is empty.
+up:  ## Start the whole stack in Docker (one command)
+	@bash scripts/docker_preflight.sh
 	docker compose up -d --build
+	@echo ""
+	@echo "AirMedSim stack starting."
+	@echo "  App (nginx):  http://localhost:9000"
+	@echo "  Frontend:     http://localhost:9003"
+	@echo "  Backend API:  http://localhost:9002  (docs at /docs)"
+	@echo "  OSRM:         http://localhost:9001"
+	@echo "  Postgres:     localhost:9004"
+	@echo ""
+	@echo "Follow logs: make logs    Stop: make down"
 
-docker-down:  ## Stop all Docker services
+down:  ## Stop the whole stack
 	docker compose down
+	@echo "AirMedSim stack stopped."
+
+status:  ## Show stack container status
+	docker compose ps
+
+logs:  ## Follow stack logs
+	docker compose logs -f
+
+# Docker commands
+docker-up: up  ## Alias for 'make up'
+
+docker-down: down  ## Alias for 'make down'
 
 docker-logs:  ## Show Docker service logs
 	docker compose logs -f
@@ -163,17 +202,27 @@ docker-logs-nginx:  ## Show nginx logs
 dev-backend:  ## Start backend development server
 	cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000
 
-dev-frontend:  ## Start frontend development server
-	cd web/frontend && npm run dev
+dev-frontend:  ## Start frontend dev server (API defaults to the host backend on :8000)
+	cd web/frontend && VITE_API_URL=$${VITE_API_URL:-http://localhost:8000} npm run dev
 
-dev:  ## Start full development environment (starts Docker + Backend in background)
+# Host backend talks to the Dockerised postgres on its published port.
+DEV_DATABASE_URL ?= postgresql://airmedsim:airmedsim_dev@localhost:9004/airmedsim
+
+dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poetry/Node)
 	@echo "==================================================================="
-	@echo "Starting AirMedSim Development Environment"
+	@echo "Starting AirMedSim Dev Environment (hybrid: Docker infra + host servers)"
 	@echo "==================================================================="
 	@echo ""
+	@echo "For the full stack in Docker instead, use: make up"
+	@echo ""
+	@echo "Checking that :8000 is free..."
+	@if ! python3 scripts/port_free.py 8000; then \
+		echo "ERROR: something is already listening on :8000 (stale backend? run 'make dev-stop')"; \
+		exit 1; \
+	fi
 	@echo "Checking OSRM data..."
 	@if [ ! -f data/osrm/montana-latest.osrm.mldgr ]; then \
-		echo "ERROR: OSRM data not found. Please run 'make setup-osrm' first."; \
+		echo "ERROR: OSRM MLD data not found. Please run 'make setup-osrm' first."; \
 		exit 1; \
 	fi
 	@echo "✓ OSRM data ready"
@@ -182,17 +231,19 @@ dev:  ## Start full development environment (starts Docker + Backend in backgrou
 	@cd web/backend && poetry install --no-interaction > /dev/null 2>&1 || { echo "Failed to install backend dependencies. Run 'cd web/backend && poetry install'"; exit 1; }
 	@echo "✓ Backend dependencies ready"
 	@echo ""
-	@echo "Starting Docker services (OSRM)..."
-	@$(MAKE) docker-up
+	@echo "Starting Docker infrastructure only (postgres, osrm-montana)..."
+	@docker compose up -d postgres osrm-montana
 	@echo ""
-	@echo "Waiting for OSRM to be ready..."
-	@bash -c 'until curl -sf "http://localhost:9001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1; do sleep 1; done'
+	@echo "Waiting for OSRM to be ready (timeout: 120s)..."
+	@bash -c 'end=$$((SECONDS+120)); while [ $$SECONDS -lt $$end ]; do curl -sf -m 3 "http://localhost:9001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1 && exit 0; sleep 1; done; echo "ERROR: OSRM not ready on :9001 after 120s (docker compose logs osrm-montana)"; exit 1'
 	@echo "✓ OSRM routing service ready at http://localhost:9001"
 	@echo ""
+	@echo "Applying database migrations..."
+	@cd web/backend && DATABASE_URL=$(DEV_DATABASE_URL) poetry run python db_bootstrap.py
 	@echo "Starting backend server in background..."
-	@cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid
+	@cd web/backend && { DATABASE_URL=$(DEV_DATABASE_URL) OSRM_URL=http://localhost:9001 poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid; }
 	@echo "Waiting for backend to be ready (timeout: 30s)..."
-	@bash -c 'count=0; while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; count=$$((count+1)); if [ $$count -gt 60 ]; then echo "ERROR: Backend failed to start after 30s. Check web/backend/backend.log"; cat web/backend/backend.log 2>/dev/null; exit 1; fi; done'
+	@bash -c 'pid=$$(cat web/backend/.backend.pid); end=$$((SECONDS+30)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited. See web/backend/backend.log"; tail -20 web/backend/backend.log; exit 1; }; curl -sf -m 2 -o /dev/null http://localhost:8000/health && exit 0; sleep 0.5; done; echo "ERROR: backend not healthy after 30s. See web/backend/backend.log"; tail -20 web/backend/backend.log; exit 1'
 	@echo "✓ Backend API ready at http://localhost:8000"
 	@echo ""
 	@echo "==================================================================="

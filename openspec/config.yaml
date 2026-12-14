@@ -1,0 +1,49 @@
+schema: spec-driven
+
+context: |
+  AirMedSim — inter-hospital patient transfer simulation
+  (SimPy DES + FastAPI + React). Stack details live in
+  CLAUDE.md and README; do not duplicate them here.
+
+  Hard agent constraints:
+  - Tiered OpenSpec gate (authority: ~/AGENTS.md and repo AGENTS.md): T0
+    read-only needs nothing; T1 small reversible fixes need owner intent but no
+    change; T2 needs an openspec change plus owner approval and apply, which
+    one clear go-ahead satisfies; T3 additionally needs explicit authorization
+    for the specific action.
+  - Prefer non-Anthropic providers unless the owner selected Anthropic for the
+    current work (see ~/.pi/agent/AGENTS.md).
+  - Google Maps and optional FR24/New Relic keys stay in gitignored .env files.
+  - OSRM map data under data/osrm/ is large. It is listed in .gitignore, but
+    older builds were committed before that rule and remain tracked (ignore
+    rules do not untrack files); those committed artifacts are stale for the
+    current image, so `make setup-osrm` is a required first-time step.
+  - Do not expose Postgres publicly; compose binds documented host ports only.
+
+rules:
+  proposal:
+    - Keep proposals concrete; name gates for blocked work
+    - Always include Non-goals and Completion criteria
+    - Prefer durable capability names (kebab-case), not task names
+  specs:
+    - Requirements are normative (SHALL / SHALL NOT)
+    - Every requirement needs at least one scenario
+    - Scenarios use GIVEN/WHEN/THEN and optional AND lines
+  design:
+    - Document decisions with alternatives considered
+    - Call out Docker vs host-dev seams and migration paths
+  tasks:
+    - Each task has Reads, Do, and a shell Verify when practical
+    - Mark BLOCKED tasks with named gates
+    - Prefer slices that leave the system runnable after each merge
+
+operations:
+  apply:
+    guidance:
+      - Apply T2 work only after owner approval and an apply ask (one clear
+        go-ahead satisfies both; never ask twice for the same work)
+      - Do not start sibling refactors outside the approved tasks list
+  archive:
+    guidance:
+      - Move to openspec/completed/ only after Verify passes
+      - Merge delta specs into openspec/specs/ only after implementation Verify

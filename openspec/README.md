@@ -1,0 +1,48 @@
+# OpenSpec — AirMedSim
+
+Tracks capability work for AirMedSim under the tiered OpenSpec work gate.
+
+## Start here
+
+- **[`NOW.md`](NOW.md) — the ordered work queue.** This is the only priority
+  list. `changes/` is not a queue; do not browse it to decide what is next.
+
+## Directory contract
+
+- [`NOW.md`](NOW.md) — ordered priority of what matters now (rewrite freely)
+- [`changes/`](changes/) — active work only (roughly ≤10 folders)
+- [`completed/`](completed/) — shipped/closed history (including git backfill)
+- [`changes/archive/`](changes/archive/) — tooling compatibility; prefer `completed/`
+- [`specs/`](specs/) — living capability specs after archive/merge
+- [`PORTABLE_WORK_GATE.md`](PORTABLE_WORK_GATE.md) — copy-paste gate for other repos
+
+## Gate
+
+Classify work by tier before acting; when unsure, treat it as **T2**.
+
+| Tier | Work | Gate |
+| --- | --- | --- |
+| T0 | Read-only investigation, answering questions | None |
+| T1 | Small safe reversible fix (≤3 files, no contract change) | Owner may just ask |
+| T2 | Behavior/API/schema/config/Docker-contract/process | Change + approval + apply ask |
+| T3 | Deploy, secrets, irreversible data loss, unauthorized paid spend | T2 + explicit authorization |
+
+One clear owner go-ahead counts as approval **and** apply. The full policy is in
+the global `~/AGENTS.md` and this repo's `AGENTS.md`.
+
+## Historical backfill
+
+See [`completed/README.md`](completed/README.md) for the retroactive epoch index
+built from git history after the owner requested a full backfill.
+
+## Applied changes
+
+| Change | Status |
+| --- | --- |
+| [openspec-gate-and-tracking](changes/openspec-gate-and-tracking/proposal.md) | Applied process setup (`skip_specs`) |
+| [docker-stack-readiness-audit](changes/docker-stack-readiness-audit/proposal.md) | Complete investigation (`skip_specs`) |
+| [tiered-work-gate-cross-project](changes/tiered-work-gate-cross-project/proposal.md) | Applied 2026-12-14 — tiered gate + `NOW.md` |
+| [docker-one-command-dev](changes/docker-one-command-dev/proposal.md) | Applied 2026-12-14 — `make up` / `make down` |
+
+Completion is recorded here and in git; `AGENTS.md` deliberately does not keep a
+changelog or task list.

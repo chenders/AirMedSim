@@ -14,12 +14,33 @@ Interactive web dashboard for visualizing Montana hospital transfer network and 
 
 ## Quick Start
 
-### Prerequisites
-- Python 3.11+ with Poetry
-- Node.js 18+
-- Google Maps API key (already configured in `.env.local`)
+### Full stack in Docker (recommended)
 
-### Start Everything (Easy Way)
+No host Python or Node required. Needs Docker, `make`, `bash`, `curl` and a
+Google Maps API key in the root `.env` as `GOOGLE_MAPS_API_KEY` (`make up`
+creates `.env` from `.env.example` on first run; the map shows an error until
+the key is set):
+
+```bash
+make setup-osrm   # first time only: build Montana routing data
+make up           # start the whole stack
+```
+
+Open **http://localhost:9000** (nginx). Frontend is also on
+http://localhost:9003, backend API on http://localhost:9002. Stop with
+`make down`.
+
+### Local host development
+
+#### Prerequisites
+
+- Python 3.12 with Poetry
+- Node.js 20+
+- Google Maps API key in `web/frontend/.env.local` as
+  `VITE_GOOGLE_MAPS_API_KEY=...` (Vite only reads `VITE_`-prefixed variables)
+
+#### Start Everything (Easy Way)
+
 ```bash
 # From project root
 ./start-web.sh

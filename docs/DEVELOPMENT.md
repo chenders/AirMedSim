@@ -4,11 +4,18 @@ This guide covers development setup, testing, and contribution workflow for AirM
 
 ## Prerequisites
 
+**For the Docker stack (recommended):** Docker, `make`, `bash`, `curl`, and a
+Google Maps API key (`GOOGLE_MAPS_API_KEY` in the root `.env`). See the README
+quick start — `make up` runs everything; no host Python/Node/Poetry is needed.
+
+**For local host development:**
+
 - **Python 3.12** - Core simulation engine and backend
 - **Node.js 20+** and npm - Frontend development
 - **Poetry** - Python dependency management
 - **Git** - Version control
 - **Google Maps API Key** - For mapping and geocoding
+- **Docker** - For OSRM routing and infrastructure services
 
 ## Initial Setup
 
@@ -70,12 +77,39 @@ VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 
 ## Running the Application
 
-### Backend API
+### Hybrid mode: Docker infrastructure + host servers (`make dev`)
+
+Prerequisites: OSRM data built once (`make setup-osrm`), host Python 3.12 +
+Poetry, Node 20+.
+
+```bash
+make dev            # postgres + OSRM in Docker, migrations, host API on :8000
+make dev-frontend   # host Vite on :5173, API pointed at :8000 (VITE_API_URL overrides)
+make dev-stop       # stop the host API and the Docker services
+```
+
+`make dev` points the host backend at the Dockerised database
+(`localhost:9004`) and OSRM (`localhost:9001`), and fails fast with a log tail
+if the API exits or is not healthy within 30 s, or if something already
+listens on `:8000`.
+
+**Known limitation:** simulations read their OSRM host from the scenario
+config (`config/montana_simulation.yaml`, `routing.osrm_host:
+http://osrm-montana:5000`), which only resolves inside Docker. In hybrid mode
+simulations therefore fall back to straight-line routing unless you set
+`routing.osrm_host: http://localhost:9001` in a local copy of the config. Use
+`make up` for road-routed simulations.
+
+### Backend API (manual)
+
+The backend requires `DATABASE_URL`. Against the Dockerised database:
 
 Start the FastAPI backend server:
 
 ```bash
 cd web/backend
+export DATABASE_URL=postgresql://airmedsim:airmedsim_dev@localhost:9004/airmedsim
+poetry run python db_bootstrap.py   # apply migrations
 poetry run uvicorn api:app --reload
 ```
 
