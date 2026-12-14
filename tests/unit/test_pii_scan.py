@@ -76,6 +76,22 @@ class TestIgnores(unittest.TestCase):
     def test_mask_exact(self):
         self.assertEqual(pii.mask(SSN), "12*******89")
 
+    def test_mask_hides_short_names(self):
+        self.assertEqual(pii.mask("Li Wu", "patient-name"), "L****")
+
+    def test_unquote_git_path(self):
+        self.assertEqual(
+            pii.unquote_git_path('"b/caf\\303\\251\\"q.csv"'), 'b/café"q.csv'
+        )
+        self.assertEqual(pii.unquote_git_path("b/plain.txt"), "b/plain.txt")
+
+    def test_long_token_without_at_is_fast(self):
+        import time
+
+        start = time.monotonic()
+        pii.scan_line("A" * 200_000)
+        self.assertLess(time.monotonic() - start, 2.0)
+
 
 class GitRepo(unittest.TestCase):
     """Throwaway repo with the scanner installed at scripts/pii_scan.py."""
@@ -135,9 +151,41 @@ class TestHistory(GitRepo):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("b.txt:3: ssn", r.stdout)
 
-    def test_non_ascii_and_quoted_filenames(self):
+    def test_noprefix_config_does_not_hide_paths(self):
+        self.git("config", "diff.noprefix", "true")
         base = self.git("rev-parse", "HEAD")
-        names = ["données.csv", 'we"ird.txt']
+        self.commit("leak", {"n.txt": f"ssn {SSN}\n"})
+        r = self.scan("--range", f"{base}..HEAD")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("n.txt:1: ssn", r.stdout)
+
+    def test_diff_attribute_does_not_hide_text(self):
+        self.commit("attrs", {".gitattributes": "*.csv -diff\n"})
+        base = self.git("rev-parse", "HEAD")
+        self.commit("leak", {"p.csv": f"id,ssn\n1,{SSN}\n"})
+        self.commit("hide", remove=["p.csv"])
+        r = self.scan("--range", f"{base}..HEAD")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("p.csv:2: ssn", r.stdout)
+
+    def test_missing_explicit_file_fails_closed(self):
+        self.assertEqual(self.scan("no-such-file.txt").returncode, 2)
+
+    @unittest.skipIf(
+        os.name == "nt", "quote characters are invalid in Windows filenames"
+    )
+    def test_quoted_filenames(self):
+        base = self.git("rev-parse", "HEAD")
+        names = ['we"ird.txt', 'café"x.txt']
+        self.commit("leak", dict.fromkeys(names, f"ssn {SSN}\n"))
+        r = self.scan("--range", f"{base}..HEAD")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        for n in names:
+            self.assertIn(f"{n}:1: ssn", r.stdout)
+
+    def test_non_ascii_filenames(self):
+        base = self.git("rev-parse", "HEAD")
+        names = ["données.csv"]
         self.commit("leak", dict.fromkeys(names, f"ssn {SSN}\n"))
         r = self.scan("--range", f"{base}..HEAD")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -177,7 +225,7 @@ class TestAllowlist(GitRepo):
 class TestHook(GitRepo):
     """hooks/pre-push must exclude only commits already on the DESTINATION remote."""
 
-    def run_hook(self, remote, local_sha):
+    def run_hook(self, remote, url, local_sha):
         hooks = self.dir / "hooks"
         hooks.mkdir(exist_ok=True)
         shutil.copy(HOOK, hooks / "pre-push")
@@ -188,7 +236,7 @@ class TestHook(GitRepo):
         (hooks / "pii-only.sh").write_text(text[start:end])
         zero = "0" * 40
         return subprocess.run(
-            ["bash", str(hooks / "pii-only.sh"), remote, "url"],
+            ["bash", str(hooks / "pii-only.sh"), remote, url],
             cwd=self.dir,
             input=f"refs/heads/x {local_sha} refs/heads/x {zero}\n",
             capture_output=True,
@@ -207,13 +255,16 @@ class TestHook(GitRepo):
         self.git("remote", "add", "dest", str(dest))
         leak = self.commit("leak", {"c.txt": f"ssn {SSN}\n"})
         self.git("push", "-q", "other", "main")  # now on refs/remotes/other/*
-        r = self.run_hook("dest", leak)
+        r = self.run_hook("dest", str(dest), leak)
         self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("c.txt:1: ssn", r.stdout)
         # Already published to the destination: excluded, clean.
         self.git("push", "-q", "dest", "main")
-        r = self.run_hook("dest", leak)
+        r = self.run_hook("dest", str(dest), leak)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        # Same remote name but a different push URL: tracking refs prove nothing.
+        r = self.run_hook("dest", str(other), leak)
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

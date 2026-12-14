@@ -3,3 +3,4 @@
 data/raw/cms_hospitals_*.csv  # public CMS Hospital General Info: facility switchboard numbers
 *.lock  # lockfiles: package integrity hashes only
 *package-lock.json  # lockfiles: package integrity hashes only
+tests/unit/test_pii_scan.py  # synthetic detector fixtures (test card/SSN values, example.com, 555)
