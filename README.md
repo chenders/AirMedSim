@@ -167,8 +167,9 @@ cd web/frontend
 npm install
 ```
 
-See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the full host workflow
-(`make dev`, `make dev-backend`, `make dev-frontend`, testing and linting).
+See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#hybrid-mode-docker-infrastructure--host-servers-make-dev)
+for the hybrid host workflow (`make dev`, `make dev-frontend`, `make dev-stop`)
+and its known limitation (simulations need a host-reachable OSRM config).
 
 ### Environment Setup
 

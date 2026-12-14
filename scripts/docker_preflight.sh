@@ -76,7 +76,10 @@ fi
 
 # 4. Google Maps key: the frontend map cannot load without one. Warn, do not
 # fail - the API and simulation still work.
-key=$(sed -n 's/^GOOGLE_MAPS_API_KEY=//p' .env 2>/dev/null | tail -n 1)
+# Compose gives an exported shell variable precedence over .env; strip quotes.
+key="${GOOGLE_MAPS_API_KEY:-$(sed -n 's/^GOOGLE_MAPS_API_KEY=//p' .env 2>/dev/null | tail -n 1)}"
+key="${key//\"/}"
+key="${key//\'/}"
 if [ -z "$key" ] || [ "$key" = "your_api_key_here" ]; then
     echo "Warning: GOOGLE_MAPS_API_KEY is not set in .env - the map UI will show an"
     echo "         error until you add a valid key and re-run 'make up'."

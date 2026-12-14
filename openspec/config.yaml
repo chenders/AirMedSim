@@ -14,8 +14,10 @@ context: |
   - Prefer non-Anthropic providers unless the owner selected Anthropic for the
     current work (see ~/.pi/agent/AGENTS.md).
   - Google Maps and optional FR24/New Relic keys stay in gitignored .env files.
-  - OSRM map data under data/osrm/ is large and gitignored; first-time setup is
-    a named setup step, not assumed present on every clone.
+  - OSRM map data under data/osrm/ is large. It is listed in .gitignore, but
+    older builds were committed before that rule and remain tracked (ignore
+    rules do not untrack files); those committed artifacts are stale for the
+    current image, so `make setup-osrm` is a required first-time step.
   - Do not expose Postgres publicly; compose binds documented host ports only.
 
 rules:

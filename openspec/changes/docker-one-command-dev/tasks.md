@@ -64,7 +64,9 @@ These were **pre-existing**, exposed (not caused) by this change:
    `docker-compose.yml` and `docker-compose.osrm.yml`.
 
 Local build artifacts: `data/osrm/` was re-extracted from a freshly downloaded
-Montana PBF (~102 MB). That directory is gitignored.
+Montana PBF (~102 MB). The directory is in `.gitignore`, but older artifacts
+were committed before that rule and stay tracked (and stale); the rebuilt files
+are deliberately not committed.
 
 ## Gate checklist
 

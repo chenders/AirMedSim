@@ -38,7 +38,7 @@ test-backend-coverage:  ## Run backend tests with coverage report
 
 test-frontend:  ## Run frontend E2E tests with Playwright (auto-starts backend)
 	@echo "Starting backend server..."
-	@cd web/backend && poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
+	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid; }
 	@echo "Waiting for backend to be ready..."
 	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
 	@echo "Backend ready, running frontend tests..."
@@ -51,7 +51,7 @@ test-frontend:  ## Run frontend E2E tests with Playwright (auto-starts backend)
 
 test-frontend-ui:  ## Run frontend tests in UI mode (auto-starts backend)
 	@echo "Starting backend server..."
-	@cd web/backend && poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid
+	@cd web/backend && { poetry run uvicorn api:app --host 127.0.0.1 --port 8000 > /dev/null 2>&1 & echo $$! > .backend.pid; }
 	@echo "Waiting for backend to be ready..."
 	@bash -c 'while ! curl -s http://localhost:8000/api/ > /dev/null; do sleep 0.5; done'
 	@echo "Backend ready, opening Playwright UI..."
@@ -192,8 +192,8 @@ docker-logs-nginx:  ## Show nginx logs
 dev-backend:  ## Start backend development server
 	cd web/backend && poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000
 
-dev-frontend:  ## Start frontend development server
-	cd web/frontend && npm run dev
+dev-frontend:  ## Start frontend dev server (API defaults to the host backend on :8000)
+	cd web/frontend && VITE_API_URL=$${VITE_API_URL:-http://localhost:8000} npm run dev
 
 # Host backend talks to the Dockerised postgres on its published port.
 DEV_DATABASE_URL ?= postgresql://airmedsim:airmedsim_dev@localhost:9004/airmedsim
@@ -220,15 +220,19 @@ dev:  ## Local hybrid dev: Docker infra + host backend/frontend (needs host Poet
 	@docker compose up -d postgres osrm-montana
 	@echo ""
 	@echo "Waiting for OSRM to be ready (timeout: 120s)..."
-	@bash -c 'for _ in $$(seq 120); do curl -sf "http://localhost:9001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1 && exit 0; sleep 1; done; echo "ERROR: OSRM not ready on :9001 after 120s (docker compose logs osrm-montana)"; exit 1'
+	@bash -c 'end=$$((SECONDS+120)); while [ $$SECONDS -lt $$end ]; do curl -sf -m 3 "http://localhost:9001/route/v1/driving/-112.0391,46.5891;-113.9940,46.8721" >/dev/null 2>&1 && exit 0; sleep 1; done; echo "ERROR: OSRM not ready on :9001 after 120s (docker compose logs osrm-montana)"; exit 1'
 	@echo "✓ OSRM routing service ready at http://localhost:9001"
 	@echo ""
 	@echo "Applying database migrations..."
 	@cd web/backend && DATABASE_URL=$(DEV_DATABASE_URL) poetry run python db_bootstrap.py
 	@echo "Starting backend server in background..."
-	@cd web/backend && DATABASE_URL=$(DEV_DATABASE_URL) OSRM_URL=http://localhost:9001 poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid
+	@if curl -s -m 2 -o /dev/null http://localhost:8000/ 2>/dev/null; then \
+		echo "ERROR: something is already listening on :8000 (stale backend? run 'make dev-stop')"; \
+		exit 1; \
+	fi
+	@cd web/backend && { DATABASE_URL=$(DEV_DATABASE_URL) OSRM_URL=http://localhost:9001 poetry run uvicorn api:app --reload --host 0.0.0.0 --port 8000 > backend.log 2>&1 & echo $$! > .backend.pid; }
 	@echo "Waiting for backend to be ready (timeout: 30s)..."
-	@bash -c 'count=0; while ! curl -s http://localhost:8000/api/ > /dev/null 2>&1; do sleep 0.5; count=$$((count+1)); if [ $$count -gt 60 ]; then echo "ERROR: Backend failed to start after 30s. Check web/backend/backend.log"; cat web/backend/backend.log 2>/dev/null; exit 1; fi; done'
+	@bash -c 'pid=$$(cat web/backend/.backend.pid); end=$$((SECONDS+30)); while [ $$SECONDS -lt $$end ]; do kill -0 "$$pid" 2>/dev/null || { echo "ERROR: backend exited. See web/backend/backend.log"; tail -20 web/backend/backend.log; exit 1; }; curl -sf -m 2 -o /dev/null http://localhost:8000/health && exit 0; sleep 0.5; done; echo "ERROR: backend not healthy after 30s. See web/backend/backend.log"; exit 1'
 	@echo "✓ Backend API ready at http://localhost:8000"
 	@echo ""
 	@echo "==================================================================="
