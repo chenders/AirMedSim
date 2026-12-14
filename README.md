@@ -127,6 +127,10 @@ GOOGLE_MAPS_API_KEY=your_real_key
 | OSRM routing | http://localhost:9001 |
 | PostgreSQL | localhost:9004 |
 
+Run a simulation from the command line, also Docker-only: `make run` (or
+`make run-output` to write `results/run.json`). `make run-host` uses the host
+Poetry toolchain instead.
+
 Useful: `make status` (what is running), `make logs` (follow logs),
 `make down` (stop the stack). Database migrations run automatically when the
 backend container starts, on fresh and existing databases alike.

@@ -1,4 +1,4 @@
-.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev up down status logs
+.PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev up down status logs run-host docker-check
 
 # Default target
 .DEFAULT_GOAL := help
@@ -11,12 +11,26 @@ help:  ## Show this help message
 install:  ## Install dependencies with Poetry
 	poetry install
 
-run:  ## Run simulation with default configuration
+# Simulations run inside the backend image, which has every Python dependency,
+# so a host needs only Docker (no Poetry, no PyYAML). The repo is mounted at
+# /repo and the container runs as the invoking user so output files are not
+# owned by root on Linux. Use `make run-host` for the Poetry toolchain.
+DOCKER_SIM = docker compose run --rm --no-deps -T \
+	--user "$$(id -u):$$(id -g)" -e HOME=/tmp \
+	-v "$(CURDIR):/repo" -w /repo --entrypoint python backend
+
+docker-check:
+	@docker info >/dev/null 2>&1 || { echo "ERROR: Docker is not running. Start Docker and retry (or use 'make run-host' with Poetry)."; exit 1; }
+
+run: docker-check  ## Run simulation with default configuration (Docker; no host Python needed)
+	$(DOCKER_SIM) run_simulation.py
+
+run-host:  ## Run simulation with the host Poetry toolchain (needs 'make install')
 	poetry run python run_simulation.py
 
-run-output:  ## Run simulation and save results to results/run.json
+run-output: docker-check  ## Run simulation and save results to results/run.json (Docker)
 	@mkdir -p results
-	poetry run python run_simulation.py --output results/run.json
+	$(DOCKER_SIM) run_simulation.py --output results/run.json
 
 test:  ## Run all tests
 	poetry run pytest
