@@ -1,0 +1,39 @@
+name: PII/PHI scan
+
+# Runs on every PR and every branch push, with no path filter, so it can be a
+# required check and also covers branches pushed without a PR.
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  pii-scan:
+    name: PII/PHI scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scanner self-test
+        run: python -m unittest tests/unit/test_pii_scan.py -v
+      - name: Scan tracked tree
+        run: python scripts/pii_scan.py --all
+      - name: Scan every commit in this PR / push
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          ZERO=$(printf '0%.0s' $(seq 40))
+          # A force-push can leave `before` unreachable; scan all head history.
+          if [ -z "$BASE" ] || [ "$BASE" = "$ZERO" ] \
+             || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python scripts/pii_scan.py --range "$HEAD_SHA"
+          else
+            python scripts/pii_scan.py --range "$BASE..$HEAD_SHA"
+          fi

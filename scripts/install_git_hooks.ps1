@@ -28,6 +28,8 @@ $DestHook = Join-Path $HooksDir "pre-push"
 if (Test-Path $SourceHook) {
     Write-Host "Installing pre-push hook..."
     Copy-Item $SourceHook $DestHook -Force
+    # Fallback scanner so branches that predate scripts/pii_scan.py are gated.
+    Copy-Item (Join-Path $PSScriptRoot "pii_scan.py") (Join-Path $HooksDir "pii_scan.py") -Force
     Write-Host "$(([char]0x2713)) Pre-push hook installed" -ForegroundColor Green
 } else {
     Write-Host "X Error: hooks/pre-push not found" -ForegroundColor Red
