@@ -271,7 +271,7 @@ class TestAllowlist(GitRepo):
 class TestHook(GitRepo):
     """hooks/pre-push must exclude only commits already on the DESTINATION remote."""
 
-    def run_hook(self, remote, url, local_sha):
+    def run_hook(self, remote, url, local_sha, path=None):
         hooks = self.dir / "hooks"
         hooks.mkdir(exist_ok=True)
         shutil.copy(HOOK, hooks / "pre-push")
@@ -284,7 +284,7 @@ class TestHook(GitRepo):
         )
         zero = "0" * 40
         return subprocess.run(
-            ["bash", str(hooks / "pii-only.sh"), remote, url],
+            [shutil.which("bash") or "bash", str(hooks / "pii-only.sh"), remote, url],
             cwd=self.dir,
             input=f"refs/heads/x {local_sha} refs/heads/x {zero}\n",
             capture_output=True,
@@ -296,8 +296,28 @@ class TestHook(GitRepo):
                 "LC_ALL": "C",
                 "PYTHONUTF8": "1",
                 "PYTHONIOENCODING": "utf-8",
+                **({"PATH": path} if path else {}),
             },
         )
+
+    def _shim_path(self, name, with_python):
+        shim = self.dir / name
+        shim.mkdir()
+        if with_python:
+            os.symlink(sys.executable, shim / "python")
+        for tool in ("git", "awk", "sort", "tr"):
+            os.symlink(shutil.which(tool), shim / tool)
+        return str(shim)
+
+    def test_python_only_path(self):
+        """Windows-style installs provide `python`, not `python3`."""
+        leak = self.commit("leak", {"d.txt": f"ssn {SSN}\n"})
+        nowhere = str(self.dir / "nowhere.git")
+        r = self.run_hook("none", nowhere, leak, path=self._shim_path("py", True))
+        self.assertIn("d.txt:1: ssn", r.stdout, r.stdout + r.stderr)
+        r = self.run_hook("none", nowhere, leak, path=self._shim_path("nopy", False))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("No Python 3 interpreter", r.stdout)
 
     def test_commit_on_other_remote_is_still_scanned(self):
         other = self.dir.parent / (self.dir.name + "-other.git")

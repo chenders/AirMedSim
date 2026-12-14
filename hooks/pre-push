@@ -24,6 +24,19 @@ if [ ! -f "$PII_SCANNER" ]; then
     echo "❌ PII/PHI scanner not found. Run scripts/install_git_hooks.sh."
     exit 1
 fi
+# Windows installs often provide `python` or `py`, not `python3`.
+PII_PY=""
+for cand in python3 python "py -3"; do
+    # shellcheck disable=SC2086  # "py -3" is intentionally split
+    if $cand -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+        PII_PY="$cand"
+        break
+    fi
+done
+if [ -z "$PII_PY" ]; then
+    echo "❌ No Python 3 interpreter found (tried python3, python, py -3); cannot run the PII/PHI scan."
+    exit 1
+fi
 ZERO=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
 # $1 is the destination remote name (or a URL), $2 the URL being pushed to.
 # Exclude only commits the destination itself advertises right now. Local
@@ -47,7 +60,8 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     else
         range="$local_sha$EXCLUDE"          # new branch, or remote tip unknown locally
     fi
-    python3 "$PII_SCANNER" --range "$range" || PII_FAIL=1
+    # shellcheck disable=SC2086  # PII_PY may be "py -3"
+    $PII_PY "$PII_SCANNER" --range "$range" || PII_FAIL=1
 done
 if [ "$PII_FAIL" -ne 0 ]; then
     echo ""
