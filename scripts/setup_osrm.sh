@@ -28,8 +28,41 @@ echo "→ Processing OSM data for OSRM..."
 echo "  This will take a few minutes on first run..."
 echo ""
 
+# Detect artifacts left by an older OSRM image. OSRM validates a fingerprint
+# written at extract time; artifacts from a different build fail with
+# "osrm_fingerprint.meta: Datatype size does not match file size". Such data is
+# unusable by the current image and must be re-extracted, not merely re-used.
+FORCE_REBUILD=0
+if [ "${1:-}" = "--force" ]; then
+    FORCE_REBUILD=1
+    echo "→ --force: rebuilding OSRM data from scratch"
+fi
+
+# A stale build is detected by the current image failing to initialize its
+# artifacts. `--trial=1` makes osrm-routed load the data then exit immediately
+# (it takes a boolean value, not the data path).
+#
+# Note: OSRM uses "montana-latest.osrm" purely as a filename PREFIX - there is
+# no bare file by that name. Presence is checked via .edges, which exists after
+# osrm-extract and is present in both healthy and stale builds (unlike .mldgr,
+# which only exists in a completed MLD build).
+OSRM_PREFIX="montana-latest.osrm"
+if [ "$FORCE_REBUILD" -eq 0 ] && [ -f "${OSRM_PREFIX}.edges" ]; then
+    if ! docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
+            osrm-routed --algorithm mld --trial=1 "/data/${OSRM_PREFIX}" >/dev/null 2>&1; then
+        echo "→ Existing OSRM artifacts are incompatible with the current image."
+        echo "  Rebuilding from scratch (this re-downloads the map data)."
+        FORCE_REBUILD=1
+    fi
+fi
+
+if [ "$FORCE_REBUILD" -eq 1 ]; then
+    echo "→ Removing stale OSRM artifacts..."
+    rm -f montana-latest.osrm montana-latest.osrm.*
+fi
+
 # Extract road network
-if [ ! -f "montana-latest.osrm" ]; then
+if [ ! -f "${OSRM_PREFIX}.edges" ]; then
     echo "  [1/3] Extracting road network..."
     docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
         osrm-extract -p /opt/car.lua /data/montana-latest.osm.pbf
@@ -49,7 +82,10 @@ else
 fi
 
 # Customize the graph
-if [ ! -f "montana-latest.osrm.cells" ]; then
+# Guard on .mldgr (written by osrm-customize), NOT .cells - osrm-partition also
+# writes .cells, so guarding on it would skip customization on every clean run
+# and leave an unusable half-MLD dataset (no .mldgr/.datasource_names).
+if [ ! -f "${OSRM_PREFIX}.mldgr" ]; then
     echo "  [3/3] Customizing graph..."
     docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
         osrm-customize /data/montana-latest.osrm

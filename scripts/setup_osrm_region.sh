@@ -27,7 +27,7 @@ if [ -z "$1" ]; then
     echo "Example: $0 PA"
     echo ""
     echo "Available states:"
-    echo "  ${!STATE_NAMES[@]}" | tr ' ' '\n' | sort | tr '\n' ' '
+    echo "  ${!STATE_NAMES[*]}" | tr ' ' '\n' | sort | tr '\n' ' '
     echo ""
     exit 1
 fi
@@ -92,7 +92,10 @@ else
 fi
 
 # Customize the graph
-if [ ! -f "${OSRM_FILE}.cells" ]; then
+# Guard on .mldgr (written by osrm-customize), NOT .cells - osrm-partition also
+# writes .cells, so guarding on it would skip customization on every clean run
+# and leave an unusable half-MLD dataset (no .mldgr/.datasource_names).
+if [ ! -f "${OSRM_FILE}.mldgr" ]; then
     echo "  [3/3] Customizing graph..."
     docker run --rm -v "${PWD}:/data" ghcr.io/project-osrm/osrm-backend:latest \
         osrm-customize "/data/$OSRM_FILE"
