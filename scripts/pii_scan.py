@@ -14,7 +14,8 @@ Usage:
 
 Suppression (use sparingly, reviewed in PRs):
   * inline: append ``pii-scan: allow`` in a comment on the same line
-  * path:   add a glob to ``.pii-scan-allow`` (one per line, # comments)
+  * path:   add ``<glob>  # <reason>`` to ``.pii-scan-allow``; a reason is
+            required and match-everything globs are rejected
 
 Exit status: 0 clean, 1 findings, 2 usage/git error.
 Matched values are masked in output so the scan itself never leaks them.
@@ -31,7 +32,7 @@ from pathlib import Path
 
 ALLOW_MARK = "pii-scan: allow"
 ALLOW_FILE = ".pii-scan-allow"
-MAX_BYTES = 2_000_000
+BINARY_SNIFF = 8192
 
 # Domains that are never personal: RFC 2606 examples, vendors, our own infra.
 SAFE_EMAIL_DOMAINS = {
@@ -46,7 +47,9 @@ SAFE_EMAIL_DOMAINS = {
 SAFE_EMAIL_LOCALS = {"noreply", "no-reply", "donotreply", "admin", "support", "info"}
 
 SSN = re.compile(r"(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])")
-CARD = re.compile(r"(?<![0-9A-Za-z])(?:\d[ -]?){12,18}\d(?![0-9A-Za-z])")
+# Not adjacent to word chars or a decimal point: floats like 497.2045333405606
+# have long fractional digit runs that can pass Luhn by chance.
+CARD = re.compile(r"(?<![0-9A-Za-z.])(?:\d[ -]?){12,18}\d(?![0-9A-Za-z]|\.\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
 PHONE = re.compile(
     r"(?<![\w.-])(?:\+?1[ .-]?)?\(?([2-9]\d{2})\)?[ .-]([2-9]\d{2})[ .-](\d{4})(?![\w-])"
@@ -93,7 +96,7 @@ def scan_line(line: str) -> list[tuple[str, str]]:
         digits = re.sub(r"\D", "", m.group(0))
         if (
             13 <= len(digits) <= 19
-            and digits[0] in "3456"
+            and digits[0] in "23456"
             and luhn(digits)
             and len(set(digits)) > 1
         ):
@@ -123,78 +126,124 @@ def scan_line(line: str) -> list[tuple[str, str]]:
     return found
 
 
+class AllowlistError(ValueError):
+    pass
+
+
 def load_allow_globs(root: Path) -> list[str]:
+    """Parse ``.pii-scan-allow``: each entry is ``<glob>  # <reason>``."""
     p = root / ALLOW_FILE
     if not p.exists():
         return []
-    return [
-        ln.strip()
-        for ln in p.read_text().splitlines()
-        if ln.strip() and not ln.startswith("#")
-    ]
+    globs = []
+    for n, raw in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        glob, sep, reason = line.partition("#")
+        glob = glob.strip()
+        if not sep or not reason.strip():
+            raise AllowlistError(f"{ALLOW_FILE}:{n}: entry needs an inline '# reason'")
+        if fnmatch.fnmatch("a/b/c.txt", glob) and fnmatch.fnmatch("x.py", glob):
+            raise AllowlistError(f"{ALLOW_FILE}:{n}: glob {glob!r} matches everything")
+        globs.append(glob)
+    return globs
 
 
-def git(*args: str) -> str:
+def git_bytes(root: Path, *args: str) -> bytes:
     return subprocess.run(
-        ["git", *args], check=True, capture_output=True, text=True
+        ["git", "-C", str(root), *args], check=True, capture_output=True
     ).stdout
 
 
-def scan_file(path: Path) -> list[tuple[int, str, str]]:
-    try:
-        data = path.read_bytes()
-    except OSError:
-        return []
-    if len(data) > MAX_BYTES or b"\0" in data[:8192]:
-        return []  # binary or huge artefact; not scanned as text
-    out = []
-    for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-        if ALLOW_MARK in line:
-            continue
-        out.extend((n, kind, val) for kind, val in scan_line(line))
+def unquote_git_path(raw: str) -> str:
+    """Undo git's C-style quoting of unusual paths (``"b/donn\\303\\251es"``)."""
+    if not (raw.startswith('"') and raw.endswith('"')):
+        return raw
+    body = raw[1:-1].encode("latin-1", "backslashreplace")
+    return body.decode("unicode_escape").encode("latin-1").decode("utf-8", "replace")
+
+
+def is_binary(path: Path) -> bool:
+    with path.open("rb") as fh:
+        return b"\0" in fh.read(BINARY_SNIFF)
+
+
+def scan_file(path: Path) -> list[tuple[int, str, str]] | None:
+    """Scan a working-tree file line by line. ``None`` means binary (skipped).
+
+    Read errors propagate (fail closed) rather than reporting clean.
+    """
+    if is_binary(path):
+        return None
+    out: list[tuple[int, str, str]] = []
+    with path.open("r", encoding="utf-8", errors="replace") as fh:
+        for n, line in enumerate(fh, 1):
+            if ALLOW_MARK not in line:
+                out.extend((n, kind, val) for kind, val in scan_line(line))
     return out
 
 
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
+
+
 def scan_history(root: Path, revs: list[str], globs: list[str]) -> tuple[int, int]:
-    """Scan the added lines of every commit selected by ``revs``."""
-    log = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(root),
-            "log",
-            "-p",
-            "-m",
-            "--unified=0",
-            "--no-color",
-            "--no-ext-diff",
-            "--format=commit %h",
-            *revs,
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-        errors="replace",
-    ).stdout
+    """Scan the lines added by every commit selected by ``revs``.
+
+    Parses ``git log -p`` with explicit header/hunk state, so added content that
+    itself starts with ``++`` or ``commit`` is never mistaken for a header.
+    """
+    log = git_bytes(
+        root,
+        "-c",
+        "core.quotePath=false",
+        "log",
+        "-p",
+        "-m",
+        "--unified=0",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--format=commit %h",
+        *revs,
+    ).decode("utf-8", "replace")
     commit, path, lineno, findings, commits = "", "", 0, 0, 0
-    for raw in log.splitlines():
+    in_hunk = False
+    for raw in log.split("\n"):
+        if in_hunk and raw[:1] in ("+", "-", " ", "\\"):
+            if raw.startswith("+"):
+                if path and ALLOW_MARK not in raw:
+                    for kind, val in scan_line(raw[1:]):
+                        findings += 1
+                        print(f"{commit} {path}:{lineno}: {kind}: {mask(val)}")
+                lineno += 1
+            continue
+        in_hunk = False
         if raw.startswith("commit "):
-            commit, commits = raw.split()[1], commits + 1
+            commit, commits, path = raw.split()[1], commits + 1, ""
+        elif raw.startswith("diff --git "):
+            path = ""
         elif raw.startswith("+++ "):
-            path = raw[6:] if raw.startswith("+++ b/") else ""
+            target = unquote_git_path(raw[4:])
+            path = target[2:] if target.startswith("b/") else ""
+            if path and any(fnmatch.fnmatch(path, g) for g in globs):
+                path = ""
         elif raw.startswith("@@"):
-            m = re.search(r"\+(\d+)", raw)
-            lineno = int(m.group(1)) if m else 0
-        elif raw.startswith("+") and path:
-            if (
-                not any(fnmatch.fnmatch(path, g) for g in globs)
-                and ALLOW_MARK not in raw
-            ):
-                for kind, val in scan_line(raw[1:]):
-                    findings += 1
-                    print(f"{commit} {path}:{lineno}: {kind}: {mask(val)}")
-            lineno += 1
+            m = HUNK.match(raw)
+            lineno, in_hunk = (int(m.group(1)) if m else 0), True
     return findings, commits
+
+
+def report(findings: int) -> int:
+    if findings:
+        print(
+            f"\npii-scan: {findings} possible PII/PHI finding(s). Remove the data, or if it"
+            f"\nis not personal (e.g. a public facility number), mark the line"
+            f"\n'{ALLOW_MARK}' or add '<glob>  # <reason>' to {ALLOW_FILE}.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
 
 
 def main() -> int:
@@ -203,52 +252,60 @@ def main() -> int:
     )
     ap.add_argument("files", nargs="*")
     ap.add_argument("--all", action="store_true", help="scan all tracked files")
-    ap.add_argument("--range", help="scan files changed in BASE..HEAD")
+    ap.add_argument("--range", help="scan lines added by commits (git rev-list args)")
     a = ap.parse_args()
 
     try:
-        root = Path(git("rev-parse", "--show-toplevel").strip())
+        root = Path(
+            git_bytes(Path.cwd(), "rev-parse", "--show-toplevel").decode().strip()
+        )
+        globs = load_allow_globs(root) + [
+            ALLOW_FILE,
+            "scripts/pii_scan.py",
+            "tests/unit/test_pii_scan.py",
+        ]
+        if a.range:
+            findings, commits = scan_history(root, a.range.split(), globs)
+            if not report(findings):
+                print(f"pii-scan: clean ({commits} commit(s) checked)")
+            return 1 if findings else 0
         if a.all:
-            files = git("-C", str(root), "ls-files").splitlines()
-        elif a.range:
-            files = []
+            files = [
+                f.decode("utf-8", "surrogateescape")
+                for f in git_bytes(root, "ls-files", "-z").split(b"\0")
+                if f
+            ]
         else:
             files = [str(Path(f).resolve().relative_to(root)) for f in a.files]
-    except (subprocess.CalledProcessError, ValueError) as e:
-        print(f"pii-scan: cannot determine files: {e}", file=sys.stderr)
+    except AllowlistError as e:
+        print(f"pii-scan: {e}", file=sys.stderr)
+        return 2
+    except (subprocess.CalledProcessError, ValueError, OSError) as e:
+        print(f"pii-scan: cannot determine what to scan: {e}", file=sys.stderr)
         return 2
 
-    globs = load_allow_globs(root) + [
-        ALLOW_FILE,
-        "scripts/pii_scan.py",
-        "tests/unit/test_pii_scan.py",
-    ]
-    findings = 0
-    if a.range:
-        try:
-            findings, commits = scan_history(root, a.range.split(), globs)
-        except subprocess.CalledProcessError as e:
-            print(f"pii-scan: git log failed: {e.stderr.strip()}", file=sys.stderr)
-            return 2
-        files = [f"{commits} commit"]
-    for rel in files if not a.range else []:
+    findings = scanned = binary = 0
+    for rel in files:
         if any(fnmatch.fnmatch(rel, g) for g in globs):
             continue
-        for n, kind, val in scan_file(root / rel):
+        path = root / rel
+        if path.is_symlink() or not path.exists():
+            continue  # deleted in worktree, or a link to content scanned elsewhere
+        try:
+            result = scan_file(path)
+        except OSError as e:
+            print(f"pii-scan: cannot read {rel}: {e}", file=sys.stderr)
+            return 2
+        if result is None:
+            binary += 1
+            continue
+        scanned += 1
+        for n, kind, val in result:
             findings += 1
             print(f"{rel}:{n}: {kind}: {mask(val)}")
-
-    if findings:
-        print(
-            f"\npii-scan: {findings} possible PII/PHI finding(s). Remove the data, or if it is"
-            f"\nnot personal (e.g. a public facility number), mark the line '{ALLOW_MARK}'"
-            f"\nor add the path to {ALLOW_FILE}.",
-            file=sys.stderr,
-        )
+    if report(findings):
         return 1
-    print(
-        f"pii-scan: clean ({files[0] + '(s)' if a.range else str(len(files)) + ' file(s)'} checked)"
-    )
+    print(f"pii-scan: clean ({scanned} text file(s) scanned, {binary} binary skipped)")
     return 0
 
 

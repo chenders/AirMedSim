@@ -1,10 +1,10 @@
 name: PII/PHI scan
 
-# Runs on every PR and push, with no path filter, so it can be a required check.
+# Runs on every PR and every branch push, with no path filter, so it can be a
+# required check and also covers branches pushed without a PR.
 on:
   pull_request:
   push:
-    branches: [main, dev]
 
 permissions:
   contents: read

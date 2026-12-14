@@ -1,6 +1,5 @@
-# Paths exempt from scripts/pii_scan.py. Each entry needs a reason.
-# Public CMS Hospital General Information: facility switchboard numbers, not personal data.
-data/raw/cms_hospitals_*.csv
-# Lockfiles: integrity hashes only.
-*.lock
-*package-lock.json
+# Paths exempt from scripts/pii_scan.py. Format: <glob>  # <reason>
+# A reason is required on every entry; match-everything globs are rejected.
+data/raw/cms_hospitals_*.csv  # public CMS Hospital General Info: facility switchboard numbers
+*.lock  # lockfiles: package integrity hashes only
+*package-lock.json  # lockfiles: package integrity hashes only

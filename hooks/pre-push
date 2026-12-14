@@ -25,15 +25,23 @@ if [ ! -f "$PII_SCANNER" ]; then
     exit 1
 fi
 ZERO=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+# $1 is the destination remote name (or a URL for an unnamed remote). Only
+# commits already on THAT remote are excluded: a commit fetched from some other
+# remote has not been published to this destination yet and must be scanned.
+DEST_REMOTE="${1:-}"
+if [ -n "$DEST_REMOTE" ] && git remote | grep -qxF "$DEST_REMOTE"; then
+    EXCLUDE="--not --remotes=$DEST_REMOTE"
+else
+    EXCLUDE=""   # unnamed destination: scan the full history being pushed
+fi
 PII_FAIL=0
 while read -r _local_ref local_sha _remote_ref remote_sha; do
     [ "$local_sha" = "$ZERO" ] && continue  # branch deletion
-    if [ "$remote_sha" = "$ZERO" ]; then
-        range="$local_sha --not --remotes"   # new branch: commits not on any remote
-    else
+    if [ "$remote_sha" != "$ZERO" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
         range="$remote_sha..$local_sha"
+    else
+        range="$local_sha $EXCLUDE"         # new branch, or remote tip unknown locally
     fi
-    # shellcheck disable=SC2086  # range is intentionally word-split
     python3 "$PII_SCANNER" --range "$range" || PII_FAIL=1
 done
 if [ "$PII_FAIL" -ne 0 ]; then
