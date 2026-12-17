@@ -1,5 +1,13 @@
 .PHONY: help install test test-verbose test-coverage run clean format lint type-check all test-backend test-frontend test-e2e test-all ci-test docker-up docker-down docker-logs dev-backend dev-frontend dev up down status logs run-host docker-check
 
+.PHONY: deploy-help deploy-test
+
+deploy-help:  ## Show the Linux deployment operator interface (no mutation)
+	python3 deploy/deployment.py --help
+
+deploy-test:  ## Run deployment safety regression tests (no Docker writes)
+	python3 -m unittest discover -s deploy/tests -v
+
 # Default target
 .DEFAULT_GOAL := help
 

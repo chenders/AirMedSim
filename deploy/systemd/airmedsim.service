@@ -1,0 +1,17 @@
+[Unit]
+Description=AirMedSim accepted Compose release (not an application health assertion)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/airmedsim/tools/airmedsim-deploy boot
+ExecStop=/opt/airmedsim/tools/airmedsim-deploy stop --confirm
+TimeoutStartSec=600
+TimeoutStopSec=180
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=Check AirMedSim backup and restore freshness
+After=airmedsim.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/airmedsim/tools/airmedsim-deploy recovery-status
+TimeoutStartSec=120
+UMask=0077

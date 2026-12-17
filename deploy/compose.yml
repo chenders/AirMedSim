@@ -1,0 +1,113 @@
+# Only deploy/airmedsim-deploy supplies the validated environment for this file.
+x-app: &app
+  image: ${BACKEND_IMAGE:?verified release required}
+  platform: ${RELEASE_PLATFORM:?}
+  pull_policy: never
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  secrets: [db_password]
+  volumes:
+    - type: bind
+      source: ${STATE_DIR:?}/cache
+      target: /app/data/raw
+      read_only: true
+      bind: {create_host_path: false}
+    - type: bind
+      source: ${STATE_DIR:?}/results
+      target: /app/results
+      bind: {create_host_path: false}
+  environment:
+    OSRM_URL: http://osrm:5000
+    ENVIRONMENT: production
+    LOG_LEVEL: INFO
+    LOG_FORMAT: json
+    DB_POOL_SIZE: '3'
+    DB_MAX_OVERFLOW: '5'
+  logging: &logging
+    driver: local
+    options: {max-size: '10m', max-file: '3'}
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?}
+    platform: linux/amd64
+    pull_policy: never
+    environment:
+      POSTGRES_DB: airmedsim
+      POSTGRES_USER: airmedsim
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - type: bind
+        source: ${STATE_DIR:?}/postgres
+        target: /var/lib/postgresql/data
+        bind: {create_host_path: false}
+    restart: unless-stopped
+    shm_size: 256m
+    mem_limit: 2g
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U airmedsim -d airmedsim']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    logging: *logging
+  osrm:
+    image: ${OSRM_IMAGE:?}
+    platform: ${RELEASE_PLATFORM:?}
+    pull_policy: never
+    command: [osrm-routed, --algorithm, mld, /data/montana-latest.osrm]
+    volumes:
+      - type: bind
+        source: ${OSRM_DIR:?}
+        target: /data
+        read_only: true
+        bind: {create_host_path: false}
+    restart: unless-stopped
+    mem_limit: 4g
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      test: [CMD, bash, '-c', 'exec 3<>/dev/tcp/127.0.0.1/5000']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    logging: *logging
+  migrate:
+    <<: *app
+    command: [python, db_bootstrap.py]
+    profiles: [migration]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: 'no'
+  backend:
+    <<: *app
+    restart: unless-stopped
+    mem_limit: 2g
+    depends_on:
+      postgres: {condition: service_healthy}
+      osrm: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, /app/healthcheck.py]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+  frontend:
+    image: ${FRONTEND_IMAGE:?}
+    platform: ${RELEASE_PLATFORM:?}
+    pull_policy: never
+    ports: ['127.0.0.1:${INGRESS_PORT:?}:8080']
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      backend: {condition: service_healthy}
+    logging: *logging
+secrets:
+  db_password:
+    file: ${PASSWORD_FILE:?}

@@ -1,3 +1,13 @@
+# Credentials and local deployment state (all build contexts use this root)
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/secrets/
+**/local/
+**/__pycache__/
+**/*.pyc
+
 # Git
 .git
 .gitignore
