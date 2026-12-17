@@ -41,7 +41,7 @@ jobs:
           # Installed executable paths are absent in CI; syntax-check copies.
           mkdir -p /tmp/units
           for unit in deploy/systemd/*; do
-            sed 's|ExecStart=.*|ExecStart=/usr/bin/true|' "$unit" \
+            sed -E 's#^(ExecStart|ExecStop)=.*#\1=/usr/bin/true#' "$unit" \
               > "/tmp/units/$(basename "$unit")"
           done
           systemd-analyze verify /tmp/units/*
