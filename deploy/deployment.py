@@ -160,8 +160,17 @@ def config(path, initialized=True):
     credential = Path(c["password_file"])
     if credential.is_symlink() or not credential.is_file():
         raise Blocked("regular credential file required")
-    if credential.stat().st_uid not in (0, os.geteuid(), 10001) or credential.stat().st_mode & 0o077:
+    if (
+        credential.stat().st_uid not in (0, os.geteuid(), 10001)
+        or credential.stat().st_mode & 0o077
+    ):
         raise Blocked("private credential mode/owner required")
+    if sys.platform == "linux" and (
+        credential.stat().st_uid != 10001 or not credential.stat().st_mode & 0o400
+    ):
+        raise Blocked(
+            "Linux credential must be readable by container UID 10001 (owner 10001, mode 0600)"
+        )
     if not credential.read_text().strip():
         raise Blocked("empty database credential")
     if initialized:
@@ -373,7 +382,7 @@ def active(c):
     return root, m, value
 
 
-def schema(c, root, m):
+def schema(c, root, m, *, allow_unversioned=False):
     sql = "SELECT CASE WHEN to_regclass('public.alembic_version') IS NULL THEN 'unversioned' ELSE 'versioned' END"
     kind = compose(
         c,
@@ -393,6 +402,8 @@ def schema(c, root, m):
         ],
     )
     if kind != "versioned":
+        if allow_unversioned:
+            return "unversioned"
         raise Blocked(
             "existing database schema is unversioned; manual adoption required"
         )
@@ -648,6 +659,26 @@ def verify_restore(c, root, m, folder):
         run(["docker", "volume", "rm", name])
 
 
+def attempted(c):
+    """Resolve only this tool's verified partial first deployment."""
+    record = read_json(Path(c["state_dir"]) / "receipts" / "attempt.json", private=True)
+    if record["identity"] != c["identity"]:
+        raise Blocked("attempt state identity mismatch")
+    root = absolute(record["release"])
+    if root.parent != Path(c["releases_dir"]):
+        raise Blocked("attempt release outside managed releases")
+    root, m = bundle(str(root), record["manifest_sha256"])
+    if dataset(c, m) != record["dataset"]:
+        raise Blocked("attempt dataset changed")
+    return root, m, record
+
+
+def diagnostic_target(c):
+    if (Path(c["state_dir"]) / "current.json").exists():
+        return active(c)
+    return attempted(c)
+
+
 def apply(c, source, m, expected, *, boot=False, rollback=False):
     fingerprint = preflight(c, source, m)
     state = Path(c["state_dir"])
@@ -675,7 +706,16 @@ def apply(c, source, m, expected, *, boot=False, rollback=False):
     elif rollback or boot:
         raise Blocked("no accepted deployment")
     elif any((state / "postgres").iterdir()):
-        raise Blocked("fresh install refuses pre-existing PostgreSQL data")
+        # Only reconcile a tool-created first attempt of this exact payload.
+        _, _, attempt = attempted(c)
+        if attempt["manifest_sha256"] != expected:
+            raise Blocked("partial first install requires the same verified release")
+        compose(
+            c, source, m, ["up", "-d", "--wait", "--wait-timeout", "120", "postgres"]
+        )
+        observed = schema(c, source, m, allow_unversioned=True)
+        if observed not in ("unversioned", m["schema"]):
+            raise Blocked("partial first install schema is incompatible")
     release = Path(c["releases_dir"]) / (m["commit"][:12] + "-" + expected[:12])
     if not release.exists():
         pending = Path(tempfile.mkdtemp(prefix=".stage-", dir=c["releases_dir"]))
@@ -686,6 +726,16 @@ def apply(c, source, m, expected, *, boot=False, rollback=False):
         os.chmod(pending, 0o755)  # noqa: S103 - public immutable release payload; no credentials
         pending.rename(release)
     bundle(str(release), expected)
+    if not previous:
+        atomic_json(
+            state / "receipts" / "attempt.json",
+            {
+                "identity": c["identity"],
+                "release": str(release),
+                "manifest_sha256": expected,
+                "dataset": fingerprint,
+            },
+        )
     phase = "infrastructure"
     try:
         compose(
@@ -694,7 +744,11 @@ def apply(c, source, m, expected, *, boot=False, rollback=False):
             m,
             ["up", "-d", "--wait", "--wait-timeout", "120", "postgres", "osrm"],
         )
-        if not boot and not rollback and (not previous or current_schema != m["schema"]):
+        if (
+            not boot
+            and not rollback
+            and (not previous or current_schema != m["schema"])
+        ):
             phase = "migration"
             # Stop API before changing an existing schema. Traffic is interrupted.
             if previous:
@@ -920,6 +974,8 @@ def main():
         c = config(args.config)
         if args.command in ("preflight", "apply", "rollback"):
             root, m = bundle(args.bundle, args.manifest_sha256)
+        elif args.command in ("stop", "status", "logs"):
+            root, m, value = diagnostic_target(c)
         else:
             root, m, value = active(c)
         if args.command == "preflight":
@@ -970,6 +1026,7 @@ def main():
                 root, m, value = active(c)
                 apply(c, root, m, value["manifest_sha256"], boot=True)
             elif args.command == "stop":
+                root, m, value = diagnostic_target(c)
                 compose(c, root, m, ["stop"])
             elif args.command == "backup":
                 print(backup(c, root, m))

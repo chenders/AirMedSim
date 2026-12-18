@@ -76,15 +76,18 @@ jobs:
           curl --fail --location --retry 3 \
             -o data/osrm/montana-latest.osm.pbf \
             https://download.geofabrik.de/north-america/us/montana-latest.osm.pbf
-          docker run --rm -v "$PWD/data/osrm:/data" "$OSRM_REF" \
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD/data/osrm:/data" "$OSRM_REF" \
             osrm-extract -p /opt/car.lua /data/montana-latest.osm.pbf
-          docker run --rm -v "$PWD/data/osrm:/data" "$OSRM_REF" \
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD/data/osrm:/data" "$OSRM_REF" \
             osrm-partition /data/montana-latest.osrm
-          docker run --rm -v "$PWD/data/osrm:/data" "$OSRM_REF" \
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD/data/osrm:/data" "$OSRM_REF" \
             osrm-customize /data/montana-latest.osrm
       - name: Disposable deployment and recovery rehearsal
         run: |
-          python3 deploy/tests/integration.py \
+          sudo --preserve-env=PATH python3 deploy/tests/integration.py \
             --confirm --osrm-data "$PWD/data/osrm"
       - name: Explain boundary
         run: |

@@ -21,6 +21,7 @@ COPY src ./src
 COPY config ./config
 COPY web/backend/*.py web/backend/alembic.ini web/backend/newrelic.ini ./web/backend/
 COPY web/backend/routers ./web/backend/routers
+COPY web/backend/reports ./web/backend/reports
 COPY web/backend/alembic ./web/backend/alembic
 COPY deploy/container-entrypoint.py ./entrypoint.py
 COPY deploy/healthcheck.py ./healthcheck.py

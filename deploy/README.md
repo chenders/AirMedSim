@@ -68,12 +68,22 @@ as root. `archive.json` alone is not authentication.
 2. Review `deploy/install.sh` and invoke `sudo bash deploy/install.sh --confirm`.
    It installs `/opt/airmedsim/tools` and unit definitions; it does not activate or
    enable them. It refuses existing tools/units rather than overwriting host work.
-3. Create `/etc/airmedsim/config.json` from `config.example.json` and a database
-   password file, both root-owned **0600**. The password must be container-readable:
-   local Compose file secrets retain host permissions, so the non-root API needs
-   a readable copied credential with appropriate ownership. Recommended password
-   file: owned by UID **10001**, mode **0600**; operator runs as root. Never print
-   the password or a secret-expanded `compose config`. Postgres reads the same file.
+3. Create `/etc/airmedsim/config.json` from `config.example.json`, root-owned **0600**.
+   Create the database password file owned by UID **10001**, mode **0600** — not
+   root-owned. Compose file secrets keep host ownership, and both the API and the
+   migration job run as UID 10001, so a root-owned secret is unreadable and the
+   deployment fails at migration. On Linux the tool enforces this ownership before
+   activation; do not instead widen the mode. Postgres reads the same file as root.
+
+   ```sh
+   install -o 10001 -g 10001 -m 600 /dev/null /etc/airmedsim/db-password
+   # Write the password into it without shell history or terminal echo:
+   systemd-ask-password "AirMedSim database password:" \
+     | tr -d '\n' | sudo tee /etc/airmedsim/db-password >/dev/null
+   ```
+
+   Any password characters are supported, including `+`, `/` and `%`. Never print
+   the password or a secret-expanded `compose config`.
 4. Choose distinct state, releases and map roots. Defaults use `/var/lib/airmedsim`,
    `/opt/airmedsim/releases`, `/srv/airmedsim-maps/<version>`. `initialize --confirm`
    requires new state/release roots and creates an identity marker; never rerun it
@@ -138,6 +148,26 @@ sudo /opt/airmedsim/tools/airmedsim-deploy status
 sudo /opt/airmedsim/tools/airmedsim-deploy logs
 ```
 
+### A first installation that fails before acceptance
+
+The first apply initializes PostgreSQL before the API can be accepted, so a
+migration/readiness/acceptance failure leaves containers running with no accepted
+pointer. That attempt is recorded in `<state>/receipts/attempt.json`, and `stop`,
+`status` and `logs` operate on it, so the partial deployment stays inspectable:
+
+```sh
+sudo /opt/airmedsim/tools/airmedsim-deploy status
+sudo /opt/airmedsim/tools/airmedsim-deploy logs
+sudo /opt/airmedsim/tools/airmedsim-deploy stop --confirm
+```
+
+After fixing the cause (commonly credential ownership, cache coverage or the
+dataset), rerun `apply` with the **same** bundle and manifest hash. Reconciliation
+accepts only an identical verified payload whose schema is unversioned or already
+at the release's revision; a different release, or any unexpected schema, is
+refused rather than adopted. To start over instead, the operator must remove the
+tool-created state explicitly; `initialize` never adopts existing data.
+
 Rollback requires exact current schema equality with the previous release; other
 compatibility claims are deliberately not inferred. State/cache/results/maps survive
 stop. Do not prune release images until recovery no longer needs them. Dataset
@@ -181,11 +211,14 @@ discard writes since the backup and requires specific authorization.
 python3 -m unittest discover -s deploy/tests -v
 shellcheck deploy/install.sh deploy/airmedsim-deploy deploy/airmedsim-backup
 # Explicit disposable test: builds must exist and map source is copied read-only.
+# On Linux it needs root to own the synthetic credential as UID 10001.
 python3 deploy/tests/integration.py --confirm --osrm-data /absolute/prepared/data
 ```
 
-Local Docker Desktop Linux/arm64 rehearsal with amd64 PostGIS passed fresh install,
-DB/OSRM/SPA/API acceptance, dump/isolated restore, stop/boot reconciliation,
+Local Docker Desktop Linux/arm64 rehearsal with amd64 PostGIS passed failed-first-
+install reconciliation, fresh install, DB/OSRM/SPA/API acceptance, simulation
+routing through the packaged `osrm-montana` host, an application PDF report render,
+a punctuation-bearing credential, dump/isolated restore, stop/boot reconciliation,
 same-schema upgrade/rollback and record retention. This is **not a real Linux
 host reboot, native amd64 proof or megadude acceptance**. Hosted Linux CI builds
 and tests deployment artifacts without registry push or live deployment. Source

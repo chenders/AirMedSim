@@ -5,9 +5,13 @@ The OSRM source is copied and never altered. No browser/API credential is used.
 """
 
 import argparse
+import ast
 import importlib.util
 import json
+import os
 import shutil
+import socket
+import sys
 import tempfile
 import uuid
 from pathlib import Path
@@ -33,14 +37,23 @@ def main():
         base = Path(temp).resolve()
         cfg = base / "config.json"
         password = base / "password"
-        password.write_text("synthetic-isolated-credential")
+        password.write_text("synthetic+isolated/credential%")
         password.chmod(0o600)
+        if sys.platform == "linux":
+            if os.geteuid() != 0:
+                raise SystemExit(
+                    "Linux rehearsal requires sudo for disposable UID ownership"
+                )
+            os.chown(password, 10001, 10001)
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            ingress_port = listener.getsockname()[1]
         config = {
             "state_dir": str(base / "state"),
             "releases_dir": str(base / "releases"),
             "password_file": str(password),
             "osrm_dir": str(base / "maps"),
-            "ingress_port": 49081,
+            "ingress_port": ingress_port,
         }
         D.atomic_json(cfg, config)
         D.initialize(str(cfg))
@@ -107,9 +120,60 @@ def main():
         sha = D.digest(root / "manifest.json")
         try:
             D.preflight(c, root, m)
+            # Force first acceptance failure after DB initialization. The tool
+            # must still diagnose/stop and reconcile only its same payload.
+            from unittest.mock import patch
+
+            with patch.object(
+                D, "acceptance", side_effect=D.Blocked("synthetic readiness failure")
+            ):
+                try:
+                    D.apply(c, root, m, sha)
+                except D.Blocked:
+                    pass
+                else:
+                    raise AssertionError("failure injection did not fail")
+            partial, pm, _ = D.diagnostic_target(c)
+            D.compose(c, partial, pm, ["stop"])
             with D.lock(c):
                 D.apply(c, root, m, sha)
             accepted, am, record = D.active(c)
+            D.compose(
+                c,
+                accepted,
+                am,
+                [
+                    "exec",
+                    "-T",
+                    "backend",
+                    "python",
+                    "-c",
+                    "from airmedsim.utils.routing import RoutingService; r=RoutingService(osrm_host='http://osrm-montana:5000', use_osrm=True); assert r.use_osrm",
+                ],
+            )
+            fixture = ast.parse(
+                (repo / "web/backend/tests/test_reports.py").read_text()
+            )
+            sample = next(
+                node
+                for node in fixture.body
+                if isinstance(node, ast.FunctionDef) and node.name == "sample_kpis"
+            )
+            kpis = ast.literal_eval(
+                next(
+                    node.value
+                    for node in sample.body
+                    if isinstance(node, ast.Return) and node.value is not None
+                )
+            )
+            report_probe = (
+                "from reports import ReportGenerator; "
+                f"kpis={kpis!r}; "
+                "assert ReportGenerator().generate_executive_report(1, kpis, 'synthetic', 'closest_available', '2026-12-17').startswith(b'%PDF')"
+            )
+            D.compose(
+                c, accepted, am, ["exec", "-T", "backend", "python", "-c", report_probe]
+            )
             # Representative database state must survive stop/boot/upgrade/rollback.
             D.compose(
                 c,
@@ -166,6 +230,9 @@ def main():
                         "schema": schema,
                         "images": image_ids,
                         "checks": [
+                            "failed first install reconciliation",
+                            "production routing and report templates",
+                            "punctuation-bearing credential",
                             "fresh install",
                             "DB/OSRM/SPA/API",
                             "backup restore",

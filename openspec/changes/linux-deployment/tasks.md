@@ -8,10 +8,19 @@ exists; outstanding host/hosted acceptance is recorded below, not implied by the
 ## Implementation evidence and remaining acceptance
 
 - Production backend/frontend images built locally; API/engine/Alembic imports and
-  synthetic WeasyPrint PDF pass. Deployment safety tests: 13 passing initially.
+  an application `generate_executive_report` PDF render pass. Deployment safety
+  tests: **15 passing**.
 - Disposable Docker Desktop Linux/arm64 with pinned amd64 Debian PostGIS passes
-  fresh install, DB/OSRM/SPA/API readiness, backup/isolated restore, stop/boot,
+  failed-first-install reconciliation, fresh install, DB/OSRM/SPA/API readiness,
+  simulation routing through the packaged `osrm-montana` hostname, a report render,
+  a punctuation-bearing credential, backup/isolated restore, stop/boot,
   same-schema upgrade/rollback and representative simulation record retention.
+- Independent review round 1 (`openai-codex/gpt-6.1-sol`, high) found seven P2
+  defects against head `1f580bf`; all seven are fixed with regression coverage:
+  container-readable credential ownership enforced on Linux, CI unit `ExecStop`
+  substitution, `web/backend/reports` packaged, root-relative SPA API base,
+  `osrm-montana` network alias, Alembic percent-escape interpolation, and a
+  guarded failed-first-install diagnostic/reconciliation path.
 - Alpine PostGIS under local emulation repeatedly killed pg_restore (exit 137);
   no claim of root cause. Pinned Debian PostGIS succeeds.
 - True Linux systemd reboot, native amd64 and megadude are not yet accepted.

@@ -148,6 +148,58 @@ class DeploymentTests(unittest.TestCase):
             d.read_json(state / "receipts" / "deployment.json")["accepted"]
         )
 
+    def make_state(self):
+        state = self.root / "state"
+        releases = self.root / "releases"
+        for name in ("postgres", "receipts", "backups", "cache", "results"):
+            (state / name).mkdir(parents=True)
+        releases.mkdir()
+        return state, releases
+
+    def test_failed_first_install_records_diagnostic_identity(self):
+        # A first apply that fails after PostgreSQL initialization must stay
+        # inspectable and stoppable; otherwise the operator cannot reconcile it.
+        root, sha, m = self.make_bundle()
+        state, releases = self.make_state()
+        c = {"state_dir": str(state), "releases_dir": str(releases), "identity": "x"}
+        with (
+            patch.object(d, "preflight", return_value="data"),
+            patch.object(d, "compose"),
+            patch.object(d, "acceptance", side_effect=d.Blocked("readiness")),
+            self.assertRaises(d.Blocked),
+        ):
+            d.apply(c, root, m, sha)
+        attempt = d.read_json(state / "receipts" / "attempt.json", private=True)
+        self.assertEqual(attempt["manifest_sha256"], sha)
+        with patch.object(d, "dataset", return_value="data"):
+            target, _, _ = d.diagnostic_target(c)
+        self.assertEqual(target.parent, releases)
+
+    def test_partial_install_refuses_a_different_release(self):
+        # Reconciliation is only for this tool's own identical payload; it must
+        # never adopt pre-existing or substituted database state.
+        root, sha, m = self.make_bundle()
+        state, releases = self.make_state()
+        (state / "postgres" / "PG_VERSION").write_text("16")
+        d.atomic_json(
+            state / "receipts" / "attempt.json",
+            {
+                "identity": "x",
+                "release": str(releases / "other"),
+                "manifest_sha256": "b" * 64,
+                "dataset": "data",
+            },
+        )
+        (state / "receipts" / "attempt.json").chmod(0o600)
+        c = {"state_dir": str(state), "releases_dir": str(releases), "identity": "x"}
+        with (
+            patch.object(d, "preflight", return_value="data"),
+            patch.object(d, "compose") as compose,
+            self.assertRaises(d.Blocked),
+        ):
+            d.apply(c, root, m, sha)
+        compose.assert_not_called()
+
     def test_preflight_read_only(self):
         root, _, m = self.make_bundle()
         state = self.root / "state"

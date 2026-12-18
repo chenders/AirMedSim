@@ -59,6 +59,9 @@ services:
     platform: ${RELEASE_PLATFORM:?}
     pull_policy: never
     command: [osrm-routed, --algorithm, mld, /data/montana-latest.osrm]
+    networks:
+      default:
+        aliases: [osrm-montana]
     volumes:
       - type: bind
         source: ${OSRM_DIR:?}

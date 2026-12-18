@@ -23,7 +23,9 @@ if config.config_file_name is not None:
 # Get database URL from environment
 database_url = os.environ.get("DATABASE_URL")
 if database_url:
-    config.set_main_option("sqlalchemy.url", database_url)
+    # ConfigParser interpolation needs escaped percent signs; get_main_option
+    # returns the original URL (including URL-encoded credential characters).
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # Target metadata for autogenerate support
 # For now, we'll manage migrations manually
