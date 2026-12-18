@@ -200,6 +200,68 @@ class DeploymentTests(unittest.TestCase):
             d.apply(c, root, m, sha)
         compose.assert_not_called()
 
+    def test_restore_waits_for_init_and_uses_an_empty_database(self):
+        # pg_isready also accepts the image's temporary bootstrap server, whose
+        # shutdown kills an in-flight restore, and the PostGIS image preseeds
+        # tiger/topology into the default database, which collides with a dump.
+        folder = self.root / "backups" / "one"
+        folder.mkdir(parents=True)
+        for name in ("database.dump", "globals.sql"):
+            (folder / name).write_text("fixture")
+            (folder / name).chmod(0o600)
+        record = {
+            "identity": "x",
+            "schema": "schema1",
+            "files": {
+                n: d.digest(folder / n) for n in ("database.dump", "globals.sql")
+            },
+        }
+        d.atomic_json(folder / "backup.json", record)
+        (folder / "backup.json").chmod(0o600)
+        (self.root / "receipts").mkdir()
+        calls = []
+        logs = iter(["starting", "init process complete"])
+        names = []
+
+        def fake_run(argv, **kwargs):
+            calls.append(list(argv))
+            if argv[1] == "volume" and argv[2] == "create":
+                names.append(argv[-1])
+            if argv[:2] == ["docker", "logs"]:
+                return next(logs, "init process complete")
+            if argv[1] == "inspect":
+                return json.dumps(
+                    [
+                        {
+                            "Config": {"Labels": {"org.airmedsim.restore": "x"}},
+                            "HostConfig": {"NetworkMode": "none"},
+                            "Mounts": [{"Type": "volume", "Name": names[0]}],
+                        }
+                    ]
+                )
+            if argv[1] == "volume" and argv[2] == "inspect":
+                return json.dumps([{"Labels": {"org.airmedsim.restore": "x"}}])
+            if argv[1] == "create":
+                return "a" * 64
+            if "alembic_version" in argv[-1]:
+                return "schema1"
+            return ""
+
+        c = {"state_dir": str(self.root), "identity": "x"}
+        m = {"images": {"postgres": "postgres:test"}}
+        with patch.object(d, "run", side_effect=fake_run), patch.object(d, "time") as t:
+            t.monotonic.side_effect = range(1000)
+            t.time.return_value = 0
+            d.verify_restore(c, self.root, m, str(folder))
+        # Readiness must consult the entrypoint marker, not pg_isready alone.
+        self.assertTrue(any(a[:2] == ["docker", "logs"] for a in calls))
+        restore = next(a for a in calls if "pg_restore" in a)
+        created = next(a for a in calls if "CREATE DATABASE" in a[-1])
+        self.assertIn("TEMPLATE template0", created[-1])
+        target = restore[restore.index("-d") + 1]
+        self.assertNotEqual(target, "airmedsim")
+        self.assertIn(target, created[-1])
+
     def test_preflight_read_only(self):
         root, _, m = self.make_bundle()
         state = self.root / "state"

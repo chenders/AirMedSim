@@ -583,7 +583,19 @@ def verify_restore(c, root, m, folder):
         ):
             raise Blocked("restore runtime isolation not verified")
         run(["docker", "start", cid])
-        deadline = time.monotonic() + 120
+        # The official image first runs a temporary bootstrap server, which it
+        # then shuts down. pg_isready accepts connections to that server too, so
+        # waiting on it alone lets pg_restore be killed mid-stream by the
+        # changeover ("terminating connection due to administrator command").
+        # Require the entrypoint's completion marker, then real readiness.
+        deadline = time.monotonic() + 180
+        while True:
+            logs = run(["docker", "logs", cid], output=None)
+            if "init process complete" in logs:
+                break
+            if time.monotonic() > deadline:
+                raise Blocked("isolated restore initialization timed out")
+            time.sleep(1)
         while True:
             try:
                 run(
@@ -597,6 +609,27 @@ def verify_restore(c, root, m, folder):
         run(
             ["docker", "cp", str(folder / "database.dump"), cid + ":/tmp/database.dump"]
         )
+        # The PostGIS image seeds template-provided schemas (tiger, topology)
+        # into the default database, which collide with a full dump. Restore
+        # into a database created empty from template0 so --exit-on-error
+        # reports genuine restore faults rather than this preseeding.
+        target = "airmedsim_restore_check"
+        run(
+            [
+                "docker",
+                "exec",
+                cid,
+                "psql",
+                "-U",
+                "airmedsim",
+                "-d",
+                "postgres",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                f"CREATE DATABASE {target} TEMPLATE template0",
+            ]
+        )
         run(
             [
                 "docker",
@@ -606,7 +639,7 @@ def verify_restore(c, root, m, folder):
                 "-U",
                 "airmedsim",
                 "-d",
-                "airmedsim",
+                target,
                 "--exit-on-error",
                 "/tmp/database.dump",  # noqa: S108 - verified isolated container path
             ],
@@ -621,7 +654,7 @@ def verify_restore(c, root, m, folder):
                 "-U",
                 "airmedsim",
                 "-d",
-                "airmedsim",
+                target,
                 "-Atc",
                 "SELECT version_num FROM alembic_version",
             ]
@@ -635,7 +668,9 @@ def verify_restore(c, root, m, folder):
                 "-U",
                 "airmedsim",
                 "-d",
-                "airmedsim",
+                target,
+                "-v",
+                "ON_ERROR_STOP=1",
                 "-Atc",
                 "SELECT count(*) FROM hospitals; SELECT count(*) FROM simulation_runs",
             ]

@@ -185,9 +185,13 @@ sudo /opt/airmedsim/tools/airmedsim-deploy recovery-status
 Custom-format dump (uncompressed for predictable compatibility), role metadata
 without password hashes, checksums/schema/release identity and atomic completed
 manifest. Incomplete dumps do not publish valid backup evidence. Restore creates
-one UUID-labelled scratch Docker volume and a disconnected container, verifies
-runtime identity before restore, checks schema and representative table queries,
-and removes only its own resources. Globals are captured for operator recovery;
+one UUID-labelled scratch Docker volume and a disconnected container, waits for
+the image's initialization to complete (not merely `pg_isready`, which also
+answers from the temporary bootstrap server that is later shut down), verifies
+runtime identity before restore, restores into a database created empty from
+`template0` so the image's preseeded PostGIS schemas cannot mask a restore
+fault, checks schema and representative table queries, and removes only its own
+resources. Globals are captured for operator recovery;
 test restore uses the known deployment role. No automatic live database restoration.
 
 The daily timer performs backup **and isolated verification**; hourly freshness
