@@ -1,0 +1,3 @@
+- [x] Refresh React Router, Axios, Vite 6, Happy DOM, Vitest, PostCSS, and typescript-eslint, plus affected shared transitives.
+- [x] Run a clean npm install, build, lint, and frontend unit tests. Check both full and runtime-only npm audit output.
+- [ ] Review hosted checks before merge. No live rollout as part of this PR.
