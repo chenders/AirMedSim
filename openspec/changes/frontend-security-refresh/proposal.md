@@ -1,0 +1,3 @@
+# Refresh the public-demo frontend dependency lock
+
+Replace stale Dependabot updates with patched React Router, Axios, Vite 6, and Happy DOM versions. Refresh related runtime transitives and security-affected lint, test, and build tooling within the current major lines where possible. Vite is a build/dev dependency but runs on the public demo. Keep the current application behavior and avoid a Vite major-version migration here. Validate a clean install, build, lint and unit tests, and distinguish any baseline failures from regressions. GitHub review and live activation are separate from this change.
