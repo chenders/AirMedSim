@@ -1,0 +1,12 @@
+n_number,aircraft_type,make,model,operator,city,state,base_location,notes
+N661LF,Fixed-Wing,Pilatus,PC-12/47E,Life Flight Network,Aurora,OR,Aurora State Airport,Pacific Northwest fixed-wing - serves OR/WA/ID/MT
+N893NG,Fixed-Wing,Pilatus,PC-12/47E,Life Flight Network,Boise,ID,Boise Air Terminal,Pacific Northwest fixed-wing - Boise base
+N890WA,Fixed-Wing,Pilatus,PC-12/47E,Life Flight Network,Renton,WA,Renton Municipal,Pacific Northwest fixed-wing - Washington
+N126TS,Fixed-Wing,Pilatus,PC-12/47E,Life Flight Network,Aurora,OR,Aurora State Airport,Pacific Northwest fixed-wing
+N876LF,Fixed-Wing,Pilatus,PC-12,Life Flight Network,Aurora,OR,Aurora State Airport,Pacific Northwest fixed-wing
+N918LF,Fixed-Wing,Textron,Citation CJ4,Life Flight Network,Aurora,OR,Aurora State Airport,Pacific Northwest jet - long range
+N381HC,Fixed-Wing,Beechcraft,King Air B200,Intermountain Life Flight,Salt Lake City,UT,Salt Lake City Intl,Utah/Intermountain fixed-wing
+N481HC,Fixed-Wing,Beechcraft,King Air B200,Intermountain Life Flight,St George,UT,St George Regional,Utah/Intermountain fixed-wing - Southern UT
+N681HC,Fixed-Wing,Bombardier,Challenger 604,Intermountain Life Flight,Salt Lake City,UT,Salt Lake City Intl,Utah/Intermountain jet - long range
+N144NE,Helicopter,Airbus,H145 D3,Boston MedFlight,Bedford,MA,Hanscom Field,New England air ambulance
+N141NE,Helicopter,Airbus,H145 D3,Boston MedFlight,Bedford,MA,Hanscom Field,New England air ambulance

@@ -74,7 +74,7 @@ air_operations:
   helicopter_landing_std: 0.5
   helicopter_shutdown_mean: 2.0
   helicopter_shutdown_std: 0.5
-  helicopter_cruise_altitude_agl: 1500.0  # feet AGL
+  helicopter_cruise_altitude_agl: 2814.0  # feet AGL - calibrated from FR24 data
 
   # Fixed-wing timing
   fixed_wing_startup_mean: 7.0
@@ -85,7 +85,26 @@ air_operations:
   fixed_wing_landing_std: 2.0
   fixed_wing_shutdown_mean: 5.0
   fixed_wing_shutdown_std: 1.5
-  fixed_wing_cruise_altitude_agl: 8000.0  # feet AGL
+  fixed_wing_cruise_altitude_agl: 16386.0  # feet AGL - calibrated from FR24 data
+
+# Aircraft performance parameters - CALIBRATED FROM FR24 DATA (1,705 flights analyzed)
+# Source: scripts/fr24_analyze_flights.py analysis of regional air ambulance flights
+aircraft_performance:
+  helicopter:
+    cruise_speed_kts: 115        # Mean cruise speed (± 28 kts std dev)
+    climb_rate_fpm: 620          # Average climb rate (± 262)
+    descent_rate_fpm: 544        # Average descent rate (± 170)
+    route_efficiency_factor: 3.52  # Actual distance / great circle (252% overhead)
+    # Phase timing (minutes) - from 1,705 flights analyzed
+    climb_duration_mean: 4.0
+    cruise_duration_mean: 42.6
+    descent_duration_mean: 9.6
+
+  fixed_wing:
+    cruise_speed_kts: 244        # Mean cruise speed
+    climb_rate_fpm: 1758         # Average climb rate
+    descent_rate_fpm: 1175       # Average descent rate
+    route_efficiency_factor: 1.14  # Much more direct routing than helicopters
 
 # For Phase 1, use simple straight-line distance
 # Will be replaced with OSRM in Phase 2

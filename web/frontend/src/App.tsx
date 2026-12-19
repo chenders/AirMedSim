@@ -12,7 +12,7 @@ import { useIsMobile } from "./hooks/useIsMobile";
 import { apiClient } from "./services/api";
 import type { Hospital, AnalyticsSummaryRun } from "./types";
 
-type TabView = "map" | "analytics" | "scenarios";
+type TabView = "map" | "analytics" | "scenarios" | "flight-data";
 
 /**
  * Formats a config_name into a readable place name
@@ -50,6 +50,7 @@ function App() {
     const path = location.pathname;
     if (path.startsWith("/analytics")) return "analytics";
     if (path === "/scenarios") return "scenarios";
+    if (path.startsWith("/flight-data")) return "flight-data";
     return "map";
   };
   const activeTab = getActiveTab();
@@ -172,6 +173,17 @@ function App() {
               }`}
             >
               🔬 What-If
+            </button>
+            <button
+              onClick={() => navigate("/flight-data")}
+              data-testid="nav-flight-data"
+              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === "flight-data"
+                  ? "bg-primary-600 text-white"
+                  : "text-gray-300 hover:text-white hover:bg-gray-600"
+              }`}
+            >
+              ✈️ Flight Data
             </button>
           </div>
 

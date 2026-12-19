@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async
 
 from .repositories import (
     AmbulanceRepository,
+    FR24Repository,
     HospitalRepository,
     RoutingRepository,
     SimulationRepository,
@@ -41,6 +42,7 @@ class AirMedSimDatabase:
         routing: Routing repository
         ambulances: Ambulance repository
         spatial: Spatial repository for PostGIS queries
+        fr24: FlightRadar24 data repository
     """
 
     def __init__(self, database_url: str | None = None):
@@ -101,6 +103,7 @@ class AirMedSimDatabase:
         self.routing = RoutingRepository(self.engine)
         self.ambulances = AmbulanceRepository(self.engine)
         self.spatial = SpatialRepository(self.engine)
+        self.fr24 = FR24Repository(self.engine)
 
     # =========================================================================
     # Hospital Operations (delegated to HospitalRepository)

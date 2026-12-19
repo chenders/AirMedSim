@@ -31,6 +31,11 @@ weasyprint = "^62.0"
 jinja2 = "^3.1.0"
 anyio = "^4.12"
 pydantic = "^2.12"
+pydantic-settings = "^2.0.3"
+aiohttp = "^3.9.1"
+redis = "^4.6.0"
+tenacity = "^8.2.3"
+aiolimiter = "^1.2.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.2"
