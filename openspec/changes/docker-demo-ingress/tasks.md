@@ -1,0 +1,4 @@
+- [x] Route development `/health` and readiness requests to the API while preserving existing SPA and API routes. Verify with stub upstreams in a disposable, network-isolated nginx container.
+- [x] Resolve nginx's published port in the Docker Make targets. Verify the default and documented Compose override, and dry-run the affected Make targets.
+- [x] Document host-local override settings; retain stock development and guarded production defaults.
+- [ ] Complete PR review and required GitHub checks before merging. Live rollout is out of scope for this change.

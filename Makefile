@@ -179,7 +179,7 @@ up:  ## Start the whole stack in Docker (one command)
 	docker compose up -d --build
 	@echo ""
 	@echo "AirMedSim stack starting."
-	@echo "  App (nginx):  http://localhost:9000"
+	@binding=$$(docker compose port nginx 9000) && echo "  App (nginx):  http://localhost:$${binding##*:}"
 	@echo "  Frontend:     http://localhost:9003"
 	@echo "  Backend API:  http://localhost:9002  (docs at /docs)"
 	@echo "  OSRM:         http://localhost:9001"
@@ -298,7 +298,8 @@ setup-osrm:  ## Download and process OSRM data for Montana
 # Simulation commands (using API with database persistence)
 run-simulation:  ## Run montana_simulation and save to database (requires docker services)
 	@echo "Running montana_simulation via API..."
-	@curl -X POST http://localhost:9000/api/simulation/run \
+	@binding=$$(docker compose port nginx 9000) && \
+	curl -X POST "http://localhost:$${binding##*:}/api/simulation/run" \
 	  -H "Content-Type: application/json" \
 	  -d '{"config_name": "montana_simulation", "dispatch_strategy": "closest_available"}' \
 	  | python -m json.tool
