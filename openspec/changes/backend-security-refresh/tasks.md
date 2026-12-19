@@ -1,0 +1,4 @@
+- [x] Resolve the root and API lockfiles with current releases of FastAPI/Starlette, WeasyPrint/Pillow, fonttools, Brotli, and the HTTP/certificate dependencies; check both locks with Poetry 2.1.3.
+- [x] Verify Python 3.12 installation, the engine unit tests, the backend API suite, and standalone PDF rendering using synthetic data.
+- [x] Isolate result fixtures per worker after the hosted parallel suite exposed a shared filename race. Re-run the backend suite under pytest-xdist.
+- [ ] Review required GitHub checks before merging. A live image rebuild and rollout are separate.

@@ -80,7 +80,8 @@ def temp_results_file():
     results_dir = Path(__file__).parent.parent.parent.parent / "results"
     results_dir.mkdir(exist_ok=True)
 
-    temp_file = results_dir / "test_results.json"
+    # Parallel pytest workers must not overwrite or delete each other's fixture.
+    temp_file = results_dir / f"test_results_{uuid.uuid4().hex}.json"
     test_data = {
         "summary": {
             "total_requests": 10,
