@@ -1,0 +1,4 @@
+- [x] Refresh checkout, setup-node, and upload-artifact in active workflows and align the CI/frontend development Node version to 22.
+- [x] Cover both Poetry projects and guarded release Dockerfiles in Dependabot without proposing uncoordinated Node or Python runtime transitions.
+- [x] Parse the YAML, build the Node 22 dev Dockerfile, and verify the image's Node version in an isolated container.
+- [ ] Verify required hosted checks. Do not restart the public demo as part of this PR.
