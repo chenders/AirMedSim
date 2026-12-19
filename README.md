@@ -144,6 +144,29 @@ backend container starts, on fresh and existing databases alike.
 - **Rebuild after dependency changes** — `docker compose up -d --build`
   (`make up` already builds).
 
+### Host-local settings for a proxied dev stack
+
+Keep host-specific settings in `docker-compose.override.yml` and add that file
+to your local Git exclude list instead of committing it. For an authenticated
+HTTPS proxy on the same host (Compose 2.24.4+ for `!override`):
+
+```yaml
+services:
+  nginx:
+    ports: !override
+      - "127.0.0.1:9100:9000"
+  frontend:
+    environment:
+      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: demo.example.com
+```
+
+Compose loads this file automatically when no explicit `-f` or `COMPOSE_FILE`
+is used. `docker compose port nginx 9000` shows the running origin port. Check
+`/health` at the proxied origin for backend health; `/map` returning HTML alone
+is not a health check. This example changes only the nginx listener; the other
+published dev ports are unchanged. Keep those ports on a trusted network and do
+not expose the dev stack or its unauthenticated API directly to the internet.
+
 ## Linux production deployment
 
 See **[`deploy/README.md`](deploy/README.md)** for clean-commit image preparation,
