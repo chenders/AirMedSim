@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -80,7 +80,7 @@ jobs:
         echo "\`\`\`" >> benchmark-results/report.md
 
     - name: Upload benchmark results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: performance-benchmarks
         path: benchmark-results/
@@ -107,7 +107,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -130,7 +130,7 @@ jobs:
         poetry run python -m memory_profiler run_simulation.py --output memory-profiles/simulation.json > memory-profiles/memory-report.txt 2>&1 || true
 
     - name: Upload memory profiles
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: memory-profiles
         path: memory-profiles/
@@ -155,7 +155,7 @@ jobs:
           - 5432:5432
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -194,7 +194,7 @@ jobs:
         " > db-performance/results.txt 2>&1 || echo "Database benchmarks need implementation"
 
     - name: Upload database performance results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: database-performance
         path: db-performance/
@@ -205,7 +205,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -238,7 +238,7 @@ jobs:
         echo "50 concurrent requests completed" > load-test-results/summary.txt
 
     - name: Upload load test results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: load-test-results
         path: load-test-results/

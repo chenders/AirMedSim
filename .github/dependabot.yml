@@ -16,6 +16,20 @@ updates:
       prefix: "chore"
       include: "scope"
 
+  # The API has its own Poetry lock and Docker build context.
+  - package-ecosystem: "pip"
+    directory: "/web/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "python"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
   # Frontend dependencies (npm)
   - package-ecosystem: "npm"
     directory: "/web/frontend"
@@ -64,6 +78,25 @@ updates:
       prefix: "chore"
       include: "scope"
 
+  # Guarded release images, separate from the dev stack.
+  - package-ecosystem: "docker"
+    directory: "/deploy"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "node"
+        versions: [">= 23"] # Advance to another LTS in a coordinated change.
+      - dependency-name: "python"
+        versions: [">= 3.13"] # CI and the backend are on Python 3.12.
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
   # Docker files in web/backend
   - package-ecosystem: "docker"
     directory: "/web/backend"
@@ -71,6 +104,9 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "python"
+        versions: [">= 3.13"]
     reviewers:
       - "chenders"
     labels:
@@ -87,6 +123,9 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "node"
+        versions: [">= 23"]
     reviewers:
       - "chenders"
     labels:
