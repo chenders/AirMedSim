@@ -11,7 +11,7 @@ Read this table, open the change, then work its `tasks.md`. Do not treat a raw
 
 | # | Change | State | Why here |
 | --- | --- | --- | --- |
-| — | *(nothing active)* | — | `docker-one-command-dev` and `pii-phi-push-gate` completed and archived 2026-12-14 |
+| 1 | [`linux-deployment`](changes/linux-deployment/proposal.md) | Approved; implementation and local rehearsal complete, review/CI pending | Production `deploy/` tooling, private ingress and verified recovery; megadude acceptance remains separately gated |
 
 ## Recently applied (2026-12-14)
 
@@ -25,7 +25,7 @@ Read this table, open the change, then work its `tasks.md`. Do not treat a raw
 
 | Change | Waiting for |
 | --- | --- |
-| — | *(none)* |
+| [`linux-deployment`](changes/linux-deployment/proposal.md) | Independent PR review and hosted checks before merge; authorized megadude inventory and live T3 deployment remain separate gates |
 
 ## Not now
 

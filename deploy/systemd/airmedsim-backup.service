@@ -1,0 +1,10 @@
+[Unit]
+Description=AirMedSim logical backup and isolated restore check
+Requires=airmedsim.service
+After=airmedsim.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/airmedsim/tools/airmedsim-backup
+TimeoutStartSec=1200
+UMask=0077

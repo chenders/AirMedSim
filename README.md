@@ -144,6 +144,14 @@ backend container starts, on fresh and existing databases alike.
 - **Rebuild after dependency changes** — `docker compose up -d --build`
   (`make up` already builds).
 
+## Linux production deployment
+
+See **[`deploy/README.md`](deploy/README.md)** for clean-commit image preparation,
+read-only preflight, guarded apply/rollback, systemd startup, private ingress and
+verified backups. This is separate from the development stack above. The legacy
+production Compose/Dockerfiles are retired; deployment never runs automatically
+on push. Megadude still requires authorized host inventory and live acceptance.
+
 ## Local development (host toolchain)
 
 Use this path when developing the simulation engine or the frontend with fast

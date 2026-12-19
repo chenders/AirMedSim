@@ -254,15 +254,10 @@ cd ..\..
 
 ### Building for Production
 
-```powershell
-# Build frontend
-cd web\frontend
-npm run build
-cd ..\..
-
-# Use production Docker compose
-docker compose -f docker-compose.prod.yml up -d
-```
+Use the reviewed Linux deployment tooling in [`../deploy/README.md`](../deploy/README.md).
+The old `docker-compose.prod.yml` is retired and fails closed. Production preparation
+requires a clean checkout; Windows host development remains separate from Linux
+production activation.
 
 ## WSL Alternative
 

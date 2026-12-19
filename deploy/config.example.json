@@ -1,0 +1,10 @@
+{
+  "state_dir": "/var/lib/airmedsim",
+  "releases_dir": "/opt/airmedsim/releases",
+  "password_file": "/etc/airmedsim/db-password",
+  "osrm_dir": "/srv/airmedsim-maps/montana-2026-12",
+  "ingress_port": 9080,
+  "min_free_bytes": 2147483648,
+  "backup_max_age_hours": 26,
+  "verification_max_age_hours": 192
+}
